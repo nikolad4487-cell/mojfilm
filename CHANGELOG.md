@@ -12,3 +12,7 @@
 
 ## V1.2 – početak
 - Dodan lokalni alat za WebP iz ovlašteno dostupne datoteke. Slanje na Storage još nije provjereno.
+
+## Konfiguracija Vercela
+
+- U vercel.json postavljeni su Next.js, naredba za izgradnju i izlazna mapa .next.

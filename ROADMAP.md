@@ -11,3 +11,5 @@
 | V2.0 | Lokalni testovi | Neovisna sigurnosna provjera, ograničenja po korisniku, nadzor, testovi opterećenja, sigurnosne kopije i deployment |
 
 Produkcijski prijelaz čeka testove u zasebnom projektu te potvrdu distribucijskih prava. U ovoj fazi nema automatske objave ni promjena domene.
+
+Za provjeru Vercela usporedite produkcijsku granu main, korijen projekta ./ i dodijeljenu domenu sa zadnjim uspješnim deploymentom.
