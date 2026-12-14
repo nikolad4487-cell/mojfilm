@@ -1,0 +1,14 @@
+# Promjene
+
+## V1.0 – razvojni presjek
+- Dodani Next.js, Tailwind, kategorije, tražilica, lokalna lista i stranice naslova s odabirom sezone te prethodne i sljedeće epizode.
+- Dodana SQL migracija s privatnim skicama, ulogama, RLS pravilima i zapisima objave.
+- Dodan demo s lokalnim videom i nastavkom gledanja za HTML video.
+
+## V1.1 – djelomično
+- Dodani WXR parser, lokalni izvještaj, administracijski probni uvoz, spremanje skica i zaštita od ponavljanja.
+- Dodana serverska provjera uloge, ručna potvrda izvora, provjera metapodataka i SQL uklanjanje neispravnog izvora iz objave.
+- Dodani testovi za PGlite i Chromium. Provjera stvarnih videa zahtijeva mrežni pristup.
+
+## V1.2 – početak
+- Dodan lokalni alat za WebP iz ovlašteno dostupne datoteke. Slanje na Storage još nije provjereno.

@@ -1,0 +1,13 @@
+# Plan razvoja
+
+| Faza | Dostupno sada | Preostali rad |
+|---|---|---|
+| V1.0 | Demo, kategorije, epizode, tražilica, osnovni SEO i SQL | Integracijski test na Supabaseu, stvarni playeri, popularnost, uređivanje metapodataka, stari URL-ovi i 301 |
+| V1.1 | Administratorski uvoz, probni izvještaj, skice, osnovni Video Checker | Stvarna provjera prava i videa, korisničko sučelje koša, zamjena izvora, uređivanje i grupne radnje, red čekanja za velike uvoze |
+| V1.2 | FFmpeg za lokalnu datoteku | TMDB povezivanje, ručni odabir, automatski odabir slike i provjera Storagea |
+| V1.3 | Drive player i osnovno čitanje statusa uz ključ | OAuth za više računa, šifrirani tokeni, odabir mapa, radnik za sinkronizaciju i pravila objave |
+| V1.4 | YouTube player i provjera metapodataka | Kanali, playliste, kvote, dohvat novih videa |
+| V1.5 | Administratorski Auth, lokalna lista i nastavak za probni video | Registracija, oporavak lozinke, profili, favoriti, povijest i sinkronizacija |
+| V2.0 | Lokalni testovi | Neovisna sigurnosna provjera, ograničenja po korisniku, nadzor, testovi opterećenja, sigurnosne kopije i deployment |
+
+Produkcijski prijelaz čeka testove u zasebnom projektu te potvrdu distribucijskih prava. U ovoj fazi nema automatske objave ni promjena domene.
