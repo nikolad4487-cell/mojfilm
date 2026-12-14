@@ -1,6 +1,6 @@
 import {parse,type Report} from '../../../lib/wxr'
 import {verify} from '../../../lib/check'
-import {db} from '../../../lib/db'
+import {db,settings} from '../../../lib/db'
 import {readFile,writeFile,rename,mkdir} from 'node:fs/promises'
 import {randomUUID,timingSafeEqual} from 'node:crypto'
 import {join} from 'node:path'
@@ -16,9 +16,22 @@ export async function POST(req:Request){
  const now=Date.now(),recent=(logins.get(ip)||[]).filter(n=>now-n<60000)
  if(recent.length>=25)return fail('Pokušajte ponovno za minutu.',429)
  logins.set(ip,[...recent,now])
- const token=req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
- if(!token)return fail('Potrebna je prijava.',401)
+ const action=new URL(req.url).searchParams.get('action')
+ let token=req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
  const client=db()
+ if(action==='login'){
+   if(!client)return fail('Supabase nije povezan.',503)
+   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>8192)return fail('Neispravan zahtjev.')
+   try{
+     const {email,password}=await req.json()
+     if(typeof email!=='string'||typeof password!=='string'||!email||!password)return fail('Unesite e-poštu i lozinku.')
+     // Odvojena sesija kako prijava ne bi promijenila ovlasti klijenta za provjeru uloge.
+     const {data,error}=await db()!.auth.signInWithPassword({email,password})
+     if(error||!data.session)return fail('Provjerite e-poštu, lozinku i potvrdu računa.',401)
+     token=data.session.access_token
+   }catch{return fail('Supabase prijava nije dostupna.',503)}
+ }
+ if(!token)return fail('Potrebna je prijava.',401)
  const dir=process.env.PRIVATE_DIR
  let actor='lokalno'
  if(client){
@@ -26,12 +39,13 @@ export async function POST(req:Request){
  if(!user)return fail('Prijava je istekla.',401)
  const {data}=await client.from('roles').select('role').eq('user_id',user.id).eq('role','admin').maybeSingle()
  if(!data)return fail('Potrebna je administratorska uloga.',403)
+ if(action==='login')return reply({token})
  actor=user.id
  }else{
  const secret=process.env.LOCAL_ADMIN_TOKEN
- if(process.env.VERCEL||!dir||!secret||secret.length<32||Buffer.byteLength(secret)!==Buffer.byteLength(token)||!timingSafeEqual(Buffer.from(secret),Buffer.from(token)))return fail('Pristup odbijen.',403)
+ if(!settings().local||!dir||!secret||secret.length<32||Buffer.byteLength(secret)!==Buffer.byteLength(token)||!timingSafeEqual(Buffer.from(secret),Buffer.from(token)))return fail('Pristup odbijen.',403)
  }
- const action=new URL(req.url).searchParams.get('action')
+
  try{
  const path=join(dir||'/tmp','skice.json')
  async function loadRows():Promise<Row[]>{

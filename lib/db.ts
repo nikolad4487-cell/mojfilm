@@ -1,7 +1,19 @@
 import { createClient } from "@supabase/supabase-js";
 import { demo, type Film } from "./catalog";
+export function settings() {
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const local =
+    !process.env.VERCEL &&
+    !url &&
+    !key &&
+    !!process.env.PRIVATE_DIR &&
+    !!process.env.LOCAL_ADMIN_TOKEN;
+  return { url, key, local };
+}
 export function db() {
-  const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key } = process.env;
+  const { url, key } = settings();
   return url && key
     ? createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false },

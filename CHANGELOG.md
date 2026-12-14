@@ -16,3 +16,5 @@
 ## Konfiguracija Vercela
 
 - U vercel.json postavljeni su Next.js, naredba za izgradnju i izlazna mapa .next.
+
+- Prijava na Vercelu koristi Supabase Auth preko poslužitelja. Lokalni ključ dostupan je samo uz izričitu lokalnu konfiguraciju.
