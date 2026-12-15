@@ -6,12 +6,13 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint app lib",
-    "test": "node --experimental-strip-types --test tests/migration.mjs tests/images.mjs",
+    "test": "node --experimental-strip-types --test tests/migration.mjs tests/images.mjs tests/batch.mjs",
     "typecheck": "tsc --noEmit",
     "local": "node scripts/local.mjs",
     "report": "node --env-file=.env.local scripts/report.mjs",
     "browser": "node --env-file=.env.local tests/browser.mjs",
-    "import-test": "node --env-file=.env.local tests/import-local.mjs"
+    "import-test": "node --env-file=.env.local tests/import-local.mjs",
+    "frames": "node --env-file-if-exists=.env.local scripts/episodes.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

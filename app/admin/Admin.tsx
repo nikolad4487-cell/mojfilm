@@ -1,4 +1,5 @@
 "use client";
+import Batch from "./Batch";
 import Images from "./Images";
 import Link from "next/link";
 import { useState } from "react";
@@ -14,7 +15,11 @@ export default function Admin({
   const [token, login] = useState(""),
     [msg, say] = useState(""),
     [result, set] = useState<
-      Partial<Report> & { matches?: number; images?: Record<string, string> }
+      Partial<Report> & {
+        published?: string[];
+        matches?: number;
+        images?: Record<string, string>;
+      }
     >({}),
     [files, choose] = useState<File[]>([]),
     [busy, wait] = useState(false),
@@ -161,6 +166,13 @@ export default function Admin({
         </>
       )}
       <p role="status">{busy ? "Obrada je u tijeku…" : msg}</p>
+      {!local && token && result.rows && !result.summary && (
+        <Batch
+          rows={result.rows}
+          token={token}
+          published={result.published || []}
+        />
+      )}
       {result.rows?.map((p) => (
         <details key={p.key}>
           <summary>

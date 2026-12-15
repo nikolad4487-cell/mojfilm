@@ -15,3 +15,7 @@ Ključ objave izvodi se iz domene i normalizirane putanje. Unutar paketa spajaju
 ## Provjera izvora
 
 Bez API ključeva status je „Potrebna ručna provjera”. HTTP 200 sam ne dokazuje reprodukciju. Zasebna ruta /api/check/ prihvaća GET s Authorization Bearer tajnom CRON_SECRET od najmanje 32 znaka. Raspored nije uključen. Tijekom testiranja provjerite polje complete. Ako je false, obrada je dosegla vremensko ograničenje. Za veće kataloge potreban je trajan red poslova. Brojač checked uključuje samo zaključne rezultate. Potvrđeno neispravan izvor dobiva trashed_at. Ograničeni izvor povlači se iz objave, a privremena pogreška ne briše zapis. Skica se ne objavljuje automatski.
+
+## Grupna objava
+
+Nakon prijave odaberite Spremljene skice i kategoriju. Označite naslove ili sve dostupne iz te kategorije. Prije potvrde provjerite reprodukciju i prava za sve odabrane izvore. Grupna objava uključuje sve epizode naslova odjednom. Preuzimanja se izostavljaju. Dostupnost u odabiru znači da sustav nije pronašao zapreku, stvarnu reprodukciju potvrđuje administrator. Već objavljene naslove i naslove s nejasnim izvorima pregledajte pojedinačno. Promjena kategorije poništava odabir. Rezultat je prikazan uz svaki naslov. Nakon prekida osvježite skice i ponovite za preostale naslove.

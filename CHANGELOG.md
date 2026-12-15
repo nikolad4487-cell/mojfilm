@@ -21,3 +21,7 @@
 
 ## Slike kataloga
 - Dodano ručno učitavanje postera, pozadina i slika epizoda uz provjeru formata i privatnu pohranu.
+
+## Grupna objava i kadrovi
+- Odabir po kategoriji, potvrda reprodukcije i prava, pojedinačni rezultati i preskakanje objavljenih naslova.
+- Radnik za Drive i lokalne kopije s odabirom kadra. YouTube prikazuje službenu sliku.

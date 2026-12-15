@@ -1,0 +1,54 @@
+import type { Report } from "./wxr";
+export type Row = Report["rows"][number];
+export function eligible(v: Row["videos"][number]) {
+  return (
+    !v.download &&
+    ["Dostupan", "Potrebna ručna provjera", "Neprovjeren"].includes(v.status) &&
+    ((v.provider === "drive" &&
+      /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/preview$/.test(v.url)) ||
+      (v.provider === "youtube" &&
+        /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}$/.test(v.url)))
+  );
+}
+export function batchProblem(row: Row) {
+  const videos = row.videos.filter((v) => !v.download);
+  if (
+    !["filmovi", "serije", "crtici"].includes(row.kind) ||
+    !/^\/[\w-]+\/[\w-]+\/[\w-]+\/$/.test(row.path)
+  )
+    return "Provjeri kategoriju i adresu.";
+  if (!videos.length || !videos.every(eligible))
+    return "Provjeri dostupnost i izvore pojedinačno.";
+  if (videos.some((v) => !v.name && v.number > 0))
+    return "Provjeri oznaku epizode.";
+  if (
+    new Set(videos.map((v) => v.url)).size !== videos.length ||
+    new Set(videos.map((v) => v.season + "-" + v.number)).size !== videos.length
+  )
+    return "Ponovljen video ili broj epizode.";
+  return "";
+}
+export function entry(row: Row, chosen: Row["videos"]) {
+  return {
+    title: row.title,
+    path: row.path,
+    kind: row.kind,
+    language: row.language,
+    translation: row.translation,
+    genre: "",
+    year: row.title.match(/\b(19|20)\d\d\b/)?.[0] || "",
+    age: "",
+    poster: row.images.find((i) =>
+      ["www.mojfilm.hr", "mojfilm.hr", "image.tmdb.org"].includes(
+        URL.parse(i)?.hostname || "",
+      ),
+    ),
+    description: row.description,
+    episodes: chosen.map(({ season, number, name, url }) => ({
+      season,
+      number,
+      name,
+      url,
+    })),
+  };
+}

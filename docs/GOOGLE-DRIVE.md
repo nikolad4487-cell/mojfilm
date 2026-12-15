@@ -14,3 +14,17 @@ Za lokalni video kojem imate dopušten pristup instalirajte FFmpeg s libwebp i f
 Prva naredba pokušava kadar na 20, 15, 25 i 40 posto trajanja, odbacuje gotovo potpuno crne kadrove i sprema WebP 640 × 360. Druga ručno bira postotak. Radnik ne mijenja postojeći izlaz. Uz postavljene poslužiteljske varijable i UPLOAD_THUMBNAIL=1 šalje rezultat u spremnik thumbnails. Ime objekta je SHA-256 sadržaja. Prvo provjerite kvotu. Obradu pokrećite izvan Vercela nad pouzdanim lokalnim datotekama.
 
 Za buduće povezivanje više računa rezervirani su GOOGLE_CLIENT_ID i GOOGLE_CLIENT_SECRET. OAuth povratna ruta, pohrana u Vault i praćenje mapa nisu implementirani. Trenutno ne dodajte tajne za OAuth.
+
+## Automatski kadrovi za objavljene epizode
+
+Za ovaj postupak nisu potrebne nove SQL tablice. Radnik koristi objavljeni katalog i privatni spremnik mojfilm-images. Pripremite računalo s Node.js 24, aktualnim FFmpegom i ffprobeom. Pokrenite ih pod zasebnim korisnikom bez administratorskih ovlasti. Instalirajte projekt s npm ci. U privatnoj datoteci .env.local na tom računalu postavite SUPABASE_URL i SUPABASE_SERVICE_ROLE_KEY. Vercelove varijable ne prenose se automatski. Ključeve nikada ne objavljujte.
+
+Odaberite način pristupa za Drive epizode.
+
+- Za lokalne kopije postavite EPISODE_DIR na mapu s datotekama nazvanima prema ID-u s Drivea, primjerice ABC12345678.mp4 za /file/d/ABC12345678/preview. Lokalna kopija ima prednost.
+- Za javno dostupne videozapise s dopuštenim preuzimanjem postavite GOOGLE_DRIVE_API_KEY za Google Drive API v3. Ovisno o ovlastima Google može zahtijevati OAuth i za javne datoteke.
+- Za privatne datoteke koristite GOOGLE_DRIVE_ACCESS_TOKEN ovlaštenog računa s pristupom za čitanje ili za obnovu tokena GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET i GOOGLE_DRIVE_REFRESH_TOKEN. Koristite dopuštenje drive.readonly samo za račun koji ima potrebna prava. Ugrađeni player sam ne daje dozvolu preuzimanja.
+
+Pokrenite npm run frames za jedan prolaz ili npm run frames -- --watch za ponavljanje deset minuta nakon završetka svakog prolaza. Dovoljan je jedan proces. Zaustavite ga s Ctrl+C. Dok je ugašen nove epizode čekaju sljedeće pokretanje. Radnik čita i ranije objavljene epizode. Ne treba ih ponovno objaviti. Video se preuzima pojedinačno u privremenu mapu, obrađuje i briše. Zadana granica po datoteci je 2048 MiB. Provjerite slobodan prostor i kvote prije rada. Neuspjeli pokušaji ponavljaju se u sljedećem prolazu i mogu ponovno potrošiti promet.
+
+FFmpeg uspoređuje pet kadrova između 15 i 25 posto trajanja, odbacuje gotovo crne i jednolične slike i daje prednost detaljima. Sprema WebP 640 × 360 bez prepisivanja postojećih slika. Za izmjenu kadra upotrijebite ručni prijenos u administraciji. YouTube koristi službenu sliku. Zadana slika ostaje ako nije dostupan kadar. Automatski TMDB još nije povezan.

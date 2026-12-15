@@ -45,7 +45,14 @@ export async function catalog(): Promise<Film[]> {
         banner: link("banner") || f.banner,
         episodes: f.episodes.map((e) => ({
           ...e,
-          thumbnail: link(e.season + "-" + e.number) || e.thumbnail,
+          thumbnail:
+            link(e.season + "-" + e.number) ||
+            e.thumbnail ||
+            (e.url.includes("youtube-nocookie.com/embed/")
+              ? "https://i.ytimg.com/vi/" +
+                e.url.split("/").pop() +
+                "/hqdefault.jpg"
+              : "/placeholder.svg"),
         })),
       };
     })

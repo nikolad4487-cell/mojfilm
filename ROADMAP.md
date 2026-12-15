@@ -17,3 +17,5 @@ Za provjeru Vercela usporedite produkcijsku granu main, korijen projekta ./ i do
 Za V1.1 provjeriti prijavu na stvarnom Vercel projektu nakon postavljanja poslužiteljskih varijabli.
 
 V1.2 podržava ručno spremanje slika. Preostaje potvrditi prijenos na stvarnom Supabase projektu i povezati TMDB.
+
+Grupna objava i radnik za kadrove su implementirani. Preostaje provjera stvarnih Drive dozvola, produkcijskog Storagea i povezivanje TMDB-a.

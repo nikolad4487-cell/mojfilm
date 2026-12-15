@@ -1,103 +1,270 @@
-import {saveImage,imageLinks} from '../../../lib/images'
-import {parse,type Report} from '../../../lib/wxr'
-import {verify} from '../../../lib/check'
-import {db,settings} from '../../../lib/db'
-import {readFile,writeFile,rename,mkdir} from 'node:fs/promises'
-import {randomUUID,timingSafeEqual} from 'node:crypto'
-import {join} from 'node:path'
-export const maxDuration=60
-const logins=new Map<string,number[]>()
-const reply=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store'}})
-type Row=Report['rows'][number]
-export async function POST(req:Request){
- const fail=(error:string,status=400)=>reply({error},status)
- const origin=req.headers.get('origin')
- if(!origin||URL.parse(origin)?.host!==req.headers.get('host'))return fail('Nedopušten zahtjev',403)
- const ip=req.headers.get('x-real-ip')||'local'
- const now=Date.now(),recent=(logins.get(ip)||[]).filter(n=>now-n<60000)
- if(recent.length>=25)return fail('Pokušajte ponovno za minutu.',429)
- logins.set(ip,[...recent,now])
- const action=new URL(req.url).searchParams.get('action')
- let token=req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
- const client=db()
- if(action==='login'){
-   if(!client)return fail('Supabase nije povezan.',503)
-   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>8192)return fail('Neispravan zahtjev.')
-   try{
-     const {email,password}=await req.json()
-     if(typeof email!=='string'||typeof password!=='string'||!email||!password)return fail('Unesite e-poštu i lozinku.')
-     // Odvojena sesija kako prijava ne bi promijenila ovlasti klijenta za provjeru uloge.
-     const {data,error}=await db()!.auth.signInWithPassword({email,password})
-     if(error||!data.session)return fail('Provjerite e-poštu, lozinku i potvrdu računa.',401)
-     token=data.session.access_token
-   }catch{return fail('Supabase prijava nije dostupna.',503)}
- }
- if(!token)return fail('Potrebna je prijava.',401)
- const dir=process.env.PRIVATE_DIR
- let actor='lokalno'
- if(client){
- const {data:{user}}=await client.auth.getUser(token)
- if(!user)return fail('Prijava je istekla.',401)
- const {data}=await client.from('roles').select('role').eq('user_id',user.id).eq('role','admin').maybeSingle()
- if(!data)return fail('Potrebna je administratorska uloga.',403)
- if(action==='login')return reply({token})
- actor=user.id
- }else{
- const secret=process.env.LOCAL_ADMIN_TOKEN
- if(!settings().local||!dir||!secret||secret.length<32||Buffer.byteLength(secret)!==Buffer.byteLength(token)||!timingSafeEqual(Buffer.from(secret),Buffer.from(token)))return fail('Pristup odbijen.',403)
- }
+import { entry, batchProblem, eligible } from "../../../lib/publish";
+import { saveImage, imageLinks } from "../../../lib/images";
+import { parse, type Report } from "../../../lib/wxr";
+import { verify } from "../../../lib/check";
+import { db, settings } from "../../../lib/db";
+import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
+import { randomUUID, timingSafeEqual } from "node:crypto";
+import { join } from "node:path";
+export const maxDuration = 60;
+const logins = new Map<string, number[]>();
+const reply = (value: unknown, status = 200) =>
+  Response.json(value, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+type Row = Report["rows"][number];
+export async function POST(req: Request) {
+  const fail = (error: string, status = 400) => reply({ error }, status);
+  const origin = req.headers.get("origin");
+  if (!origin || URL.parse(origin)?.host !== req.headers.get("host"))
+    return fail("Nedopušten zahtjev", 403);
+  const ip = req.headers.get("x-real-ip") || "local";
+  const now = Date.now(),
+    recent = (logins.get(ip) || []).filter((n) => now - n < 60000);
+  if (recent.length >= 25) return fail("Pokušajte ponovno za minutu.", 429);
+  logins.set(ip, [...recent, now]);
+  const action = new URL(req.url).searchParams.get("action");
+  let token = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+  const client = db();
+  if (action === "login") {
+    if (!client) return fail("Supabase nije povezan.", 503);
+    if (
+      !req.headers.get("content-type")?.startsWith("application/json") ||
+      Number(req.headers.get("content-length")) > 8192
+    )
+      return fail("Neispravan zahtjev.");
+    try {
+      const { email, password } = await req.json();
+      if (
+        typeof email !== "string" ||
+        typeof password !== "string" ||
+        !email ||
+        !password
+      )
+        return fail("Unesite e-poštu i lozinku.");
+      // Odvojena sesija kako prijava ne bi promijenila ovlasti klijenta za provjeru uloge.
+      const { data, error } = await db()!.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error || !data.session)
+        return fail("Provjerite e-poštu, lozinku i potvrdu računa.", 401);
+      token = data.session.access_token;
+    } catch {
+      return fail("Supabase prijava nije dostupna.", 503);
+    }
+  }
+  if (!token) return fail("Potrebna je prijava.", 401);
+  const dir = process.env.PRIVATE_DIR;
+  let actor = "lokalno";
+  if (client) {
+    const {
+      data: { user },
+    } = await client.auth.getUser(token);
+    if (!user) return fail("Prijava je istekla.", 401);
+    const { data } = await client
+      .from("roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!data) return fail("Potrebna je administratorska uloga.", 403);
+    if (action === "login") return reply({ token });
+    actor = user.id;
+  } else {
+    const secret = process.env.LOCAL_ADMIN_TOKEN;
+    if (
+      !settings().local ||
+      !dir ||
+      !secret ||
+      secret.length < 32 ||
+      Buffer.byteLength(secret) !== Buffer.byteLength(token) ||
+      !timingSafeEqual(Buffer.from(secret), Buffer.from(token))
+    )
+      return fail("Pristup odbijen.", 403);
+  }
 
- try{
- const path=join(dir||'/tmp','skice.json')
- async function loadRows():Promise<Row[]>{
- if(client){const {data,error}=await client.from('migration_records').select('payload');if(error)throw error;return data.map(d=>d.payload)}
- try{return JSON.parse(await readFile(path,'utf8')).rows}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return [];throw e}
- }
- if(action==='list'){
- const rows=await loadRows()
- return reply({rows,images:client?await imageLinks(client,rows.map(r=>r.key)):{}})
- }
- const size=Number(req.headers.get('content-length'))
- if(!size||size>4100000)return fail('Dopušteno je ukupno 4 MB XML podataka.',413)
- if(action==='image'){
- if(!client)return fail('Potrebna je veza sa Supabaseom.')
- const form=await req.formData()
- const file=form.get('image')
- const row=(await loadRows()).find(p=>p.key===form.get('key'))
- if(!row||!(file instanceof File))return fail('Odaberite objavu i sliku.')
- try{return await saveImage(client,actor,row,String(form.get('slot')),file)}
- catch{return fail('Provjerite privatni spremnik mojfilm-images i raspoloživi prostor u Supabaseu.',503)}
- }
- if(action==='publish'){
- if(!client)return fail('Objavljivanje zahtijeva Supabase.')
- const {key,ids,rights}=await req.json()
- const row=(await loadRows()).find(p=>p.key===key)
- if(!row||rights!==true||!Array.isArray(ids))return fail('Potvrdite prava i izvore.')
- const chosen=row.videos.filter((v,i)=>ids.includes(i)&&!v.download&&['drive','youtube'].includes(v.provider)&&!['Nedostupan','Obrisani video','Privatan video','Ograničen pristup'].includes(v.status))
- if(!chosen.length||new Set(chosen.map(v=>v.url)).size!==chosen.length||new Set(chosen.map(v=>v.season+'-'+v.number)).size!==chosen.length)return fail('Odaberite različite i provjerene epizode.')
- const catalog={title:row.title,path:row.path,kind:row.kind,language:row.language,translation:row.translation,genre:'',year:row.title.match(/\b(19|20)\d\d\b/)?.[0]||'',age:'',poster:row.images.find(i=>['www.mojfilm.hr','mojfilm.hr','image.tmdb.org'].includes(URL.parse(i)?.hostname||'')),description:row.description,episodes:chosen.map(({season,number,name,url})=>({season,number,name,url}))}
- const {error}=await client.rpc('publish_catalog',{k:key,entry:catalog,actor})
- if(error)throw error
- return reply({message:'Objava spremljena.'})
- }
- const files=(await req.formData()).getAll('xml')
- if(!files.length||files.length>10||files.some(f=>!(f instanceof File)||!f.name.toLowerCase().endsWith('.xml')))return fail('Odaberite do 10 XML datoteka.')
- const report=parse(await Promise.all((files as File[]).map(f=>f.text())))
- const existing=await loadRows()
- const matches=report.rows.filter(p=>existing.some(x=>x.key===p.key)).length
- if(action==='preview')return reply({...report,matches})
- if(action!=='save'||!report.rows.length)return fail('Nema objava za uvoz.')
- await verify(report)
- if(client){
- const {error}=await client.rpc('import_wxr',{entries:report.rows,stats:report.summary,actor})
- if(error)throw error
- }else{
- await mkdir(dir!,{recursive:true,mode:0o700})
- const tmp=path+randomUUID()
- const rows=[...existing,...report.rows.filter(p=>!existing.some(x=>x.key===p.key))]
- await writeFile(tmp,JSON.stringify({rows}),{mode:0o600})
- await rename(tmp,path)
- }
- return reply({...report,matches,message:'Uvoz dovršen. Dodano skica: '+(report.rows.length-matches)})
- }catch{return fail('Provjerite WXR format, veličinu i vezu s bazom.')}
+  try {
+    const path = join(dir || "/tmp", "skice.json");
+    async function loadRows(): Promise<Row[]> {
+      if (client) {
+        const { data, error } = await client
+          .from("migration_records")
+          .select("payload");
+        if (error) throw error;
+        return data.map((d) => d.payload);
+      }
+      try {
+        return JSON.parse(await readFile(path, "utf8")).rows;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw e;
+      }
+    }
+    if (action === "list") {
+      const rows = await loadRows();
+      const live = client
+        ? await client.from("titles").select("id").eq("published", true)
+        : null;
+      if (live?.error) throw live.error;
+      return reply({
+        rows,
+        published: live?.data.map((t) => t.id) || [],
+        images: client
+          ? await imageLinks(
+              client,
+              rows.map((r) => r.key),
+            )
+          : {},
+      });
+    }
+    const size = Number(req.headers.get("content-length"));
+    if (!size || size > 4100000)
+      return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
+    if (action === "image") {
+      if (!client) return fail("Potrebna je veza sa Supabaseom.");
+      const form = await req.formData();
+      const file = form.get("image");
+      const row = (await loadRows()).find((p) => p.key === form.get("key"));
+      if (!row || !(file instanceof File))
+        return fail("Odaberite objavu i sliku.");
+      try {
+        return await saveImage(
+          client,
+          actor,
+          row,
+          String(form.get("slot")),
+          file,
+        );
+      } catch {
+        return fail(
+          "Provjerite privatni spremnik mojfilm-images i raspoloživi prostor u Supabaseu.",
+          503,
+        );
+      }
+    }
+    if (action === "batch") {
+      if (!client) return fail("Potrebna je veza sa Supabaseom.");
+      const { keys, rights, verified } = await req.json();
+      if (
+        rights !== true ||
+        verified !== true ||
+        !Array.isArray(keys) ||
+        !keys.length ||
+        keys.length > 10 ||
+        !keys.every((k) => typeof k === "string" && /^[a-f0-9]{64}$/.test(k))
+      )
+        return fail("Provjerite odabir, prava i reprodukciju.");
+      const records = await client
+        .from("migration_records")
+        .select("payload")
+        .in("id", keys);
+      if (records.error) return fail("Dohvat skica nije uspio.", 503);
+      const results: Record<string, string> = {};
+      for (const key of new Set<string>(keys)) {
+        const row: Row = records.data.find(
+          (r) => r.payload.key === key,
+        )?.payload;
+        if (!row) {
+          results[key] = "Skica nije pronađena.";
+          continue;
+        }
+        const reason = batchProblem(row);
+        if (reason) {
+          results[key] = reason;
+          continue;
+        }
+        const live = await client
+          .from("titles")
+          .select("published")
+          .eq("id", key)
+          .single();
+        if (live.error || live.data.published) {
+          results[key] = live.error
+            ? "Provjera nije uspjela."
+            : "Već objavljeno";
+          continue;
+        }
+        const { error } = await client.rpc("publish_catalog", {
+          k: key,
+          entry: entry(row, row.videos.filter(eligible)),
+          actor,
+        });
+        results[key] = error
+          ? "Objava nije uspjela. Provjeri izvore."
+          : "Objavljeno";
+      }
+      return reply({ results });
+    }
+    if (action === "publish") {
+      if (!client) return fail("Objavljivanje zahtijeva Supabase.");
+      const { key, ids, rights } = await req.json();
+      const row = (await loadRows()).find((p) => p.key === key);
+      if (!row || rights !== true || !Array.isArray(ids))
+        return fail("Potvrdite prava i izvore.");
+      const chosen = row.videos.filter(
+        (v, i) => ids.includes(i) && eligible(v),
+      );
+      if (
+        !chosen.length ||
+        new Set(chosen.map((v) => v.url)).size !== chosen.length ||
+        new Set(chosen.map((v) => v.season + "-" + v.number)).size !==
+          chosen.length
+      )
+        return fail("Odaberite različite i provjerene epizode.");
+      const catalog = entry(row, chosen);
+      const { error } = await client.rpc("publish_catalog", {
+        k: key,
+        entry: catalog,
+        actor,
+      });
+      if (error) throw error;
+      return reply({ message: "Objava spremljena." });
+    }
+    const files = (await req.formData()).getAll("xml");
+    if (
+      !files.length ||
+      files.length > 10 ||
+      files.some(
+        (f) => !(f instanceof File) || !f.name.toLowerCase().endsWith(".xml"),
+      )
+    )
+      return fail("Odaberite do 10 XML datoteka.");
+    const report = parse(
+      await Promise.all((files as File[]).map((f) => f.text())),
+    );
+    const existing = await loadRows();
+    const matches = report.rows.filter((p) =>
+      existing.some((x) => x.key === p.key),
+    ).length;
+    if (action === "preview") return reply({ ...report, matches });
+    if (action !== "save" || !report.rows.length)
+      return fail("Nema objava za uvoz.");
+    await verify(report);
+    if (client) {
+      const { error } = await client.rpc("import_wxr", {
+        entries: report.rows,
+        stats: report.summary,
+        actor,
+      });
+      if (error) throw error;
+    } else {
+      await mkdir(dir!, { recursive: true, mode: 0o700 });
+      const tmp = path + randomUUID();
+      const rows = [
+        ...existing,
+        ...report.rows.filter((p) => !existing.some((x) => x.key === p.key)),
+      ];
+      await writeFile(tmp, JSON.stringify({ rows }), { mode: 0o600 });
+      await rename(tmp, path);
+    }
+    return reply({
+      ...report,
+      matches,
+      message: "Uvoz dovršen. Dodano skica: " + (report.rows.length - matches),
+    });
+  } catch {
+    return fail("Provjerite WXR format, veličinu i vezu s bazom.");
+  }
 }
