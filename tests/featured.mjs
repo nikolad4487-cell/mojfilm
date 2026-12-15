@@ -45,6 +45,14 @@ try {
   await page.waitForLoadState("networkidle");
   for (const width of [1885, 820, 390]) {
     await page.setViewportSize({ width, height: 900 });
+    const art = page.locator(".poster img").nth(1);
+    assert.equal(
+      await art.evaluate((el) => getComputedStyle(el).objectFit),
+      "contain",
+    );
+    const frame = await art.boundingBox();
+    const quick = await page.locator(".quick").nth(1).boundingBox();
+    assert.ok(quick.y >= frame.y + frame.height);
     for (const slot of ["poster", "banner"]) {
       await page
         .locator(".dots button")

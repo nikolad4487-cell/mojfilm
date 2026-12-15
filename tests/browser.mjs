@@ -18,7 +18,7 @@ try {
   await page.locator(".secondary").click();
   await page.getByText("Na listi").waitFor();
   await page.getByLabel("Traži").click();
-  await page.locator("input").fill("grad");
+  await page.getByPlaceholder("Pretraži naslove…").fill("grad");
   await page.locator(".rail a").first().click();
   await page.waitForFunction(
     () => document.querySelector("video")?.currentTime > 0,

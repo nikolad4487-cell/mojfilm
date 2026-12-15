@@ -1,0 +1,293 @@
+"use client";
+import { useState, useEffect, useRef } from "react";
+import {
+  UserRound,
+  ThumbsUp,
+  ThumbsDown,
+  MessageSquare,
+  Trash2,
+  X,
+} from "lucide-react";
+export async function api(action: string, body: object = {}) {
+  const response = await fetch("/api/community/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...body }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || "Pokušaj ponovno.");
+  return data;
+}
+export function Account({ name }: { name?: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [register, set] = useState(false),
+    [error, say] = useState(""),
+    [busy, wait] = useState(false);
+  return (
+    <>
+      <button
+        className="account"
+        aria-label={name ? "Moj račun" : "Prijava"}
+        onClick={() => dialog.current?.showModal()}
+      >
+        <UserRound size={22} />
+        <span>{name || "Prijava"}</span>
+      </button>
+      <dialog ref={dialog} className="social">
+        <button
+          className="float-right"
+          aria-label="Zatvori"
+          onClick={() => dialog.current?.close()}
+        >
+          <X />
+        </button>
+        <h2>{name || (register ? "Registracija" : "Prijava")}</h2>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            wait(true);
+            say("");
+            try {
+              const result = await api(
+                name ? "logout" : register ? "register" : "login",
+                Object.fromEntries(new FormData(e.currentTarget)),
+              );
+              if (result.message) {
+                say(result.message);
+                set(false);
+              } else location.reload();
+            } catch (err) {
+              say((err as Error).message);
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          {!name && (
+            <>
+              {register && (
+                <input
+                  name="name"
+                  placeholder="Javni nadimak"
+                  required
+                  minLength={2}
+                  maxLength={30}
+                />
+              )}
+              <input
+                type="email"
+                name="email"
+                required
+                autoComplete="email"
+                placeholder="E-pošta"
+              />
+              <input
+                type="password"
+                name="password"
+                required
+                minLength={register ? 8 : 1}
+                autoComplete={register ? "new-password" : "current-password"}
+                placeholder={register ? "Lozinka (barem 8 znakova)" : "Lozinka"}
+              />
+            </>
+          )}
+          <button disabled={busy} className="primary">
+            {name ? "Odjava" : register ? "Registriraj se" : "Prijavi se"}
+          </button>
+          {!name && (
+            <button
+              type="button"
+              onClick={() => {
+                set(!register);
+                say("");
+              }}
+            >
+              {register ? "Već imam račun" : "Stvori račun"}
+            </button>
+          )}
+        </form>
+        <p role="status">{error}</p>
+      </dialog>
+    </>
+  );
+}
+type Post = {
+  id: string;
+  author: string;
+  created_at: string;
+  body: string;
+  subject?: string;
+  canDelete: boolean;
+};
+type Data = { rows: Post[]; more: boolean; mine: number; counts: number[] };
+export function Discussion({ name, title }: { name?: string; title?: string }) {
+  const [topic, open] = useState<Post>(),
+    [offset, page] = useState(0),
+    [version, reload] = useState(0),
+    [data, set] = useState<Data>(),
+    [error, say] = useState(""),
+    [busy, wait] = useState(false);
+  const forum = !title && !topic;
+  const topicId = topic?.id;
+  useEffect(() => {
+    let current = true;
+    api("read", { title, topic: topicId, offset })
+      .then((r) => {
+        if (current) set(r);
+      })
+      .catch((e) => {
+        if (current) say(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [title, topicId, offset, version]);
+  function navigate(t?: Post, n = 0) {
+    open(t);
+    page(n);
+    set(undefined);
+    say("");
+  }
+  async function send(action: string, body: object) {
+    wait(true);
+    say("");
+    try {
+      await api(action, { title, topic: topicId, ...body });
+      if (action === "post") page(0);
+      reload((v) => v + 1);
+      return true;
+    } catch (err) {
+      say((err as Error).message);
+      return false;
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="social discussion">
+      {title && (
+        <div className="flex flex-wrap gap-2">
+          {[1, -1].map((vote, i) => (
+            <button
+              className="pill"
+              key={vote}
+              disabled={!name || busy}
+              aria-pressed={data?.mine === vote}
+              onClick={() =>
+                send("vote", { vote: data?.mine === vote ? 0 : vote })
+              }
+            >
+              {i ? <ThumbsDown size={18} /> : <ThumbsUp size={18} />}
+              {i ? "Ne sviđa mi se" : "Sviđa mi se"} · {data?.counts[i] ?? 0}
+            </button>
+          ))}
+        </div>
+      )}
+      {topic && <button onClick={() => navigate()}>← Sve teme</button>}
+      <h2>{title ? "Komentari" : topic?.subject || "Forum"}</h2>
+      {forum && <p>Koji crtić, film ili seriju želiš vidjeti na MojFilmu?</p>}
+      {topic && (
+        <article>
+          <b>{topic.author}</b>
+          <p>{topic.body}</p>
+        </article>
+      )}
+      {name ? (
+        <form
+          key={topicId || title || "forum"}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            if (await send("post", Object.fromEntries(new FormData(form))))
+              form.reset();
+          }}
+        >
+          {forum && (
+            <input
+              name="subject"
+              required
+              placeholder="Naslov nove teme"
+              maxLength={150}
+            />
+          )}
+          <textarea
+            name="body"
+            required
+            maxLength={3000}
+            placeholder={
+              forum
+                ? "Opiši svoj prijedlog…"
+                : topic
+                  ? "Napiši odgovor…"
+                  : "Napiši komentar…"
+            }
+          />
+          <button className="primary" disabled={busy}>
+            <MessageSquare size={18} />
+            {forum ? "Otvori temu" : topic ? "Odgovori" : "Objavi komentar"}
+          </button>
+        </form>
+      ) : (
+        <div className="flex gap-3 items-center my-5">
+          <Account /> za{" "}
+          {title ? "ocjenjivanje i komentiranje" : "sudjelovanje u raspravi"}
+        </div>
+      )}
+      <p role="status">{error}</p>
+      {data?.rows.map((r) => (
+        <article key={r.id}>
+          {r.canDelete && (
+            <button
+              className="float-right"
+              disabled={busy}
+              aria-label="Obriši"
+              onClick={() => {
+                if (
+                  confirm(
+                    forum
+                      ? "Obrisati temu i sve odgovore?"
+                      : "Obrisati objavu?",
+                  )
+                )
+                  send("remove", { id: r.id, isTopic: forum });
+              }}
+            >
+              <Trash2 size={18} />
+            </button>
+          )}
+          <small>
+            {r.author} · {new Date(r.created_at).toLocaleDateString("hr-HR")}
+          </small>
+          {forum ? (
+            <button
+              className="block text-left font-bold text-xl my-2"
+              onClick={() => navigate(r)}
+            >
+              {r.subject} →
+            </button>
+          ) : null}
+          <p className={forum ? "line-clamp-2" : ""}>{r.body}</p>
+        </article>
+      ))}
+      {data && !data.rows.length && (
+        <p>
+          {forum
+            ? "Još nema tema."
+            : topic
+              ? "Još nema odgovora."
+              : "Još nema komentara."}
+        </p>
+      )}
+      {offset > 0 && (
+        <button className="pill" onClick={() => navigate(topic, offset - 20)}>
+          Novije
+        </button>
+      )}
+      {data?.more && (
+        <button className="pill" onClick={() => navigate(topic, offset + 20)}>
+          Starije
+        </button>
+      )}
+    </div>
+  );
+}

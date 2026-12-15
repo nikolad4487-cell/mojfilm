@@ -164,6 +164,14 @@ export async function POST(req: Request) {
       if (live?.error) throw live.error;
       return reply({
         rows,
+        offline: client
+          ? (
+              await client
+                .from("video_sources")
+                .select("variant,url,offline_permissions!inner(source_id)")
+                .eq("provider", "drive")
+            ).data?.map((v) => v.variant + ":" + v.url) || []
+          : [],
         published: live?.data.map((t) => t.id) || [],
         images: client
           ? await imageLinks(
@@ -178,6 +186,43 @@ export async function POST(req: Request) {
       return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
     const migration =
       "U Supabase SQL Editoru prvo pokreni 002_delete_catalog.sql.";
+    if (action === "offline" && client) {
+      const { key, url, approved } = await req.json();
+      if (
+        typeof key !== "string" ||
+        typeof url !== "string" ||
+        typeof approved !== "boolean" ||
+        !/^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/preview$/.test(url)
+      )
+        return fail("Provjeri izvor.");
+      const { data } = await client
+        .from("video_sources")
+        .select("id")
+        .match({ variant: key, url, provider: "drive" });
+      if (!data?.length) return fail("Izvor nije pronađen.");
+      const table = client.from("offline_permissions");
+      const { error } = approved
+        ? await table.upsert(
+            data.map((v) => ({ source_id: v.id, approved_by: actor })),
+          )
+        : await table.delete().in(
+            "source_id",
+            data.map((v) => v.id),
+          );
+      if (error) return fail("Provjeri migraciju 004_community.sql.");
+      await client
+        .from("audit_logs")
+        .insert({
+          admin_id: actor,
+          action:
+            (approved ? "Dopušteno" : "Ukinuto") +
+            " preuzimanje " +
+            key +
+            " " +
+            url,
+        });
+      return reply({ ok: true });
+    }
     if (action === "manual") {
       if (!client) return fail("Potreban je Supabase.");
       if (size > 32000) return fail("Prevelik unos.");

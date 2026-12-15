@@ -1,0 +1,134 @@
+import http from "node:http";
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+const id = "a".repeat(64),
+  path = "/crtici/hrvatski/test/",
+  url = "https://drive.google.com/file/d/examplevideo123/preview";
+const user = {
+  id: "10000000-0000-0000-0000-000000000001",
+  user_metadata: { nickname: "Ana" },
+};
+const tables = {
+  titles: [
+    {
+      id,
+      catalog: {
+        path,
+        title: "Test",
+        language: "hrvatski",
+        kind: "crtici",
+        description: "Opis",
+        episodes: [{ season: 1, number: 1, name: "Uvod", url }],
+      },
+    },
+  ],
+  video_sources: [{ variant: id, url }],
+  topics: [],
+  comments: [],
+  favorites: [],
+  reactions: [],
+};
+const server = http
+  .createServer(async (req, res) => {
+    const u = new URL(req.url, "http://localhost");
+    const endpoint = u.pathname.split("/").pop();
+    let data = tables[endpoint] || [];
+    let body = "";
+    for await (const s of req) body += s;
+    if (endpoint === "signup" || endpoint === "token")
+      data = {
+        user,
+        access_token: "test",
+        refresh_token: "refresh",
+        expires_in: 3600,
+        token_type: "bearer",
+      };
+    else if (endpoint === "user") data = user;
+    else if (req.method === "POST" && tables[endpoint]) {
+      const record = JSON.parse(body);
+      data.push({
+        ...record,
+        id: crypto.randomUUID(),
+        created_at: new Date().toISOString(),
+      });
+    }
+    if (Array.isArray(data)) {
+      for (const [key, value] of u.searchParams)
+        if (
+          value.startsWith("eq.") &&
+          !["published", "rights", "provider"].includes(key)
+        )
+          data = data.filter((x) => String(x[key]) === value.slice(3));
+      if (req.method === "HEAD")
+        res.setHeader("Content-Range", "*/" + data.length);
+    }
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify(data));
+  })
+  .listen(3250, "127.0.0.1");
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+});
+try {
+  const p = await browser.newPage();
+  const base = "http://127.0.0.1:3251";
+  p.setDefaultTimeout(7500);
+  await p.route("https://drive.google.com/**", (r) => r.abort());
+  await p.goto(base + path);
+  const guest = await p.evaluate(
+    async (id) =>
+      (
+        await fetch("/api/community/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "vote", title: id, vote: 1 }),
+        })
+      ).status,
+    id,
+  );
+  assert.equal(guest, 401);
+  assert.match(
+    await p.getByText(/Preuzmi za/).getAttribute("href"),
+    /examplevideo123/,
+  );
+  await p.locator("header .account").click();
+  await p.getByText("Stvori račun").first().click();
+  await p.locator("dialog[open] [name=name]").fill("Ana");
+  await p.locator("dialog[open] [name=email]").fill("test@example.invalid");
+  await p.locator("dialog[open] [name=password]").fill("probna-lozinka");
+  await p.getByText("Registriraj se").click();
+  await p.locator("header .account").getByText("Ana").waitFor();
+  await p.getByText("Sviđa mi se · 0", { exact: true }).click();
+  await p.getByText("Sviđa mi se · 1", { exact: true }).waitFor();
+  await p.locator("textarea").fill("Odličan crtić");
+  await p.getByText("Objavi komentar").click();
+  await p.locator("article").getByText("Odličan crtić").waitFor();
+  await p.goto(base + "/");
+  await p.locator("header .account").getByText("Ana").waitFor();
+  await p.locator(".quick").first().click();
+  await p.locator(".quick[aria-pressed=true]").first().waitFor();
+  await p.goto(base + "/lista/");
+  await p.locator(".rail a").first().waitFor();
+  await p.getByText("Forum", { exact: true }).first().click();
+  await p.locator("[name=subject]").fill("Želje");
+  await p.locator("textarea").fill("Koji crtić?");
+  await p.getByText("Otvori temu").click();
+  await p.getByText("Želje →").click();
+  await p.locator("textarea").fill("Novi crtić");
+  await p.getByText("Odgovori", { exact: true }).click();
+  await p.locator("article").getByText("Novi crtić").waitFor();
+  await p.locator("header .account").click();
+  await p.getByText("Odjava", { exact: true }).click();
+  await p.getByText("Prijava", { exact: true }).first().waitFor();
+  await p.locator("header .account").click();
+  await p.locator("dialog[open] [name=email]").fill("test@example.invalid");
+  await p.locator("dialog[open] [name=password]").fill("probna-lozinka");
+  await p.locator("dialog[open]").getByText("Prijavi se").click();
+  await p.locator("header .account").getByText("Ana").waitFor();
+  console.log(
+    "Račun, glas, komentar, lista, poveznica za preuzimanje i forum OK",
+  );
+} finally {
+  await browser.close();
+  server.close();
+}

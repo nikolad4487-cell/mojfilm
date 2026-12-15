@@ -22,6 +22,7 @@ export default function Admin({
     [msg, say] = useState(""),
     [result, set] = useState<
       Partial<Report> & {
+        offline?: string[];
         published?: string[];
         matches?: number;
         images?: Record<string, string>;
@@ -365,6 +366,56 @@ export default function Admin({
                     : "Film"}{" "}
                 · {v.provider} · {v.status}
                 {!local && !result.summary && <Delete row={p} video={v} />}
+                {!local &&
+                  !result.summary &&
+                  v.provider === "drive" &&
+                  !v.download && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        const id = p.key + ":" + v.url;
+                        const approved = !result.offline?.includes(id);
+                        if (
+                          approved &&
+                          !confirm(
+                            "Potvrđuješ li prava za preuzimanje ovog videa na uređaj gledatelja?",
+                          )
+                        )
+                          return;
+                        wait(true);
+                        try {
+                          const res = await fetch(
+                            "/api/import/?action=offline",
+                            {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                key: p.key,
+                                url: v.url,
+                                approved,
+                              }),
+                            },
+                          );
+                          if (!res.ok) throw Error((await res.json()).error);
+                          set((old) => ({
+                            ...old,
+                            offline: approved
+                              ? [...(old.offline || []), id]
+                              : old.offline?.filter((x) => x !== id),
+                          }));
+                        } catch (e) {
+                          alert((e as Error).message);
+                        } finally {
+                          wait(false);
+                        }
+                      }}
+                    >
+                      {result.offline?.includes(p.key + ":" + v.url)
+                        ? "Ukini preuzimanje"
+                        : "Dopusti preuzimanje"}
+                    </button>
+                  )}
                 {["drive", "youtube"].includes(v.provider) && !v.download && (
                   <>
                     {" "}

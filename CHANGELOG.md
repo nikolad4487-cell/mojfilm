@@ -48,3 +48,11 @@ Cijela slika kraj teksta ili iznad njega na mobitelu. Novi posteri i banneri zad
 
 ## Googleove zabrane u skicama
 Ispravljeno preskakanje potvrđeno blokiranih videa koji nikad nisu bili javni. Dodano brisanje iz izvještaja nakon nove provjere.
+
+## Računi i zajednica
+- Prijava, registracija i odjava preko Supabase Autha, lista uz račun, brzi odabir, ocjene, komentari i forum s odgovorima i moderiranjem.
+- Odobrenje preuzimanja po Drive izvoru. Potrebna je migracija 004_community.sql.
+
+## Prikaz i uređivanje slika
+- Kartice čuvaju cijeli poster. Jezik i brzi odabir su ispod slike.
+- Pretpregled kadra, pomicanje, povećanje i zakretanje u administraciji prije spremanja.

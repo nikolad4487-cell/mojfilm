@@ -202,13 +202,13 @@ h2 {
   padding: 17px 0;
   scroll-snap-type: x mandatory;
 }
-.rail a {
+.rail .card {
   flex: 0 0 13.91vw;
   scroll-snap-align: start;
 }
 .poster {
   position: relative;
-  aspect-ratio: 0.69;
+  aspect-ratio: 2 / 3;
   border-radius: 11px;
   overflow: hidden;
   margin-bottom: 10px;
@@ -327,7 +327,7 @@ summary {
     background-size: auto 205%;
     background-position: 60% top;
   }
-  .rail a {
+  .rail .card {
     flex-basis: 21.5vw;
   }
   header {
@@ -384,7 +384,7 @@ summary {
   .rail {
     gap: 12px;
   }
-  .rail a {
+  .rail .card {
     flex-basis: 35vw;
   }
   .secondary,
@@ -454,5 +454,127 @@ summary {
   }
   .featured h1 {
     font-size: clamp(32px, 8vw, 44px);
+  }
+}
+.card {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.poster img,
+.episode img {
+  object-fit: contain;
+  background: #101118;
+}
+.card a {
+  display: block;
+}
+.card b {
+  display: block;
+  padding-right: 34px;
+  min-height: 32px;
+}
+.quick {
+  position: absolute;
+  right: 0;
+  top: 0;
+  margin-top: calc(150% + 9px);
+  background: #090a0fd9;
+  color: white;
+  box-shadow: 0 2px 6px #0005;
+}
+.quick[aria-pressed="true"],
+.pill[aria-pressed="true"] {
+  background: #be123c;
+  color: white;
+}
+.account,
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.account span {
+  max-width: 95px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill {
+  background: #24252f;
+  border-radius: 22px;
+  padding: 9px 14px;
+  font-size: 14px;
+  margin: 10px 0;
+}
+dialog.social {
+  margin: auto;
+  padding: 26px;
+  width: min(92vw, 400px);
+  background: #12131c;
+  color: white;
+  border: 1px solid #ffffff20;
+  border-radius: 18px;
+}
+dialog::backdrop {
+  background: #000b;
+  backdrop-filter: blur(6px);
+}
+.social form {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+}
+.social input,
+.social textarea {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+}
+.social textarea {
+  background: #1b1c25;
+  padding: 14px;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  min-height: 110px;
+}
+.social .primary {
+  justify-self: start;
+}
+.discussion {
+  max-width: 1060px;
+  margin: 28px auto;
+  overflow-wrap: anywhere;
+}
+.discussion article {
+  border-top: 1px solid #ffffff25;
+  padding: 18px 0;
+}
+.discussion article p {
+  white-space: pre-wrap;
+}
+.discussion h2 {
+  margin: 14px 0;
+}
+.social [role="status"] {
+  color: #fda4af;
+}
+@media (min-width: 801px) {
+  header {
+    gap: 3vw;
+  }
+  nav {
+    gap: 1.55vw;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+@media (max-width: 1100px) {
+  header .account span {
+    display: none;
+  }
+  header .ml-auto {
+    gap: 12px;
   }
 }

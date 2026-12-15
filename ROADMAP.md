@@ -42,3 +42,9 @@ Prikaz cijele slike implementiran. Za ranije izrezane datoteke potrebno je ponov
 
 ## Provjera skica
 Dodana provjera javnog kataloga i zapis zabrane prije brisanja skrivenog izvora. Produkcijski rezultat treba provjeriti u administraciji.
+
+## Računi i zajednica
+Implementirani su računi, liste, glasovi, forum, komentari i odobrena Drive preuzimanja. Preostaje provjeriti produkcijske potvrde e-pošte, ograničenja Drivea i migraciju 004 na stvarnom projektu.
+
+## Uređivanje slika
+Implementirani su prikaz cijelog postera i uređivanje kadra u pregledniku. Preostaje provjera stvarnog spremnika i starih izvornika.

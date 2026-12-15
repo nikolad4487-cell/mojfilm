@@ -3,11 +3,13 @@ export type Episode = {
   number: number;
   name: string;
   url: string;
+  offline?: boolean;
   thumbnail?: string;
   description?: string;
   duration?: number;
 };
 export type Film = {
+  id?: string;
   path: string;
   title: string;
   kind: string;
@@ -29,6 +31,7 @@ export const sections: Record<string, string> = {
   serije: "Serije",
   najnovije: "Najnovije",
   lista: "Moja lista",
+  forum: "Forum",
 };
 export const demo: Film[] = [
   "Posljednja orbita",

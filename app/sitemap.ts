@@ -6,6 +6,7 @@ export default async function sitemap() {
     "/crtici/",
     "/filmovi/",
     "/serije/",
+    "/forum/",
     ...(await catalog()).map((f) => f.path),
   ].map((path) => ({
     url: (process.env.SITE_URL || "http://localhost:3000") + path,

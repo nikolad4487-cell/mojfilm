@@ -265,3 +265,44 @@ test("Ručni unos crtića i sezone bez ponavljanja", async () => {
     await pg.close();
   }
 });
+
+test("Zajednica – privatnost, jedan glas i uklanjanje odgovora", async () => {
+  const pg = new PGlite();
+  try {
+    await pg.exec(
+      "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';",
+    );
+    for (const name of ["001_catalog", "004_community", "004_community"])
+      await pg.exec(
+        readFileSync("supabase/migrations/" + name + ".sql", "utf8"),
+      );
+    const uid = "10000000-0000-0000-0000-000000000001";
+    await pg.exec(
+      "insert into auth.users values ('" +
+        uid +
+        "'); set role service_role;insert into titles(id,title) values('abc','Test')",
+    );
+    await pg.query("insert into reactions values('abc',$1,1)", [uid]);
+    await assert.rejects(
+      pg.query("insert into reactions values('abc',$1,-1)", [uid]),
+    );
+    const topic = (
+      await pg.query(
+        "insert into topics(user_id,author,subject,body) values($1,'Ana','Film','Koji?') returning id",
+        [uid],
+      )
+    ).rows[0].id;
+    await pg.query(
+      "insert into comments(topic_id,user_id,author,body) values ($1,$2,'Ana','Odgovor')",
+      [topic, uid],
+    );
+    await pg.exec("set role authenticated");
+    await assert.rejects(pg.query("select * from comments"));
+    await pg.exec("set role anon");
+    await assert.rejects(pg.query("select * from reactions"));
+    await pg.exec("set role service_role;delete from topics");
+    assert.equal((await pg.query("select * from comments")).rows.length, 0);
+  } finally {
+    await pg.close();
+  }
+});

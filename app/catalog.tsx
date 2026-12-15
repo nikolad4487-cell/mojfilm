@@ -1,7 +1,16 @@
 "use client";
+import { Account, Discussion, api } from "./community";
 import Link from "next/link";
-import { useState, useSyncExternalStore, useRef } from "react";
 import {
+  useEffect,
+  createContext,
+  useContext,
+  useState,
+  useSyncExternalStore,
+  useRef,
+} from "react";
+import {
+  Download,
   Search,
   Play,
   Plus,
@@ -31,7 +40,13 @@ function Art({ f }: { f: Film }) {
     />
   );
 }
+const Lists = createContext<{
+  has: (f: Film) => boolean;
+  toggle: (f: Film) => void;
+  busy: boolean;
+}>({ has: () => false, toggle: () => {}, busy: false });
 function Row({ name, films }: { name: string; films: Film[] }) {
+  const list = useContext(Lists);
   const rail = useRef<HTMLDivElement>(null);
   function scroll(d: number) {
     rail.current?.scrollBy({
@@ -54,16 +69,30 @@ function Row({ name, films }: { name: string; films: Film[] }) {
       </div>
       <div ref={rail} className="rail">
         {films.map((f) => (
-          <Link key={f.path} href={f.path}>
-            <div className="poster">
-              <Art f={f} />
-              <small>{f.language.toUpperCase()}</small>
-            </div>
-            <b>{f.title}</b>
-            <p>
-              {f.year} · {sections[f.kind]} · {f.genre}
-            </p>
-          </Link>
+          <div className="card" key={f.path}>
+            <Link href={f.path}>
+              <div className="poster">
+                <Art f={f} />
+              </div>
+              <b>{f.title}</b>
+              <p>
+                {[f.year, sections[f.kind], f.language, f.genre]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </Link>
+            <button
+              className="quick"
+              aria-label={
+                (list.has(f) ? "Ukloni s liste " : "Dodaj na listu ") + f.title
+              }
+              aria-pressed={list.has(f)}
+              disabled={list.busy}
+              onClick={() => list.toggle(f)}
+            >
+              {list.has(f) ? <Check /> : <Plus />}
+            </button>
+          </div>
         ))}
       </div>
     </section>
@@ -122,6 +151,28 @@ function Player({ f, start }: { f: Film; start: boolean }) {
           allow="fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
         />
+      )}
+      {ep.url === "/proba.mp4" ? (
+        <a className="pill" href={ep.url} download>
+          <Download size={18} />
+          Preuzmi probni video
+        </a>
+      ) : ep.offline && ep.url.startsWith("https://drive.google.com/") ? (
+        <a
+          className="pill"
+          target="_blank"
+          rel="noreferrer"
+          href={
+            "https://drive.google.com/uc?export=download&id=" +
+            ep.url.split("/")[5]
+          }
+        >
+          <Download size={18} />
+          Preuzmi za gledanje bez interneta
+          {ep.number ? " · S" + ep.season + " E" + ep.number : ""}
+        </a>
+      ) : (
+        <small>Preuzimanje nije dostupno za ovaj video.</small>
       )}
       {ep.number > 0 && (
         <>
@@ -204,31 +255,70 @@ export default function Catalog({
     () => localStorage.getItem("lista") || "[]",
     () => "[]",
   );
-  const list: string[] = JSON.parse(saved);
+  const guest: string[] = JSON.parse(saved);
+  const [account, setAccount] = useState<{ name: string; list: string[] }>(),
+    [busy, wait] = useState(false),
+    [error, say] = useState("");
+  useEffect(() => {
+    let current = true;
+    api("session")
+      .then((r) => {
+        if (current && r.name) setAccount(r);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, []);
+  const hasFilm = (film: Film) =>
+    account && film.id
+      ? account.list.includes(film.id)
+      : guest.includes(film.path);
+
   const home = !page && !detail && !search;
   const selection = films.filter(
     (f) =>
       (search
         ? f.title.toLowerCase().includes(q.toLowerCase())
         : page === "lista"
-          ? list.includes(f.path)
+          ? hasFilm(f)
           : !page || page === "najnovije" || f.kind === page) &&
       (!lang || [f.language, f.translation].includes(lang)),
   );
   const f = detail || films[slide],
-    has = f && list.includes(f.path);
-  function toggle() {
+    has = f && hasFilm(f);
+  async function toggle(film: Film) {
+    const saved = hasFilm(film);
+    if (account && film.id) {
+      wait(true);
+      say("");
+      const id = film.id;
+      try {
+        await api("save", { title: id, saved: !saved });
+        setAccount({
+          ...account,
+          list: saved
+            ? account.list.filter((x) => x !== id)
+            : [...account.list, id],
+        });
+      } catch (e) {
+        say((e as Error).message);
+      } finally {
+        wait(false);
+      }
+      return;
+    }
     localStorage.setItem(
       "lista",
       JSON.stringify(
-        has ? list.filter((p) => p !== f.path) : [...list, f.path],
+        saved ? guest.filter((x) => x !== film.path) : [...guest, film.path],
       ),
     );
     window.dispatchEvent(new Event("storage"));
   }
   const isDemo = f?.art >= 0;
   return (
-    <>
+    <Lists.Provider value={{ has: hasFilm, toggle, busy }}>
       <header>
         <Link className="logo" href="/">
           <Clapperboard size={31} strokeWidth={2.6} />
@@ -258,8 +348,14 @@ export default function Catalog({
           <Link aria-label="Moja lista" href="/lista/">
             <Bookmark />
           </Link>
+          <Account name={account?.name} />
         </div>
       </header>
+      {error && (
+        <p role="alert" className="fixed top-24 z-10 bg-red-900 p-3">
+          {error}
+        </p>
+      )}
       {home && f ? (
         <>
           <div
@@ -304,7 +400,11 @@ export default function Catalog({
                   <Play size={19} fill="white" />
                   Gledaj
                 </Link>
-                <button className="secondary" onClick={toggle}>
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => toggle(f)}
+                >
                   {has ? <Check /> : <Plus />}
                   {has ? "Na listi" : "Moja lista"}
                 </button>
@@ -330,10 +430,25 @@ export default function Catalog({
         </>
       ) : detail && !search ? (
         <main>
-          <Player f={detail} start={true} />
-          <button className="secondary" onClick={toggle}>
+          <Player key={detail.path} f={detail} start={true} />
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() => toggle(f)}
+          >
             {has ? "Ukloni s liste" : "Dodaj na listu"}
           </button>
+          {detail.id && (
+            <Discussion
+              key={detail.id}
+              title={detail.id}
+              name={account?.name}
+            />
+          )}
+        </main>
+      ) : page === "forum" && !search ? (
+        <main>
+          <Discussion name={account?.name} />
         </main>
       ) : (
         <main>
@@ -368,6 +483,6 @@ export default function Catalog({
         MojFilm {isDemo ? "· Demo katalog s probnom snimkom" : ""}{" "}
         <Link href="/admin/">Administracija</Link>
       </footer>
-    </>
+    </Lists.Provider>
   );
 }

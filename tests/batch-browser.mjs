@@ -123,6 +123,27 @@ try {
   assert.equal(await p.locator("input[name=id]:checked").count(), 3);
   assert.equal(await p.locator("input[name=rights]:checked").count(), 0);
   assert.equal(writes.length, 0);
+  const editor = p.locator("details[open] canvas");
+  await p
+    .locator("details[open] input[name=image]")
+    .first()
+    .setInputFiles("public/kino.png");
+  await editor.waitFor({ timeout: 5000 });
+  assert.equal(await editor.getAttribute("width"), "800");
+  await p.getByText("Zakreni 90°").click();
+  await p.getByText("Vrati izvorni kadar").click();
+  let webp = false;
+  await p.route("**/api/import/?action=image", async (route) => {
+    webp = route.request().postDataBuffer().includes(Buffer.from("WEBP"));
+    await route.fulfill({ json: { url: "/kino.png" } });
+  });
+  await p
+    .locator("details[open]")
+    .getByText("Spremi sliku", { exact: true })
+    .click();
+  await p.getByText("Slika je spremljena.").waitFor();
+  assert.ok(webp);
+  assert.equal(await editor.count(), 0);
   const group = p.locator("fieldset").first();
   assert.equal(await group.getByText(/Prazna skica/).count(), 0);
   assert.equal(

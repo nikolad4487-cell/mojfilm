@@ -31,6 +31,14 @@ export async function catalog(): Promise<Film[]> {
     .eq("rights", true)
     .order("updated_at", { ascending: false });
   if (error) throw Error("Katalog nije dostupan");
+  const permissions = await client
+    .from("video_sources")
+    .select("variant,url,offline_permissions!inner(source_id)")
+    .eq("provider", "drive")
+    .is("trashed_at", null);
+  const approved = new Set(
+    permissions.data?.map((x) => x.variant + ":" + x.url),
+  );
   const images = await imageLinks(
     client,
     data.map((r) => r.id),
@@ -41,10 +49,12 @@ export async function catalog(): Promise<Film[]> {
       const link = (slot: string) => images[r.id + "/" + slot + ".webp"];
       return {
         ...f,
+        id: r.id,
         poster: link("poster") || f.poster,
         banner: link("banner") || f.banner,
         episodes: f.episodes.map((e) => ({
           ...e,
+          offline: approved.has(r.id + ":" + e.url),
           thumbnail:
             link(e.season + "-" + e.number) ||
             e.thumbnail ||
