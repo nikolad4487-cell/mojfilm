@@ -36,3 +36,6 @@ Implementirano spremanje pojedinačnih poveznica i iframeova u skice. Preostaje 
 
 ## Popisi za objavu
 Dovršeno izdvajanje praznih skica uz zadržavanje ručnog dodavanja i brisanja.
+
+## Izdvojeni naslovi
+Prikaz cijele slike implementiran. Za ranije izrezane datoteke potrebno je ponovno učitati izvornik.

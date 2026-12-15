@@ -406,3 +406,53 @@ summary {
     padding-top: 14px;
   }
 }
+
+.hero.featured {
+  height: auto;
+  min-height: clamp(540px, 47vw, 740px);
+  padding-block: 94px 64px;
+  background-size: cover;
+  background-position: center;
+  isolation: isolate;
+  gap: 3vw;
+}
+.featured::before {
+  z-index: -1;
+  backdrop-filter: blur(32px);
+  background:
+    linear-gradient(0deg, #090a0f, transparent 30%),
+    linear-gradient(90deg, #090a0ff5, #090a0f88);
+}
+.featured-art {
+  order: 1;
+  width: 52%;
+  height: clamp(380px, 36vw, 600px);
+  object-fit: contain;
+}
+.featured .copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.featured h1 {
+  font-size: clamp(40px, 4.5vw, 76px);
+}
+.featured .dots {
+  bottom: 28px;
+}
+@media (max-width: 800px) {
+  .hero.featured {
+    flex-direction: column;
+    align-items: center;
+    padding-top: 114px;
+    gap: 22px;
+  }
+  .featured-art {
+    order: 0;
+    width: 100%;
+    height: auto;
+    max-height: 42svh;
+  }
+  .featured h1 {
+    font-size: clamp(32px, 8vw, 44px);
+  }
+}

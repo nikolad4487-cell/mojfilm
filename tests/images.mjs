@@ -15,8 +15,8 @@ const file = new File(
 );
 test("Slike se spremaju kao WebP odgovarajućih dimenzija", async () => {
   for (const [slot, w, h] of [
-    ["poster", 800, 1200],
-    ["banner", 1920, 1080],
+    ["poster", 800, 960],
+    ["banner", 900, 1080],
     ["1-2", 640, 360],
   ]) {
     const meta = await sharp(await encodeImage(file, slot)).metadata();

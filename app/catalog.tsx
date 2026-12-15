@@ -263,12 +263,10 @@ export default function Catalog({
       {home && f ? (
         <>
           <div
-            className="hero"
+            className={isDemo ? "hero" : "hero featured"}
             style={
               f.art < 0
                 ? {
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
                     backgroundImage:
                       'url("' +
                       (f.banner || f.poster || "/placeholder.svg") +
@@ -282,6 +280,14 @@ export default function Catalog({
                   : {}
             }
           >
+            {!isDemo && (
+              <img
+                className="featured-art"
+                src={f.banner || f.poster || "/placeholder.svg"}
+                alt=""
+                fetchPriority="high"
+              />
+            )}
             <div className="copy">
               <strong>
                 <i /> IZDVAJAMO

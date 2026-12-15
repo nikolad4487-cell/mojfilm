@@ -23,7 +23,9 @@ export async function encodeImage(file: File, slot: string) {
         : [640, 360];
   return image
     .rotate()
-    .resize(width, height, { fit: "cover" })
+    .resize(width, height, {
+      fit: slot === "poster" || slot === "banner" ? "inside" : "cover",
+    })
     .webp({ quality: 84 })
     .toBuffer();
 }

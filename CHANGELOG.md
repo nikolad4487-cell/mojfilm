@@ -42,3 +42,6 @@ Dodani su novi naslovi, sezone i epizode s Google diska u administraciji, uz pro
 
 ## Administracija nakon brisanja
 Skice bez aktivnog izvora izdvojene su iz grupne objave i potvrda.
+
+## Izdvajamo
+Cijela slika kraj teksta ili iznad njega na mobitelu. Novi posteri i banneri zadržavaju omjer stranica pri spremanju.
