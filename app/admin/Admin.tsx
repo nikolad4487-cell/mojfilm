@@ -1,5 +1,6 @@
 "use client";
 import { eligible, type Row } from "../../lib/publish";
+import DriveReview from "./DriveReview";
 import Batch from "./Batch";
 import Images from "./Images";
 import Link from "next/link";
@@ -250,6 +251,28 @@ export default function Admin({
             </>
           )}
         </>
+      )}
+      {!local && signedIn && result.rows && !result.summary && (
+        <DriveReview
+          rows={result.rows}
+          block={(id, status, key) => {
+            set((prev) => ({
+              ...prev,
+              rows: prev.rows?.map((row) =>
+                key && row.key !== key
+                  ? row
+                  : {
+                      ...row,
+                      videos: row.videos.map((v) =>
+                        v.provider === "drive" && v.id === id
+                          ? { ...v, status }
+                          : v,
+                      ),
+                    },
+              ),
+            }));
+          }}
+        />
       )}
       <p role="status">{busy ? "Obrada je u tijeku…" : msg}</p>
       {!local && signedIn && result.rows && !result.summary && (

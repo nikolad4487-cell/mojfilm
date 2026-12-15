@@ -24,3 +24,5 @@ V1.0 automatski prikazuje odabir sezone od druge objavljene sezone nadalje.
 
 Administratorska prijava podržava automatsku obnovu. Provjeriti pravila trajanja sesija u produkcijskom Supabase projektu.
 Skupne potvrde reprodukcije dostupne su za jedan naslov i cijeli popis.
+
+Drive provjera prepoznaje izričite poruke u HTML-u. Preostaje provjera stvarnih odgovora i povezivanje više vlasničkih računa.

@@ -1,3 +1,4 @@
+import { inspectDrive } from "../../../lib/drive-review";
 import { cookies } from "next/headers";
 import type { Session } from "@supabase/supabase-js";
 import { entry, batchProblem, eligible } from "../../../lib/publish";
@@ -173,6 +174,58 @@ export async function POST(req: Request) {
     const size = Number(req.headers.get("content-length"));
     if (!size || size > 4100000)
       return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
+    if (action === "drive-review") {
+      const { ids } = await req.json();
+      if (
+        !Array.isArray(ids) ||
+        !ids.length ||
+        ids.length > 12 ||
+        !ids.every((id) => typeof id === "string" && /^[\w-]{10,150}$/.test(id))
+      )
+        return fail("Neispravan odabir datoteka.");
+      const rows = await loadRows();
+      const known = new Set(
+        rows.flatMap((r) =>
+          r.videos
+            .filter((v) => v.provider === "drive" && !v.download)
+            .map((v) => v.id),
+        ),
+      );
+      const unique = [...new Set<string>(ids)];
+      if (unique.some((id) => !known.has(id)))
+        return fail("Nepoznata datoteka.");
+      const results = [];
+      for (let i = 0; i < unique.length; i += 4)
+        results.push(
+          ...(await Promise.all(
+            unique
+              .slice(i, i + 4)
+              .map(async (id) => ({ id, ...(await inspectDrive(id)) })),
+          )),
+        );
+      return reply({ results });
+    }
+    if (action === "hide-drive" && client) {
+      const { key, id } = await req.json();
+      const row = (await loadRows()).find((r) => r.key === key);
+      const video = row?.videos.find(
+        (v) => v.id === id && v.provider === "drive" && !v.download,
+      );
+      if (!video) return fail("Nepoznata datoteka.");
+      const { error } = await client.rpc("apply_check", {
+        k: key,
+        link: video.url,
+        result: "Ograničen pristup",
+      });
+      if (error) return fail("Skrivanje nije uspjelo.", 503);
+      await client
+        .from("audit_logs")
+        .insert({
+          admin_id: actor,
+          action: "Skriven Drive izvor " + key + " " + id,
+        });
+      return reply({ ok: true });
+    }
     if (action === "image") {
       if (!client) return fail("Potrebna je veza sa Supabaseom.");
       const form = await req.formData();

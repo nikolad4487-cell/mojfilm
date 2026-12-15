@@ -30,3 +30,5 @@
 
 - Administracija pamti Supabase prijavu u HttpOnly kolačićima i obnavlja sesiju pri sljedećem zahtjevu. Odjava briše sesiju u trenutnom pregledniku.
 - Dodano skupno označavanje provjerenih reprodukcija u pojedinačnim obrascima bez automatske objave.
+
+- Provjera Google diska prikazuje ID, mjesto u katalogu i izričite zabrane uz mogućnost skrivanja pojedinog izvora.

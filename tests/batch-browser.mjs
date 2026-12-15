@@ -2,6 +2,7 @@ import http from "node:http";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 const video = {
+  id: "examplevideo123",
   url: "https://drive.google.com/file/d/examplevideo123/preview",
   number: 1,
   season: 1,
@@ -88,10 +89,10 @@ try {
   assert.equal(refreshes, 1);
   await p.getByText("Potvrdi sve reprodukcije (4)", { exact: true }).click();
   assert.equal(await p.locator("input[name=id]:checked").count(), 4);
-  await p.locator("details summary").first().click();
+  await p.locator("summary").filter({ hasText: "Test 0" }).click();
   await p
     .locator("details")
-    .first()
+    .filter({ hasText: "Test 0" })
     .getByText("Poništi sve potvrde (1)")
     .click();
   assert.equal(await p.locator("input[name=id]:checked").count(), 3);
@@ -110,6 +111,27 @@ try {
     writes,
     rows.slice(1).map((r) => r.payload.key),
   );
+  await p.route("**/api/import/?action=drive-review", (r) =>
+    r.fulfill({
+      json: {
+        results: [
+          {
+            id: video.id,
+            status: "Ograničen pristup",
+            reason: "Google je blokirao pristup.",
+          },
+        ],
+      },
+    }),
+  );
+  await p
+    .locator("summary")
+    .filter({ hasText: "Provjera Google diska" })
+    .click();
+  await p.getByText("Provjeri sve Drive videozapise").click();
+  await p.getByText("Provjereno 1 / 1").waitFor();
+  assert.equal(await p.getByText("Otvori na Disku").count(), 4);
+  assert.equal(await p.locator("input[name=id]:enabled").count(), 0);
   await p.getByText("Odjava").click();
   await p.locator("[name=email]").waitFor();
   assert.equal(logouts, 1);

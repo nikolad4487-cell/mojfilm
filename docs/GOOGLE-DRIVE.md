@@ -28,3 +28,9 @@ Odaberite način pristupa za Drive epizode.
 Pokrenite npm run frames za jedan prolaz ili npm run frames -- --watch za ponavljanje deset minuta nakon završetka svakog prolaza. Dovoljan je jedan proces. Zaustavite ga s Ctrl+C. Dok je ugašen nove epizode čekaju sljedeće pokretanje. Radnik čita i ranije objavljene epizode. Ne treba ih ponovno objaviti. Video se preuzima pojedinačno u privremenu mapu, obrađuje i briše. Zadana granica po datoteci je 2048 MiB. Provjerite slobodan prostor i kvote prije rada. Neuspjeli pokušaji ponavljaju se u sljedećem prolazu i mogu ponovno potrošiti promet.
 
 FFmpeg uspoređuje pet kadrova između 15 i 25 posto trajanja, odbacuje gotovo crne i jednolične slike i daje prednost detaljima. Sprema WebP 640 × 360 bez prepisivanja postojećih slika. Za izmjenu kadra upotrijebite ručni prijenos u administraciji. YouTube koristi službenu sliku. Zadana slika ostaje ako nije dostupan kadar. Automatski TMDB još nije povezan.
+
+## Pronalaženje ograničenih videa
+
+U administraciji otvorite Spremljene skice → Provjera Google diska → Provjeri sve Drive videozapise. Ostavite karticu otvorenu do kraja. Provjera čita javni prikaz jedne datoteke po ID-u i grupira ponavljanja. Rezultati se prikazuju za svaku epizodu. Dostupnost ovisi o Googleovu odgovoru i jeziku. Ako player traži prijavu, koristi JavaScript ili ne vraća jasnu poruku, provjerite ga ručno. Uz GOOGLE_DRIVE_API_KEY mogu se prikazati dodatni podaci ako ih Drive vrati. ID datoteke ne identificira račun.
+
+Ručna provjera popisa ne mijenja bazu. Gumb Sakrij video iz objave traži potvrdu i povlači taj izvor u odabranom naslovu. Skrivanje posljednjeg izvora pretvara naslov u skicu. Zasebna zakazana provjera koristi apply_check za potvrđena ograničenja. Za pregled pogrešne zabrane upotrijebite vlasnički račun na Google disku i Googleovu opciju za zahtjev za pregled. Obnova računa dostupna je na https://accounts.google.com/signin/recovery.
