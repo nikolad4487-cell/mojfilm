@@ -45,3 +45,6 @@ Skice bez aktivnog izvora izdvojene su iz grupne objave i potvrda.
 
 ## Izdvajamo
 Cijela slika kraj teksta ili iznad njega na mobitelu. Novi posteri i banneri zadržavaju omjer stranica pri spremanju.
+
+## Googleove zabrane u skicama
+Ispravljeno preskakanje potvrđeno blokiranih videa koji nikad nisu bili javni. Dodano brisanje iz izvještaja nakon nove provjere.

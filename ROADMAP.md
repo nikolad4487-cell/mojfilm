@@ -39,3 +39,6 @@ Dovršeno izdvajanje praznih skica uz zadržavanje ručnog dodavanja i brisanja.
 
 ## Izdvojeni naslovi
 Prikaz cijele slike implementiran. Za ranije izrezane datoteke potrebno je ponovno učitati izvornik.
+
+## Provjera skica
+Dodana provjera javnog kataloga i zapis zabrane prije brisanja skrivenog izvora. Produkcijski rezultat treba provjeriti u administraciji.

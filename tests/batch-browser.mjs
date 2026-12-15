@@ -156,6 +156,7 @@ try {
             id: video.id,
             status: "Ograničen pristup",
             reason: "Google je blokirao pristup.",
+            termsBlocked: true,
           },
         ],
       },
@@ -167,6 +168,7 @@ try {
     .click();
   await p.getByText("Provjeri sve Drive videozapise").click();
   await p.getByText("Provjereno 1 / 1").waitFor();
+  await p.getByText("Obriši skrivene zabrane iz izvještaja (1)").waitFor();
   assert.equal(await p.getByText("Otvori na Disku").count(), 4);
   assert.equal(await p.locator("input[name=id]:enabled").count(), 0);
   if (process.env.TEST_DRIVE_FIXTURE) {

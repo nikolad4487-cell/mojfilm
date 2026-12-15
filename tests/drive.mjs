@@ -49,3 +49,55 @@ test("Automatski samo izričita Googleova zabrana i postojeće ograničenje", ()
   assert.equal(canPurge(v, classify("Zatraži pristup", 403)), false);
   assert.equal(canPurge(v, { status: "Ograničen pristup" }), false);
 });
+
+import { purgeHidden } from "../lib/delete.ts";
+test("Brisanje potvrđene zabrane u skici bez ranijeg skrivanja", async () => {
+  const v = {
+    provider: "drive",
+    id: "examplevideo123",
+    url: "https://drive.google.com/file/d/examplevideo123/preview",
+    download: false,
+    status: "Neprovjeren",
+  };
+  const block = classify(
+    "Nažalost, toj stavci ne možete pristupiti jer krši naše Uvjete pružanja usluge.",
+    403,
+  );
+  const calls = [];
+  let live = { data: [{ id: "public" }] },
+    failed = false;
+  const db = {
+    from: () => db,
+    select: () => db,
+    eq: () => db,
+    contains: (column, value) => {
+      assert.equal(column, "catalog");
+      assert.deepEqual(value, { episodes: [{ url: v.url }] });
+      return db;
+    },
+    limit: () => live,
+    rpc: (name, args) => {
+      calls.push(name);
+      if (name === "delete_catalog_item") assert.equal(args.scope, "blocked");
+      return { error: failed, data: [] };
+    },
+  };
+  const run = (result) =>
+    purgeHidden(db, "actor", { key: "test", title: "Test" }, v, result);
+  assert.equal((await run(block)).deleted, false);
+  live = { error: true };
+  assert.equal((await run(block)).deleted, false);
+  live = { data: [] };
+  assert.equal(await run(classify("Zatraži pristup", 403)), null);
+  assert.deepEqual(calls, []);
+  failed = true;
+  assert.equal((await run(block)).deleted, false);
+  assert.deepEqual(calls, ["apply_check"]);
+  failed = false;
+  assert.equal((await run(block)).deleted, true);
+  assert.deepEqual(calls, [
+    "apply_check",
+    "apply_check",
+    "delete_catalog_item",
+  ]);
+});

@@ -1,4 +1,5 @@
 "use client";
+import { Cleanup } from "./Delete";
 import { useState } from "react";
 import type { DriveResult } from "../../lib/drive-review";
 import type { Row } from "../../lib/publish";
@@ -35,6 +36,9 @@ export default function DriveReview({
     ["Ograničen pristup", "Obrisani video", "Nedostupan"].includes(
       status || "",
     );
+  const blocked = [...results.values()]
+    .filter((r) => r.termsBlocked === true)
+    .map((r) => r.id);
   const count = [...results.values()].filter((r) =>
     restricted(r.status),
   ).length;
@@ -116,8 +120,7 @@ export default function DriveReview({
         Provjeri i sakrij Googleove zabrane
       </button>
       <p role="status">
-        Zabrane zbog uvjeta:{" "}
-        {[...results.values()].filter((r) => r.termsBlocked).length} · Skriveno:{" "}
+        Zabrane zbog uvjeta: {blocked.length} · Novo skriveno:{" "}
         {Object.values(outcomes).filter((s) => s.startsWith("Skriveno")).length}{" "}
         · Neuspjela skrivanja:{" "}
         {
@@ -128,6 +131,9 @@ export default function DriveReview({
         Provjereno {results.size} / {ids.length} · Ograničeno ili nedostupno{" "}
         {count}. {msg}
       </p>
+      {!running && blocked.length > 0 && (
+        <Cleanup rows={rows} blocked={blocked} />
+      )}
       <input
         placeholder="Naslov, datoteka, vlasnik ili ID"
         value={query}

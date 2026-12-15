@@ -1,5 +1,5 @@
 import { manualDraft } from "../../../lib/manual";
-import { canPurge, removeItem } from "../../../lib/delete";
+import { purgeHidden, removeItem } from "../../../lib/delete";
 import { inspectDrive } from "../../../lib/drive-review";
 import { cookies } from "next/headers";
 import type { Session } from "@supabase/supabase-js";
@@ -273,14 +273,14 @@ export async function POST(req: Request) {
         let warnings = 0;
         for (const row of rows)
           for (const v of row.videos) {
-            if (
-              !canPurge(
-                v,
-                results.find((r) => r.id === v.id),
-              )
-            )
-              continue;
-            const status = await removeItem(client, actor, row, "blocked", v);
+            const status = await purgeHidden(
+              client,
+              actor,
+              row,
+              v,
+              results.find((r) => r.id === v.id),
+            );
+            if (!status) continue;
             if (status.missing) return fail(migration, 409);
             if (status.warning) warnings++;
             const label =

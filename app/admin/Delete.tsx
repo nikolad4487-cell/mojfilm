@@ -73,13 +73,22 @@ export function Delete({
     </button>
   );
 }
-export function Cleanup({ rows }: { rows: Row[] }) {
+export function Cleanup({
+  rows,
+  blocked,
+}: {
+  rows: Row[];
+  blocked?: string[];
+}) {
   const [busy, wait] = useState(false),
     [msg, say] = useState("");
   async function clean() {
     if (
       prompt(
-        "Ponovno provjeriti sve Drive izvore i trajno obrisati samo već skrivene izvore s potvrđenom Googleovom zabranom? Naslovi ostaju. Za potvrdu upiši OBRIŠI.",
+        (blocked
+          ? "Ponovno provjeriti zabrane iz izvještaja"
+          : "Ponovno provjeriti sve Drive izvore") +
+          " i trajno obrisati samo već skrivene izvore s potvrđenom Googleovom zabranom? Naslovi ostaju. Za potvrdu upiši OBRIŠI.",
       ) !== "OBRIŠI"
     )
       return;
@@ -87,7 +96,12 @@ export function Cleanup({ rows }: { rows: Row[] }) {
       ...new Set(
         rows.flatMap((r) =>
           r.videos
-            .filter((v) => v.provider === "drive" && !v.download)
+            .filter(
+              (v) =>
+                v.provider === "drive" &&
+                !v.download &&
+                (!blocked || blocked.includes(v.id)),
+            )
             .map((v) => v.id),
         ),
       ),
@@ -134,7 +148,9 @@ export function Cleanup({ rows }: { rows: Row[] }) {
   return (
     <div>
       <button disabled={busy} className="text-red-400" onClick={clean}>
-        Obriši samo blokirane i već skrivene videe
+        {blocked
+          ? "Obriši skrivene zabrane iz izvještaja (" + blocked.length + ")"
+          : "Obriši samo blokirane i već skrivene videe"}
       </button>
       <p role="status">{msg}</p>
     </div>
