@@ -15,3 +15,11 @@ Lokalno testiranje koristi PGlite s privremenom shemom auth. Ono ne provjerava s
 ## Slike u administraciji
 
 U Spremljenim skicama otvorite naslov, zatim u odjeljku Slike objave odaberite poster, pozadinu ili epizodu. Odaberite JPG, PNG ili WebP do 4 MB i 24 megapiksela. Kliknite Spremi sliku. Pri prvom prijenosu poslužitelj kreira privatni spremnik mojfilm-images. Koristi se postojeća tablica media_assets. Nije potreban novi SQL. Provjerite prikaz nakon ponovnog otvaranja. Zamjena prepisuje odabranu sliku. Sačuvajte izvornike na vlastitom uređaju. Slike objavljenih naslova prikazuju se preko poveznica koje vrijede sat vremena. Za obnovu osvježite stranicu.
+
+## Trajno brisanje iz MojFilma
+
+Nakon prve migracije u SQL Editoru jednom pokrenite cijeli sadržaj supabase/migrations/002_delete_catalog.sql. Skripta dodaje funkciju dostupnu samo poslužitelju. Ne pokreće brisanje.
+
+U administraciji otvorite Spremljene skice. Gumb „Obriši samo blokirane i već skrivene videe” nakon upisa OBRIŠI pokreće skupnu provjeru. Ostavite karticu otvorenu. Poslužitelj mora dobiti izričitu Googleovu poruku o kršenju uvjeta. Baza zasebno traži status ograničenog pristupa u skici i izvoru, zapis ranije provjere i odsutnost poveznice iz svih javnih naslova. Nejasni odgovori i privremene pogreške preskaču se. Prethodni broj skrivenih izvora ne određuje broj brisanja. Prazni naslovi ostaju skice.
+
+Ručni gumbi „Trajno obriši izvor” i „Trajno obriši cijeli naslov” dopuštaju brisanje odabranog sadržaja čak i ako je javno dostupan. Provjerite što piše u potvrdi. Uklanjaju se povezani zapisi i pripadajuće slike u spremniku mojfilm-images. Ako brisanje iz spremnika ne uspije, aplikacija prikazuje upozorenje. Zapisi o administratorskim radnjama ostaju. Brisanje se ne može poništiti iz aplikacije. Izvorne datoteke na Driveu, WordPress i XML ostaju netaknuti. Ponovni uvoz XML-a može vratiti cijeli obrisani naslov.

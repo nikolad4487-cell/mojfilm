@@ -1,4 +1,5 @@
 "use client";
+import { Delete, Cleanup } from "./Delete";
 import { eligible, type Row } from "../../lib/publish";
 import DriveReview from "./DriveReview";
 import Batch from "./Batch";
@@ -274,6 +275,9 @@ export default function Admin({
           }}
         />
       )}
+      {!local && signedIn && result.rows && !result.summary && (
+        <Cleanup rows={result.rows} />
+      )}
       <p role="status">{busy ? "Obrada je u tijeku…" : msg}</p>
       {!local && signedIn && result.rows && !result.summary && (
         <Batch
@@ -302,6 +306,7 @@ export default function Admin({
             {p.categories.join(" · ")} · {p.published}
           </p>
           <p>{p.description}</p>
+          {!local && !result.summary && <Delete row={p} />}
           {!local && !result.summary && (
             <Images row={p} images={result.images || {}} />
           )}
@@ -326,6 +331,7 @@ export default function Admin({
                     ? "S" + v.season + " E" + v.number + " " + v.name
                     : "Film"}{" "}
                 · {v.provider} · {v.status}
+                {!local && !result.summary && <Delete row={p} video={v} />}
                 {["drive", "youtube"].includes(v.provider) && !v.download && (
                   <>
                     {" "}

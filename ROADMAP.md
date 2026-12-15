@@ -28,3 +28,5 @@ Skupne potvrde reprodukcije dostupne su za jedan naslov i cijeli popis.
 Drive provjera prepoznaje izričite poruke u HTML-u. Preostaje provjera stvarnih odgovora i povezivanje više vlasničkih računa.
 
 Skupno povlačenje Drive zabrana treba potvrditi na produkcijskim odgovorima Googlea.
+
+Trajno brisanje zahtijeva primjenu migracije 002 u produkciji. Provjera izvršena u izoliranoj bazi.

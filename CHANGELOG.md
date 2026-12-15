@@ -34,3 +34,5 @@
 - Provjera Google diska prikazuje ID, mjesto u katalogu i izričite zabrane uz mogućnost skrivanja pojedinog izvora.
 
 - Dodana skupna provjera i povlačenje objavljenih izvora s izričitom Googleovom zabranom.
+
+- Dodano ručno trajno brisanje naslova i izvora te skupno brisanje nakon provjere Googleove zabrane i prethodnog skrivanja. Potrebna je migracija 002.

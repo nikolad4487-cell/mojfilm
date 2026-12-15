@@ -31,3 +31,21 @@ test("Odbija URL umjesto ID-a", async () =>
     (await inspectDrive("https://example.org")).status,
     "Potrebna ručna provjera",
   ));
+import { canPurge } from "../lib/delete.ts";
+test("Automatski samo izričita Googleova zabrana i postojeće ograničenje", () => {
+  const v = {
+    provider: "drive",
+    download: false,
+    id: "examplevideo123",
+    url: "https://drive.google.com/file/d/examplevideo123/preview",
+    status: "Ograničen pristup",
+  };
+  const block = classify(
+    "Nažalost, toj stavci ne možete pristupiti jer krši naše Uvjete pružanja usluge.",
+    403,
+  );
+  assert.equal(canPurge(v, block), true);
+  assert.equal(canPurge({ ...v, status: "Dostupan" }, block), false);
+  assert.equal(canPurge(v, classify("Zatraži pristup", 403)), false);
+  assert.equal(canPurge(v, { status: "Ograničen pristup" }), false);
+});

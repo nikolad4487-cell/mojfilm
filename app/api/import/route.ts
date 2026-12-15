@@ -1,3 +1,4 @@
+import { canPurge, removeItem } from "../../../lib/delete";
 import { inspectDrive } from "../../../lib/drive-review";
 import { cookies } from "next/headers";
 import type { Session } from "@supabase/supabase-js";
@@ -174,8 +175,40 @@ export async function POST(req: Request) {
     const size = Number(req.headers.get("content-length"));
     if (!size || size > 4100000)
       return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
+    const migration =
+      "U Supabase SQL Editoru prvo pokreni 002_delete_catalog.sql.";
+    if (action === "delete") {
+      if (!client) return fail("Potreban je Supabase.", 503);
+      const { scope, key, title, video, confirmation } = await req.json();
+      const row = (await loadRows()).find(
+        (item) => item.key === key && item.title === title,
+      );
+      if (
+        !row ||
+        confirmation !== "OBRIŠI" ||
+        !["title", "source"].includes(scope)
+      )
+        return fail("Provjeri odabir i potvrdu.");
+      if (scope === "source" && (!video || typeof video.url !== "string"))
+        return fail("Odaberi izvor.");
+      const result = await removeItem(
+        client,
+        actor,
+        row,
+        scope,
+        scope === "source" ? video : undefined,
+      );
+      if (!result.deleted)
+        return fail(
+          result.missing
+            ? migration
+            : "Brisanje nije uspjelo. Osvježi popis i provjeri odabir.",
+          409,
+        );
+      return reply(result);
+    }
     if (action === "drive-review") {
-      const { ids, hideTerms } = await req.json();
+      const { ids, hideTerms, purge } = await req.json();
       if (hideTerms === true && !client)
         return fail("Potrebna je veza sa Supabaseom.", 503);
       if (
@@ -205,6 +238,31 @@ export async function POST(req: Request) {
               .map(async (id) => ({ id, ...(await inspectDrive(id)) })),
           )),
         );
+      if (purge === true) {
+        if (!client || hideTerms === true)
+          return fail("Nedopušten način provjere.");
+        const deleted = [],
+          skipped = [];
+        let warnings = 0;
+        for (const row of rows)
+          for (const v of row.videos) {
+            if (
+              !canPurge(
+                v,
+                results.find((r) => r.id === v.id),
+              )
+            )
+              continue;
+            const status = await removeItem(client, actor, row, "blocked", v);
+            if (status.missing) return fail(migration, 409);
+            if (status.warning) warnings++;
+            const label =
+              row.title + (v.number ? " · S" + v.season + " E" + v.number : "");
+            if (status.deleted) deleted.push(label);
+            else skipped.push(label);
+          }
+        return reply({ deleted, skipped, warnings });
+      }
       if (hideTerms === true && client) {
         const blocked = new Set(
           results.filter((r) => r.termsBlocked === true).map((r) => r.id),
@@ -252,12 +310,10 @@ export async function POST(req: Request) {
                 continue;
               }
               hidden.push({ key: row.key, id });
-              await client
-                .from("audit_logs")
-                .insert({
-                  admin_id: actor,
-                  action: "Google zabrana · " + row.key + " · " + id,
-                });
+              await client.from("audit_logs").insert({
+                admin_id: actor,
+                action: "Google zabrana · " + row.key + " · " + id,
+              });
             }
           }
         }

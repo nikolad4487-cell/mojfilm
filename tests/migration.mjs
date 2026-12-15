@@ -94,3 +94,98 @@ test("PostgreSQL uvoz, ponavljanje, RLS i ručna objava", async () => {
   assert.equal((await pg.query("select * from titles")).rows.length, 0);
   await pg.close();
 });
+test("Brisanje zahtijeva skriven izvor i sačuva druge epizode", async () => {
+  const pg = new PGlite();
+  const actor = "00000000-0000-0000-0000-000000000001";
+  try {
+    await pg.exec(
+      "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';",
+    );
+    for (const name of ["001_catalog", "002_delete_catalog"])
+      await pg.exec(
+        readFileSync("supabase/migrations/" + name + ".sql", "utf8"),
+      );
+    await pg.exec(
+      "insert into auth.users values ('" +
+        actor +
+        "');insert into roles values ('" +
+        actor +
+        "','admin');set role service_role",
+    );
+    const r = parse([
+      fixture
+        .replace(
+          "youtu.be/12345678901",
+          "drive.google.com/file/d/examplevideo123/preview",
+        )
+        .replace(
+          "]]>",
+          '<iframe src="https://drive.google.com/file/d/examplevideo456/preview"></iframe><p>Epizoda 5</p>]]>',
+        ),
+    ]);
+    const row = r.rows[0],
+      [a, b] = row.videos;
+    await pg.query("select import_wxr($1,$2,$3)", [
+      JSON.stringify(r.rows),
+      "{}",
+      actor,
+    ]);
+    await pg.query("select publish_catalog($1,$2,$3)", [
+      row.key,
+      JSON.stringify({ episodes: [a, b] }),
+      actor,
+    ]);
+    const del = (scope, v, admin = actor) =>
+      pg.query("select delete_catalog_item($1,$2,$3,$4,$5)", [
+        row.key,
+        admin,
+        scope,
+        row.title,
+        v ? JSON.stringify(v) : null,
+      ]);
+    await assert.rejects(
+      del("title", null, "00000000-0000-0000-0000-000000000002"),
+    );
+    await assert.rejects(del("blocked", a));
+    await pg.query("select apply_check($1,$2,$3)", [
+      row.key,
+      a.url,
+      "Ograničen pristup",
+    ]);
+    await pg.exec(
+      "insert into media_assets values('image','" +
+        row.key +
+        "','" +
+        row.key +
+        "/2-4.webp')",
+    );
+    const paths = await del("blocked", a);
+    assert.deepEqual(paths.rows[0].delete_catalog_item, [
+      row.key + "/2-4.webp",
+    ]);
+    assert.deepEqual(
+      (await pg.query("select catalog from titles where published")).rows[0]
+        .catalog.episodes,
+      [b],
+    );
+    assert.equal((await pg.query("select * from episodes")).rows.length, 1);
+    await assert.rejects(del("blocked", a));
+    await del("source", b);
+    assert.equal(
+      (await pg.query("select published from titles")).rows[0].published,
+      false,
+    );
+    await del("title", null);
+    for (const table of [
+      "titles",
+      "migration_records",
+      "episodes",
+      "seasons",
+      "video_sources",
+      "media_assets",
+    ])
+      assert.equal((await pg.query("select * from " + table)).rows.length, 0);
+  } finally {
+    await pg.close();
+  }
+});
