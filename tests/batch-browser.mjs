@@ -22,6 +22,14 @@ const rows = ["serije", "serije", "filmovi", "crtici"].map((kind, i) => ({
     videos: [video],
   },
 }));
+rows.push({
+  payload: {
+    ...rows[0].payload,
+    key: "f".repeat(64),
+    title: "Prazna skica",
+    videos: [],
+  },
+});
 const writes = [];
 const hidden = [];
 let refreshes = 0,
@@ -116,6 +124,18 @@ try {
   assert.equal(await p.locator("input[name=rights]:checked").count(), 0);
   assert.equal(writes.length, 0);
   const group = p.locator("fieldset").first();
+  assert.equal(await group.getByText(/Prazna skica/).count(), 0);
+  assert.equal(
+    await p.locator("summary").filter({ hasText: "Prazna skica" }).count(),
+    0,
+  );
+  assert.equal(
+    await p
+      .locator("select[name=key] option")
+      .filter({ hasText: "Prazna skica" })
+      .count(),
+    1,
+  );
   await group.locator("select").selectOption("serije");
   await group.getByText("Odaberi sve dostupne (1)").click();
   assert.ok(await group.locator(".primary").isDisabled());
@@ -126,7 +146,7 @@ try {
   await group.getByText("Objavljeno u ovoj sesiji: 3").waitFor();
   assert.deepEqual(
     writes,
-    rows.slice(1).map((r) => r.payload.key),
+    rows.slice(1, 4).map((r) => r.payload.key),
   );
   await p.route("**/api/import/?action=drive-review", (r) =>
     r.fulfill({

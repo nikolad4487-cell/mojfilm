@@ -31,6 +31,23 @@ export default function Admin({
     [busy, wait] = useState(false),
     [preview, ready] = useState(false);
   const [confirmed, mark] = useState<Set<string>>(new Set());
+  // Prazne skice ostaju dostupne za dodavanje novog izvora.
+  const stored = !local && signedIn && result.rows && !result.summary;
+  const inactive = new Set(
+    stored
+      ? result.rows?.filter(
+          (row) =>
+            !row.videos.some(
+              (v) =>
+                !v.download &&
+                !["Obrisani video", "Nedostupan", "Istekla poveznica"].includes(
+                  v.status,
+                ),
+            ),
+        )
+      : [],
+  );
+  const activeRows = result.rows?.filter((row) => !inactive.has(row));
   function bulk(rows: Row[]) {
     const ids = rows.flatMap((row) => {
       const valid = row.videos.filter(eligible);
@@ -283,25 +300,37 @@ export default function Admin({
         <Cleanup rows={result.rows} />
       )}
       <p role="status">{busy ? "Obrada je u tijeku…" : msg}</p>
-      {!local && signedIn && result.rows && !result.summary && (
-        <Batch
-          rows={result.rows}
-
-          published={result.published || []}
-        />
+      {inactive.size > 0 && (
+        <details>
+          <summary>Skice bez aktivnog izvora ({inactive.size})</summary>
+          {Array.from(inactive, (row) => (
+            <div key={row.key}>
+              {row.title} · {row.language} <Delete row={row} />
+              {row.videos.map((video, i) => (
+                <div key={i}>
+                  {video.name} · {video.status}{" "}
+                  <Delete row={row} video={video} />
+                </div>
+              ))}
+            </div>
+          ))}
+        </details>
       )}
-      {!local && signedIn && result.rows && !result.summary && (
-        <div className="my-4">
-          <h2>Potvrde za sve naslove</h2>
-          <p>
-            Označi samo reprodukcije koje si provjerio. Odabir vrijedi za cijeli
-            popis ispod, preskače ponovljene i nedostupne izvore i ne objavljuje
-            naslove.
-          </p>
-          {bulk(result.rows)}
-        </div>
+      {stored && activeRows && activeRows.length > 0 && (
+        <>
+          <Batch rows={activeRows} published={result.published || []} />
+          <div className="my-4">
+            <h2>Potvrde za sve naslove</h2>
+            <p>
+              Označi samo reprodukcije koje si provjerio. Odabir vrijedi za
+              cijeli popis ispod, preskače ponovljene i nedostupne izvore i ne
+              objavljuje naslove.
+            </p>
+            {bulk(activeRows)}
+          </div>
+        </>
       )}
-      {result.rows?.map((p) => (
+      {activeRows?.map((p) => (
         <details key={p.key}>
           <summary>
             {p.title} · {p.videos.length} izvora

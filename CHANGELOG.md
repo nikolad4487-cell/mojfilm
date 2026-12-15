@@ -39,3 +39,6 @@
 
 ## Ručni unos
 Dodani su novi naslovi, sezone i epizode s Google diska u administraciji, uz provjeru duplikata i SQL migraciju 003_manual.sql.
+
+## Administracija nakon brisanja
+Skice bez aktivnog izvora izdvojene su iz grupne objave i potvrda.

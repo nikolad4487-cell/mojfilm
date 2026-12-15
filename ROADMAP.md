@@ -33,3 +33,6 @@ Trajno brisanje zahtijeva primjenu migracije 002 u produkciji. Provjera izvršen
 
 ## Ručni unos s Diska
 Implementirano spremanje pojedinačnih poveznica i iframeova u skice. Preostaje primjena migracije 003 u produkciji i provjera stvarne reprodukcije.
+
+## Popisi za objavu
+Dovršeno izdvajanje praznih skica uz zadržavanje ručnog dodavanja i brisanja.
