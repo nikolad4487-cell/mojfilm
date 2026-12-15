@@ -9,11 +9,9 @@ const kinds = [
 ];
 export default function Batch({
   rows,
-  token,
   published,
 }: {
   rows: Row[];
-  token: string;
   published: string[];
 }) {
   const [kind, filter] = useState(""),
@@ -40,7 +38,6 @@ export default function Batch({
         const res = await fetch("/api/import/?action=batch", {
           method: "POST",
           headers: {
-            Authorization: "Bearer " + token,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ keys, rights: true, verified: true }),

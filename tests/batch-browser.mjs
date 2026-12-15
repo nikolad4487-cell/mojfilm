@@ -22,11 +22,17 @@ const rows = ["serije", "serije", "filmovi", "crtici"].map((kind, i) => ({
   },
 }));
 const writes = [];
+let refreshes = 0,
+  logouts = 0;
 const user = { id: "11111111-1111-1111-1111-111111111111" };
 const server = http
   .createServer(async (req, res) => {
     const path = req.url.split("?")[0];
     let data = [];
+    if (path === "/auth/v1/token" && req.url.includes("refresh_token"))
+      refreshes++;
+    if (path === "/auth/v1/logout" && req.url.includes("scope=local"))
+      logouts++;
     if (path === "/auth/v1/token")
       data = {
         access_token: "test",
@@ -58,12 +64,39 @@ const browser = await chromium.launch({
 });
 try {
   const p = await browser.newPage();
-  p.setDefaultTimeout(7500);
+  p.setDefaultTimeout(20000);
   await p.goto("http://127.0.0.1:3251/admin/");
-  await p.waitForLoadState("networkidle");
+  await p.locator("[name=email]").waitFor();
   await p.fill("[name=email]", "test@example.org");
   await p.fill("[name=password]", "test");
   await p.click("button");
+  await p.getByText("Odjava").waitFor();
+  const cookies = await p.context().cookies();
+  assert.equal(
+    cookies.filter(
+      (c) =>
+        c.name.startsWith("mf-") && c.httpOnly && c.expires > Date.now() / 1000,
+    ).length,
+    2,
+  );
+  await p.reload();
+  await p.getByText("Odjava").waitFor();
+  assert.equal(refreshes, 0);
+  await p.context().clearCookies({ name: "mf-access" });
+  await p.reload();
+  await p.getByText("Odjava").waitFor();
+  assert.equal(refreshes, 1);
+  await p.getByText("Potvrdi sve reprodukcije (4)", { exact: true }).click();
+  assert.equal(await p.locator("input[name=id]:checked").count(), 4);
+  await p.locator("details summary").first().click();
+  await p
+    .locator("details")
+    .first()
+    .getByText("Poništi sve potvrde (1)")
+    .click();
+  assert.equal(await p.locator("input[name=id]:checked").count(), 3);
+  assert.equal(await p.locator("input[name=rights]:checked").count(), 0);
+  assert.equal(writes.length, 0);
   const group = p.locator("fieldset").first();
   await group.locator("select").selectOption("serije");
   await group.getByText("Odaberi sve dostupne (1)").click();
@@ -77,6 +110,15 @@ try {
     writes,
     rows.slice(1).map((r) => r.payload.key),
   );
+  await p.getByText("Odjava").click();
+  await p.locator("[name=email]").waitFor();
+  assert.equal(logouts, 1);
+  assert.ok(
+    !(await p.context().cookies()).some((c) => c.name.startsWith("mf-")),
+  );
+  await p.reload();
+  await p.locator("[name=email]").waitFor();
+  console.log("Obnova sesije i odjava OK");
   console.log("Grupna objava kroz preglednik i API OK");
 } finally {
   await browser.close();

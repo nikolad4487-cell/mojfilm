@@ -1,8 +1,9 @@
 "use client";
+import { eligible, type Row } from "../../lib/publish";
 import Batch from "./Batch";
 import Images from "./Images";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import type { Report } from "../../lib/wxr";
 export default function Admin({
@@ -12,7 +13,9 @@ export default function Admin({
   local: boolean;
   configured: boolean;
 }) {
-  const [token, login] = useState(""),
+  const [signedIn, login] = useState(false),
+    [restoring, restore] = useState(!local && configured),
+    [localKey, remember] = useState(""),
     [msg, say] = useState(""),
     [result, set] = useState<
       Partial<Report> & {
@@ -24,7 +27,79 @@ export default function Admin({
     [files, choose] = useState<File[]>([]),
     [busy, wait] = useState(false),
     [preview, ready] = useState(false);
-  async function run(action: string, auth = token, body?: object) {
+  const [confirmed, mark] = useState<Set<string>>(new Set());
+  function bulk(rows: Row[]) {
+    const ids = rows.flatMap((row) => {
+      const valid = row.videos.filter(eligible);
+      return row.videos.flatMap((v, i) =>
+        eligible(v) &&
+        !valid.some(
+          (other) =>
+            other !== v &&
+            (other.url === v.url ||
+              (other.season === v.season && other.number === v.number)),
+        )
+          ? [row.key + ":" + i]
+          : [],
+      );
+    });
+    if (!ids.length) return null;
+    const all = ids.every((id) => confirmed.has(id));
+    return (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() =>
+          mark((old) => {
+            const next = new Set(old);
+            for (const id of ids) {
+              if (all) next.delete(id);
+              else next.add(id);
+            }
+            return next;
+          })
+        }
+      >
+        {all ? "Poništi sve potvrde" : "Potvrdi sve reprodukcije"} ({ids.length}
+        )
+      </button>
+    );
+  }
+  useEffect(() => {
+    if (local || !configured) return;
+    const controller = new AbortController();
+    async function resume() {
+      try {
+        const res = await fetch("/api/import/?action=list", {
+          method: "POST",
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          set(await res.json());
+          login(true);
+        } else if (res.status !== 401) say((await res.json()).error);
+      } catch {
+        if (!controller.signal.aborted)
+          say("Provjera prijave nije uspjela. Osvježi stranicu.");
+      } finally {
+        if (!controller.signal.aborted) restore(false);
+      }
+    }
+    resume();
+    return () => controller.abort();
+  }, [local, configured]);
+  async function logout() {
+    wait(true);
+    try {
+      const res = await fetch("/api/import/?action=logout", { method: "POST" });
+      if (!res.ok) throw Error();
+      location.replace("/admin/");
+    } catch {
+      say("Odjava nije uspjela. Pokušaj ponovno.");
+      wait(false);
+    }
+  }
+  async function run(action: string, auth = localKey, body?: object) {
     wait(true);
     say("");
     try {
@@ -32,17 +107,24 @@ export default function Admin({
       files.forEach((f) => data.append("xml", f));
       const res = await fetch("/api/import/?action=" + action, {
         method: "POST",
-        headers: { Authorization: "Bearer " + auth },
+        headers: local ? { Authorization: "Bearer " + auth } : undefined,
         body: body ? JSON.stringify(body) : data,
       });
       const json = await res.json();
       if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          login(false);
+          mark(new Set());
+          set({});
+        }
         say(json.error);
         return;
       }
-      login(auth);
+      if (local) remember(auth);
+      login(true);
       say(json.message || "");
       if (action !== "publish") {
+        mark(new Set());
         set(json);
         ready(action === "preview");
       }
@@ -58,7 +140,9 @@ export default function Admin({
         Moj<span>Film</span>
       </Link>
       <h2>Administracija</h2>
-      {!token ? (
+      {restoring ? (
+        <p>Provjeravam prijavu…</p>
+      ) : !signedIn ? (
         <form
           method="post"
           onSubmit={async (e) => {
@@ -78,9 +162,9 @@ export default function Admin({
                 }),
               });
               const json = await res.json();
-              if (!res.ok || !json.token)
+              if (!res.ok || !json.ok)
                 return say(json.error || "Prijava nije uspjela.");
-              await run("list", json.token);
+              await run("list");
             } catch {
               say("Veza sa servisom za prijavu nije uspjela.");
             } finally {
@@ -115,7 +199,9 @@ export default function Admin({
         </form>
       ) : (
         <>
-          <button onClick={() => location.reload()}>Odjava</button>
+          <button disabled={busy} onClick={logout}>
+            Odjava
+          </button>
           <button onClick={() => run("list")}>Spremljene skice</button>
           <h2>WordPress migracija</h2>
           <p>
@@ -166,12 +252,23 @@ export default function Admin({
         </>
       )}
       <p role="status">{busy ? "Obrada je u tijeku…" : msg}</p>
-      {!local && token && result.rows && !result.summary && (
+      {!local && signedIn && result.rows && !result.summary && (
         <Batch
           rows={result.rows}
-          token={token}
+
           published={result.published || []}
         />
+      )}
+      {!local && signedIn && result.rows && !result.summary && (
+        <div className="my-4">
+          <h2>Potvrde za sve naslove</h2>
+          <p>
+            Označi samo reprodukcije koje si provjerio. Odabir vrijedi za cijeli
+            popis ispod, preskače ponovljene i nedostupne izvore i ne objavljuje
+            naslove.
+          </p>
+          {bulk(result.rows)}
+        </div>
       )}
       {result.rows?.map((p) => (
         <details key={p.key}>
@@ -183,20 +280,21 @@ export default function Admin({
           </p>
           <p>{p.description}</p>
           {!local && !result.summary && (
-            <Images row={p} token={token} images={result.images || {}} />
+            <Images row={p} images={result.images || {}} />
           )}
           <p className="text-amber-400">{p.issues.join(" · ")}</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              run("publish", token, {
+              run("publish", localKey, {
                 key: p.key,
                 ids: fd.getAll("id").map(Number),
                 rights: fd.has("rights"),
               });
             }}
           >
+            {!local && !result.summary && bulk([p])}
             {p.videos.map((v, i) => (
               <div key={i} className="border-t border-zinc-700 py-2">
                 {v.download
@@ -218,7 +316,23 @@ export default function Admin({
                     </a>
                     {!local && !result.summary && (
                       <label>
-                        <input type="checkbox" name="id" value={i} />
+                        <input
+                          type="checkbox"
+                          name="id"
+                          value={i}
+                          disabled={!eligible(v)}
+                          checked={confirmed.has(p.key + ":" + i)}
+                          onChange={(e) => {
+                            const id = p.key + ":" + i;
+                            const checked = e.target.checked;
+                            mark((old) => {
+                              const next = new Set(old);
+                              if (checked) next.add(id);
+                              else next.delete(id);
+                              return next;
+                            });
+                          }}
+                        />
                         Reprodukcija potvrđena
                       </label>
                     )}

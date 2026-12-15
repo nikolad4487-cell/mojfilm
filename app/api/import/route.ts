@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import type { Session } from "@supabase/supabase-js";
 import { entry, batchProblem, eligible } from "../../../lib/publish";
 import { saveImage, imageLinks } from "../../../lib/images";
 import { parse, type Report } from "../../../lib/wxr";
@@ -19,14 +21,52 @@ export async function POST(req: Request) {
   const origin = req.headers.get("origin");
   if (!origin || URL.parse(origin)?.host !== req.headers.get("host"))
     return fail("Nedopušten zahtjev", 403);
+  const action = new URL(req.url).searchParams.get("action");
+  const jar = await cookies();
+  const options = {
+    httpOnly: true,
+    secure: !!process.env.VERCEL || origin.startsWith("https:"),
+    sameSite: "strict" as const,
+    path: "/api/import/",
+  };
+  function clear() {
+    for (const name of ["mf-access", "mf-refresh"])
+      jar.set(name, "", { ...options, maxAge: 0 });
+  }
+  const client = db();
+  const refresh = jar.get("mf-refresh")?.value;
+  let token = client
+    ? jar.get("mf-access")?.value
+    : req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+  if (action === "logout") {
+    clear();
+    if (client)
+      try {
+        if (!token && refresh)
+          token = (await db()!.auth.refreshSession({ refresh_token: refresh }))
+            .data.session?.access_token;
+        if (token) await client.auth.admin.signOut(token, "local");
+      } catch {
+        /* Kolačići se brišu i kada Supabase nije dostupan. */
+      }
+    return reply({ ok: true });
+  }
   const ip = req.headers.get("x-real-ip") || "local";
   const now = Date.now(),
     recent = (logins.get(ip) || []).filter((n) => now - n < 60000);
   if (recent.length >= 25) return fail("Pokušajte ponovno za minutu.", 429);
   logins.set(ip, [...recent, now]);
-  const action = new URL(req.url).searchParams.get("action");
-  let token = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
-  const client = db();
+  let session: Session | null = null;
+  if (client && !token && refresh && action !== "login") {
+    const { data, error } = await db()!.auth.refreshSession({
+      refresh_token: refresh,
+    });
+    if (error && (!error.status || error.status >= 500 || error.status === 429))
+      return fail("Obnova prijave privremeno nije dostupna.", 503);
+    session = data.session;
+    if (!session) clear();
+    token = session?.access_token;
+  }
   if (action === "login") {
     if (!client) return fail("Supabase nije povezan.", 503);
     if (
@@ -50,7 +90,8 @@ export async function POST(req: Request) {
       });
       if (error || !data.session)
         return fail("Provjerite e-poštu, lozinku i potvrdu računa.", 401);
-      token = data.session.access_token;
+      session = data.session;
+      token = session.access_token;
     } catch {
       return fail("Supabase prijava nije dostupna.", 503);
     }
@@ -70,7 +111,17 @@ export async function POST(req: Request) {
       .eq("role", "admin")
       .maybeSingle();
     if (!data) return fail("Potrebna je administratorska uloga.", 403);
-    if (action === "login") return reply({ token });
+    if (session) {
+      jar.set("mf-access", session.access_token, {
+        ...options,
+        maxAge: Math.max(1, session.expires_in - 60),
+      });
+      jar.set("mf-refresh", session.refresh_token, {
+        ...options,
+        maxAge: 400 * 86400,
+      });
+    }
+    if (action === "login") return reply({ ok: true });
     actor = user.id;
   } else {
     const secret = process.env.LOCAL_ADMIN_TOKEN;

@@ -21,3 +21,6 @@ V1.2 podržava ručno spremanje slika. Preostaje potvrditi prijenos na stvarnom 
 Grupna objava i radnik za kadrove su implementirani. Preostaje provjera stvarnih Drive dozvola, produkcijskog Storagea i povezivanje TMDB-a.
 
 V1.0 automatski prikazuje odabir sezone od druge objavljene sezone nadalje.
+
+Administratorska prijava podržava automatsku obnovu. Provjeriti pravila trajanja sesija u produkcijskom Supabase projektu.
+Skupne potvrde reprodukcije dostupne su za jedan naslov i cijeli popis.

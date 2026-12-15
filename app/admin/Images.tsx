@@ -3,11 +3,9 @@ import { useState } from "react";
 import type { Report } from "../../lib/wxr";
 export default function Images({
   row,
-  token,
   images,
 }: {
   row: Report["rows"][number];
-  token: string;
   images: Record<string, string>;
 }) {
   const [slot, select] = useState("poster"),
@@ -67,7 +65,6 @@ export default function Images({
           try {
             const res = await fetch("/api/import/?action=image", {
               method: "POST",
-              headers: { Authorization: "Bearer " + token },
               body: fd,
             });
             const json = await res.json();

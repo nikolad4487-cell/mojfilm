@@ -27,3 +27,6 @@
 - Radnik za Drive i lokalne kopije s odabirom kadra. YouTube prikazuje službenu sliku.
 
 - Izbornik i oznaka sezone prikazuju se samo za naslove s više dostupnih sezona.
+
+- Administracija pamti Supabase prijavu u HttpOnly kolačićima i obnavlja sesiju pri sljedećem zahtjevu. Odjava briše sesiju u trenutnom pregledniku.
+- Dodano skupno označavanje provjerenih reprodukcija u pojedinačnim obrascima bez automatske objave.
