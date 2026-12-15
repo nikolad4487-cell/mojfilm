@@ -15,3 +15,5 @@ Produkcijski prijelaz čeka testove u zasebnom projektu te potvrdu distribucijsk
 Za provjeru Vercela usporedite produkcijsku granu main, korijen projekta ./ i dodijeljenu domenu sa zadnjim uspješnim deploymentom.
 
 Za V1.1 provjeriti prijavu na stvarnom Vercel projektu nakon postavljanja poslužiteljskih varijabli.
+
+V1.2 podržava ručno spremanje slika. Preostaje potvrditi prijenos na stvarnom Supabase projektu i povezati TMDB.

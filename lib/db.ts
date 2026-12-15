@@ -1,3 +1,4 @@
+import { imageLinks } from "./images";
 import { createClient } from "@supabase/supabase-js";
 import { demo, type Film } from "./catalog";
 export function settings() {
@@ -25,13 +26,29 @@ export async function catalog(): Promise<Film[]> {
   if (!client) return process.env.VERCEL ? [] : demo;
   const { data, error } = await client
     .from("titles")
-    .select("catalog")
+    .select("id,catalog")
     .eq("published", true)
     .eq("rights", true)
     .order("updated_at", { ascending: false });
   if (error) throw Error("Katalog nije dostupan");
+  const images = await imageLinks(
+    client,
+    data.map((r) => r.id),
+  );
   return data
-    .map((r) => r.catalog as Film)
+    .map((r) => {
+      const f = r.catalog as Film;
+      const link = (slot: string) => images[r.id + "/" + slot + ".webp"];
+      return {
+        ...f,
+        poster: link("poster") || f.poster,
+        banner: link("banner") || f.banner,
+        episodes: f.episodes.map((e) => ({
+          ...e,
+          thumbnail: link(e.season + "-" + e.number) || e.thumbnail,
+        })),
+      };
+    })
     .map((f) => ({
       ...f,
       art: -1,

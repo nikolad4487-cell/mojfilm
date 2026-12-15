@@ -1,4 +1,5 @@
 "use client";
+import Images from "./Images";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -12,7 +13,9 @@ export default function Admin({
 }) {
   const [token, login] = useState(""),
     [msg, say] = useState(""),
-    [result, set] = useState<Partial<Report> & { matches?: number }>({}),
+    [result, set] = useState<
+      Partial<Report> & { matches?: number; images?: Record<string, string> }
+    >({}),
     [files, choose] = useState<File[]>([]),
     [busy, wait] = useState(false),
     [preview, ready] = useState(false);
@@ -167,6 +170,9 @@ export default function Admin({
             {p.categories.join(" · ")} · {p.published}
           </p>
           <p>{p.description}</p>
+          {!local && !result.summary && (
+            <Images row={p} token={token} images={result.images || {}} />
+          )}
           <p className="text-amber-400">{p.issues.join(" · ")}</p>
           <form
             onSubmit={(e) => {

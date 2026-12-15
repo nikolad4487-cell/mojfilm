@@ -18,3 +18,6 @@
 - U vercel.json postavljeni su Next.js, naredba za izgradnju i izlazna mapa .next.
 
 - Prijava na Vercelu koristi Supabase Auth preko poslužitelja. Lokalni ključ dostupan je samo uz izričitu lokalnu konfiguraciju.
+
+## Slike kataloga
+- Dodano ručno učitavanje postera, pozadina i slika epizoda uz provjeru formata i privatnu pohranu.

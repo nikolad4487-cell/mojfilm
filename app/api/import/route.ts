@@ -1,3 +1,4 @@
+import {saveImage,imageLinks} from '../../../lib/images'
 import {parse,type Report} from '../../../lib/wxr'
 import {verify} from '../../../lib/check'
 import {db,settings} from '../../../lib/db'
@@ -52,9 +53,21 @@ export async function POST(req:Request){
  if(client){const {data,error}=await client.from('migration_records').select('payload');if(error)throw error;return data.map(d=>d.payload)}
  try{return JSON.parse(await readFile(path,'utf8')).rows}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return [];throw e}
  }
- if(action==='list')return reply({rows:await loadRows()})
+ if(action==='list'){
+ const rows=await loadRows()
+ return reply({rows,images:client?await imageLinks(client,rows.map(r=>r.key)):{}})
+ }
  const size=Number(req.headers.get('content-length'))
  if(!size||size>4100000)return fail('Dopušteno je ukupno 4 MB XML podataka.',413)
+ if(action==='image'){
+ if(!client)return fail('Potrebna je veza sa Supabaseom.')
+ const form=await req.formData()
+ const file=form.get('image')
+ const row=(await loadRows()).find(p=>p.key===form.get('key'))
+ if(!row||!(file instanceof File))return fail('Odaberite objavu i sliku.')
+ try{return await saveImage(client,actor,row,String(form.get('slot')),file)}
+ catch{return fail('Provjerite privatni spremnik mojfilm-images i raspoloživi prostor u Supabaseu.',503)}
+ }
  if(action==='publish'){
  if(!client)return fail('Objavljivanje zahtijeva Supabase.')
  const {key,ids,rights}=await req.json()

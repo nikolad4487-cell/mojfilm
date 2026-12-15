@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import sharp from "sharp";
+import { encodeImage, saveImage, imageLinks } from "../lib/images.ts";
+const file = new File(
+  [
+    await sharp({
+      create: { width: 200, height: 240, channels: 3, background: "red" },
+    })
+      .png()
+      .toBuffer(),
+  ],
+  "test.png",
+  { type: "image/png" },
+);
+test("Slike se spremaju kao WebP odgovarajućih dimenzija", async () => {
+  for (const [slot, w, h] of [
+    ["poster", 800, 1200],
+    ["banner", 1920, 1080],
+    ["1-2", 640, 360],
+  ]) {
+    const meta = await sharp(await encodeImage(file, slot)).metadata();
+    assert.deepEqual([meta.format, meta.width, meta.height], ["webp", w, h]);
+  }
+  await assert.rejects(
+    encodeImage(
+      new File(["<script>"], "x.png", { type: "image/png" }),
+      "poster",
+    ),
+  );
+});
+test("Privatna slika, provjera epizode i dohvat spremljene putanje", async () => {
+  const row = { key: "a".repeat(64), videos: [{ season: 1, number: 2 }] };
+  let saved;
+  const store = {
+    upload: async () => ({}),
+    createSignedUrl: async () => ({ data: { signedUrl: "preview" } }),
+    createSignedUrls: async (paths) => ({
+      data: paths.map((path) => ({ path, signedUrl: "view" })),
+    }),
+  };
+  const client = {
+    storage: {
+      getBucket: async () => ({ data: { public: false } }),
+      from: () => store,
+    },
+    from: () => ({
+      insert: async () => ({}),
+      upsert: async (value) => {
+        saved = value;
+        return {};
+      },
+      select: () => ({ in: () => ({ not: () => ({ data: [saved] }) }) }),
+    }),
+  };
+  assert.equal(
+    (await saveImage(client, "admin", row, "1-3", file)).status,
+    400,
+  );
+  assert.equal(
+    (await saveImage(client, "admin", row, "1-2", file)).status,
+    200,
+  );
+  assert.equal(
+    (await imageLinks(client, [row.key]))[row.key + "/1-2.webp"],
+    "view",
+  );
+  assert.deepEqual(await imageLinks(client, ["b".repeat(64)]), {});
+});

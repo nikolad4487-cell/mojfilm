@@ -11,3 +11,7 @@
 5. Za radnika slika izradite privatni Storage spremnik thumbnails. Dopustite samo WebP i ograničite veličinu. Za dostavu privatnih slika u budućoj integraciji koristite kratkotrajne potpisane URL-ove.
 
 Lokalno testiranje koristi PGlite s privremenom shemom auth. Ono ne provjerava stvarnu Supabase prijavu, mrežu ni Storage. Uloga service_role zaobilazi RLS. Zbog toga ključ ne smije doći u klijentski kod.
+
+## Slike u administraciji
+
+U Spremljenim skicama otvorite naslov, zatim u odjeljku Slike objave odaberite poster, pozadinu ili epizodu. Odaberite JPG, PNG ili WebP do 4 MB i 24 megapiksela. Kliknite Spremi sliku. Pri prvom prijenosu poslužitelj kreira privatni spremnik mojfilm-images. Koristi se postojeća tablica media_assets. Nije potreban novi SQL. Provjerite prikaz nakon ponovnog otvaranja. Zamjena prepisuje odabranu sliku. Sačuvajte izvornike na vlastitom uređaju. Slike objavljenih naslova prikazuju se preko poveznica koje vrijede sat vremena. Za obnovu osvježite stranicu.
