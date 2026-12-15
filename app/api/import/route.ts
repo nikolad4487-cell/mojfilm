@@ -175,7 +175,9 @@ export async function POST(req: Request) {
     if (!size || size > 4100000)
       return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
     if (action === "drive-review") {
-      const { ids } = await req.json();
+      const { ids, hideTerms } = await req.json();
+      if (hideTerms === true && !client)
+        return fail("Potrebna je veza sa Supabaseom.", 503);
       if (
         !Array.isArray(ids) ||
         !ids.length ||
@@ -203,6 +205,64 @@ export async function POST(req: Request) {
               .map(async (id) => ({ id, ...(await inspectDrive(id)) })),
           )),
         );
+      if (hideTerms === true && client) {
+        const blocked = new Set(
+          results.filter((r) => r.termsBlocked === true).map((r) => r.id),
+        );
+        const hidden: { key: string; id: string }[] = [];
+        const failed: { key: string; id: string }[] = [];
+        if (blocked.size) {
+          const live = await client
+            .from("titles")
+            .select("id,catalog")
+            .eq("published", true)
+            .in(
+              "id",
+              rows
+                .filter((row) => row.videos.some((v) => blocked.has(v.id)))
+                .map((row) => row.key),
+            );
+          if (live.error)
+            return fail("Ne mogu provjeriti objavljene naslove.", 503);
+          for (const title of live.data) {
+            const row = rows.find((r) => r.key === title.id);
+            if (!row) continue;
+            for (const id of blocked) {
+              const link = "https://drive.google.com/file/d/" + id + "/preview";
+              if (
+                !row.videos.some(
+                  (v) =>
+                    v.provider === "drive" &&
+                    v.id === id &&
+                    !v.download &&
+                    v.url === link,
+                ) ||
+                !title.catalog?.episodes?.some(
+                  (e: { url: string }) => e.url === link,
+                )
+              )
+                continue;
+              const { error } = await client.rpc("apply_check", {
+                k: row.key,
+                link,
+                result: "Ograničen pristup",
+              });
+              if (error) {
+                failed.push({ key: row.key, id });
+                continue;
+              }
+              hidden.push({ key: row.key, id });
+              await client
+                .from("audit_logs")
+                .insert({
+                  admin_id: actor,
+                  action: "Google zabrana · " + row.key + " · " + id,
+                });
+            }
+          }
+        }
+        return reply({ results, hidden, failed });
+      }
       return reply({ results });
     }
     if (action === "hide-drive" && client) {
@@ -218,12 +278,10 @@ export async function POST(req: Request) {
         result: "Ograničen pristup",
       });
       if (error) return fail("Skrivanje nije uspjelo.", 503);
-      await client
-        .from("audit_logs")
-        .insert({
-          admin_id: actor,
-          action: "Skriven Drive izvor " + key + " " + id,
-        });
+      await client.from("audit_logs").insert({
+        admin_id: actor,
+        action: "Skriven Drive izvor " + key + " " + id,
+      });
       return reply({ ok: true });
     }
     if (action === "image") {

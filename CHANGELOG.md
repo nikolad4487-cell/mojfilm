@@ -32,3 +32,5 @@
 - Dodano skupno označavanje provjerenih reprodukcija u pojedinačnim obrascima bez automatske objave.
 
 - Provjera Google diska prikazuje ID, mjesto u katalogu i izričite zabrane uz mogućnost skrivanja pojedinog izvora.
+
+- Dodana skupna provjera i povlačenje objavljenih izvora s izričitom Googleovom zabranom.

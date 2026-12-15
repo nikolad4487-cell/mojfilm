@@ -38,7 +38,17 @@ export default function DriveReview({
   const count = [...results.values()].filter((r) =>
     restricted(r.status),
   ).length;
-  async function scan() {
+  const [outcomes, update] = useState<Record<string, string>>({});
+  async function scan(hideTerms = false) {
+    if (
+      hideTerms &&
+      !confirm(
+        "Provjeriti cijeli popis i sakriti samo objavljene Drive videozapise za koje Google izričito navodi kršenje uvjeta? Naslov bez preostalih videa postaje skica.",
+      )
+    )
+      return;
+    update({});
+
     wait(true);
     say("");
     set(new Map());
@@ -46,8 +56,17 @@ export default function DriveReview({
       for (let i = 0; i < ids.length; i += 12) {
         const data = await request("drive-review", {
           ids: ids.slice(i, i + 12),
+          hideTerms,
         });
         const batch: Result[] = data.results;
+        if (hideTerms) {
+          const changes: Record<string, string> = {};
+          for (const item of data.hidden)
+            changes[item.key + ":" + item.id] = "Skriveno iz javnog prikaza";
+          for (const item of data.failed)
+            changes[item.key + ":" + item.id] = "Skrivanje nije uspjelo";
+          update((old) => ({ ...old, ...changes }));
+        }
         set(
           (prev) => new Map([...prev, ...batch.map((r) => [r.id, r] as const)]),
         );
@@ -87,14 +106,25 @@ export default function DriveReview({
     <details>
       <summary>Provjera Google diska · {ids.length} datoteka</summary>
       <p>
-        Provjera čita javni prikaz bez prijave. Ne potvrđuje reprodukciju i ne
-        mijenja objave. Ime vlasnika ili ID dijeljenog diska prikazuju se samo
-        ako ih Google vrati.
+        Provjera čita javni prikaz bez prijave. Ne potvrđuje reprodukciju. Ime
+        vlasnika ili ID dijeljenog diska prikazuju se samo ako ih Google vrati.
       </p>
-      <button disabled={running} onClick={scan}>
+      <button disabled={running} onClick={() => scan()}>
         Provjeri sve Drive videozapise
       </button>
+      <button disabled={running} onClick={() => scan(true)}>
+        Provjeri i sakrij Googleove zabrane
+      </button>
       <p role="status">
+        Zabrane zbog uvjeta:{" "}
+        {[...results.values()].filter((r) => r.termsBlocked).length} · Skriveno:{" "}
+        {Object.values(outcomes).filter((s) => s.startsWith("Skriveno")).length}{" "}
+        · Neuspjela skrivanja:{" "}
+        {
+          Object.values(outcomes).filter((s) => s.startsWith("Skrivanje"))
+            .length
+        }
+        <br />
         Provjereno {results.size} / {ids.length} · Ograničeno ili nedostupno{" "}
         {count}. {msg}
       </p>
@@ -142,6 +172,7 @@ export default function DriveReview({
                 {r?.status || v.status} ·{" "}
                 {r?.reason || "Još nije provjereno u ovoj sesiji."}
               </div>
+              <b>{outcomes[row.key + ":" + v.id]}</b>{" "}
               <a
                 className="underline mr-3"
                 href={

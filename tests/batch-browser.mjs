@@ -23,6 +23,7 @@ const rows = ["serije", "serije", "filmovi", "crtici"].map((kind, i) => ({
   },
 }));
 const writes = [];
+const hidden = [];
 let refreshes = 0,
   logouts = 0;
 const user = { id: "11111111-1111-1111-1111-111111111111" };
@@ -51,6 +52,17 @@ const server = http
         : req.url.includes("catalog")
           ? []
           : [{ id: rows[0].payload.key }];
+    if (
+      path === "/rest/v1/titles" &&
+      req.url.includes("catalog") &&
+      req.url.includes("id=in.")
+    )
+      data = [{ id: rows[0].payload.key, catalog: { episodes: [video] } }];
+    if (path === "/rest/v1/rpc/apply_check") {
+      let body = "";
+      for await (const part of req) body += part;
+      hidden.push(JSON.parse(body));
+    }
     if (path === "/rest/v1/rpc/publish_catalog") {
       let body = "";
       for await (const part of req) body += part;
@@ -132,6 +144,16 @@ try {
   await p.getByText("Provjereno 1 / 1").waitFor();
   assert.equal(await p.getByText("Otvori na Disku").count(), 4);
   assert.equal(await p.locator("input[name=id]:enabled").count(), 0);
+  if (process.env.TEST_DRIVE_FIXTURE) {
+    await p.unroute("**/api/import/?action=drive-review");
+    p.once("dialog", (dialog) => dialog.accept());
+    await p.getByText("Provjeri i sakrij Googleove zabrane").click();
+    await p.getByText("Skriveno iz javnog prikaza", { exact: true }).waitFor();
+    assert.deepEqual(hidden, [
+      { k: rows[0].payload.key, link: video.url, result: "Ograničen pristup" },
+    ]);
+    console.log("Uklonjen samo objavljeni izvor s potvrđenom zabranom");
+  }
   await p.getByText("Odjava").click();
   await p.locator("[name=email]").waitFor();
   assert.equal(logouts, 1);

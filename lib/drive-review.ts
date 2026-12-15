@@ -1,5 +1,6 @@
 import { load } from "cheerio";
 export type DriveResult = {
+  termsBlocked?: boolean;
   status: string;
   reason: string;
   name?: string;
@@ -15,6 +16,7 @@ const temporary = {
   reason: "Google nije odgovorio ili je ograničio broj zahtjeva.",
 };
 const blocked = {
+  termsBlocked: true,
   status: "Ograničen pristup",
   reason: "Google je blokirao pristup zbog kršenja uvjeta pružanja usluge.",
 };
@@ -128,5 +130,7 @@ export async function inspectDrive(
     page().catch(() => temporary),
     meta().catch(() => ({})),
   ]);
-  return { ...result, ...details };
+  return result === blocked
+    ? { ...details, ...blocked }
+    : { ...result, ...details };
 }
