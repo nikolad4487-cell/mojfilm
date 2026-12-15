@@ -1,4 +1,5 @@
 "use client";
+import Manual from "./Manual";
 import { Delete, Cleanup } from "./Delete";
 import { eligible, type Row } from "../../lib/publish";
 import DriveReview from "./DriveReview";
@@ -205,6 +206,9 @@ export default function Admin({
             Odjava
           </button>
           <button onClick={() => run("list")}>Spremljene skice</button>
+          {!local && result.rows && !result.summary && (
+            <Manual rows={result.rows} reload={() => run("list")} />
+          )}
           <h2>WordPress migracija</h2>
           <p>
             Odaberite WXR datoteke do ukupno 4 MB. Probni uvoz ne mijenja bazu.

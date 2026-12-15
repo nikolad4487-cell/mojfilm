@@ -36,3 +36,6 @@
 - Dodana skupna provjera i povlačenje objavljenih izvora s izričitom Googleovom zabranom.
 
 - Dodano ručno trajno brisanje naslova i izvora te skupno brisanje nakon provjere Googleove zabrane i prethodnog skrivanja. Potrebna je migracija 002.
+
+## Ručni unos
+Dodani su novi naslovi, sezone i epizode s Google diska u administraciji, uz provjeru duplikata i SQL migraciju 003_manual.sql.

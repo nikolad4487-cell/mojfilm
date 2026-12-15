@@ -30,3 +30,6 @@ Drive provjera prepoznaje izričite poruke u HTML-u. Preostaje provjera stvarnih
 Skupno povlačenje Drive zabrana treba potvrditi na produkcijskim odgovorima Googlea.
 
 Trajno brisanje zahtijeva primjenu migracije 002 u produkciji. Provjera izvršena u izoliranoj bazi.
+
+## Ručni unos s Diska
+Implementirano spremanje pojedinačnih poveznica i iframeova u skice. Preostaje primjena migracije 003 u produkciji i provjera stvarne reprodukcije.

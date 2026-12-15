@@ -1,3 +1,4 @@
+import { manualDraft } from "../../../lib/manual";
 import { canPurge, removeItem } from "../../../lib/delete";
 import { inspectDrive } from "../../../lib/drive-review";
 import { cookies } from "next/headers";
@@ -177,6 +178,32 @@ export async function POST(req: Request) {
       return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
     const migration =
       "U Supabase SQL Editoru prvo pokreni 002_delete_catalog.sql.";
+    if (action === "manual") {
+      if (!client) return fail("Potreban je Supabase.");
+      if (size > 32000) return fail("Prevelik unos.");
+      const body = await req.json();
+      const rows = await loadRows();
+      let draft: Row;
+      try {
+        draft = manualDraft(body, rows);
+      } catch (e) {
+        return fail(e instanceof Error ? e.message : "Provjeri unos.");
+      }
+      const { error } = await client.rpc("add_drive_video", {
+        draft,
+        fresh: !body.key,
+        actor,
+      });
+      if (error)
+        return fail(
+          error.code === "23505"
+            ? "Naslov, datoteka ili broj epizode već postoji."
+            : error.code === "PGRST202"
+              ? "Pokreni 003_manual.sql u Supabase SQL Editoru."
+              : "Spremanje nije uspjelo. Osvježi popis i provjeri unos.",
+        );
+      return reply({ key: draft.key });
+    }
     if (action === "delete") {
       if (!client) return fail("Potreban je Supabase.", 503);
       const { scope, key, title, video, confirmation } = await req.json();

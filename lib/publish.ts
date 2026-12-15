@@ -44,11 +44,13 @@ export function entry(row: Row, chosen: Row["videos"]) {
       ),
     ),
     description: row.description,
-    episodes: chosen.map(({ season, number, name, url }) => ({
-      season,
-      number,
-      name,
-      url,
-    })),
+    episodes: [...chosen]
+      .sort((a, b) => a.season - b.season || a.number - b.number)
+      .map(({ season, number, name, url }) => ({
+        season,
+        number,
+        name,
+        url,
+      })),
   };
 }

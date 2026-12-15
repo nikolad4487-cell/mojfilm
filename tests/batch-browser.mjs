@@ -58,6 +58,11 @@ const server = http
       req.url.includes("id=in.")
     )
       data = [{ id: rows[0].payload.key, catalog: { episodes: [video] } }];
+    if (path === "/rest/v1/rpc/add_drive_video") {
+      let body = "";
+      for await (const part of req) body += part;
+      rows.push({ payload: JSON.parse(body).draft });
+    }
     if (path === "/rest/v1/rpc/apply_check") {
       let body = "";
       for await (const part of req) body += part;
@@ -154,6 +159,18 @@ try {
     ]);
     console.log("Uklonjen samo objavljeni izvor s potvrđenom zabranom");
   }
+  await p.getByText("Dodaj crtić, seriju, film ili epizodu").click();
+  await p.locator("[name=title]").fill("Test ručnog unosa");
+  await p
+    .locator("[name=video]")
+    .fill("https://drive.google.com/file/d/examplevideo999/view");
+  await p.getByText("Spremi u skice", { exact: true }).click();
+  await p.getByText(/Spremljeno u skice/).waitFor({ timeout: 5000 });
+  assert.equal(await p.locator("[name=number]").inputValue(), "2");
+  await p.getByText("Nova sezona", { exact: true }).click();
+  assert.equal(await p.locator("[name=season]").inputValue(), "2");
+  assert.equal(await p.locator("[name=number]").inputValue(), "1");
+  console.log("Ručni unos i nova sezona OK");
   await p.getByText("Odjava").click();
   await p.locator("[name=email]").waitFor();
   assert.equal(logouts, 1);

@@ -189,3 +189,79 @@ test("Brisanje zahtijeva skriven izvor i sačuva druge epizode", async () => {
     await pg.close();
   }
 });
+
+import { manualDraft } from "../lib/manual.ts";
+test("Ručni unos crtića i sezone bez ponavljanja", async () => {
+  const pg = new PGlite();
+  const actor = "00000000-0000-0000-0000-000000000001";
+  await pg.exec(
+    "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';",
+  );
+  await pg.exec(readFileSync("supabase/migrations/001_catalog.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/003_manual.sql", "utf8"));
+  await pg.exec(
+    "insert into auth.users values ('" +
+      actor +
+      "');insert into roles values ('" +
+      actor +
+      "','admin');set role service_role",
+  );
+  try {
+    const input = {
+      kind: "crtici",
+      title: "Čarobni đak",
+      language: "hrvatski",
+      translation: "Sinkronizirano",
+      season: "1",
+      number: "1",
+      video:
+        '<iframe src="https://drive.google.com/file/d/examplevideo123/preview" onload="bad()"></iframe>',
+    };
+    const first = manualDraft(input, []);
+    assert.equal(first.path, "/crtici/hrvatski/carobni-djak/");
+    assert.equal(
+      first.videos[0].url,
+      "https://drive.google.com/file/d/examplevideo123/preview",
+    );
+    assert.equal(
+      manualDraft({ ...input, kind: "filmovi" }, []).videos[0].number,
+      0,
+    );
+    assert.throws(() =>
+      manualDraft(
+        {
+          ...input,
+          video: "https://other.invalid/file/d/examplevideo123/view",
+        },
+        [],
+      ),
+    );
+    const add = (r, fresh) =>
+      pg.query("select add_drive_video($1,$2,$3)", [r, fresh, actor]);
+    await add(first, true);
+    await assert.rejects(add(first, true), /Duplikat/);
+    const next = manualDraft(
+      {
+        ...input,
+        key: first.key,
+        season: "2",
+        video: "https://drive.google.com/open?id=examplevideo222",
+      },
+      [first],
+    );
+    await add(next, false);
+    await assert.rejects(add(next, false), /Duplikat/);
+    assert.equal((await pg.query("select * from seasons")).rows.length, 2);
+    assert.equal(
+      (await pg.query("select payload from migration_records")).rows[0].payload
+        .videos.length,
+      2,
+    );
+    assert.equal(
+      (await pg.query("select published from titles")).rows[0].published,
+      false,
+    );
+  } finally {
+    await pg.close();
+  }
+});
