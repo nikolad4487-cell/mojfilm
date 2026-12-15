@@ -25,3 +25,5 @@
 ## Grupna objava i kadrovi
 - Odabir po kategoriji, potvrda reprodukcije i prava, pojedinačni rezultati i preskakanje objavljenih naslova.
 - Radnik za Drive i lokalne kopije s odabirom kadra. YouTube prikazuje službenu sliku.
+
+- Izbornik i oznaka sezone prikazuju se samo za naslove s više dostupnih sezona.

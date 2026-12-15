@@ -75,6 +75,7 @@ function Player({ f, start }: { f: Film; start: boolean }) {
   const ep = f.episodes[index];
   if (!ep) return <p>Nema dostupnog videa.</p>;
   const seasons = [...new Set(f.episodes.map((e) => e.season))];
+  const showSeasons = seasons.length > 1;
   const select = (i: number) => {
     set(i);
     show(true);
@@ -86,7 +87,7 @@ function Player({ f, start }: { f: Film; start: boolean }) {
       </Link>
       <h2>
         {f.title}
-        {ep.number ? " – " + ep.season + ". sezona" : ""} (
+        {ep.number && showSeasons ? " – " + ep.season + ". sezona" : ""} (
         {[f.language, f.translation].filter(Boolean).join(" – ")})
       </h2>
       <p>{f.description}</p>
@@ -125,22 +126,25 @@ function Player({ f, start }: { f: Film; start: boolean }) {
       {ep.number > 0 && (
         <>
           <div className="flex gap-4 flex-wrap items-center">
-            <select
-              value={ep.season}
-              onChange={(e) =>
-                select(
-                  f.episodes.findIndex(
-                    (x) => x.season === Number(e.target.value),
-                  ),
-                )
-              }
-            >
-              {seasons.map((s) => (
-                <option key={s} value={s}>
-                  {s}. sezona
-                </option>
-              ))}
-            </select>
+            {showSeasons && (
+              <select
+                aria-label="Odaberi sezonu"
+                value={ep.season}
+                onChange={(e) =>
+                  select(
+                    f.episodes.findIndex(
+                      (x) => x.season === Number(e.target.value),
+                    ),
+                  )
+                }
+              >
+                {seasons.map((s) => (
+                  <option key={s} value={s}>
+                    {s}. sezona
+                  </option>
+                ))}
+              </select>
+            )}
             <button disabled={!index} onClick={() => select(index - 1)}>
               ← Prethodna
             </button>
