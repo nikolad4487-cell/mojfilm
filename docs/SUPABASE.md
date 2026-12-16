@@ -65,7 +65,13 @@ Nakon obrade poslužitelj traži brisanje privremene kopije. Prekid veze prije z
 Na postojećem projektu s prethodnim migracijama u Supabase SQL Editoru otvorite New query, zalijepite cijeli sadržaj [006_edit_published.sql](../supabase/migrations/006_edit_published.sql) i kliknite Run. Skripta postavlja funkciju i ovlasti. Sama ne mijenja objave. Za dodavanje videa potrebna je i ranija migracija 003_manual.sql.
 
 1. Na /admin/ otvorite „Spremljene skice” pa „Uredi objavljene naslove”. Odaberite vrstu i naslov. Poveznica „Pogledaj objavu” otvara javnu stranicu.
-2. Promijenite naslov, opis, godinu, žanr ili dobnu oznaku. Otvorite sezonu za naziv, opis i trajanje epizode. „Spremi izmjene” odmah ažurira objavu i skicu uz zadržavanje stare adrese. Ako je drugi administrator u međuvremenu spremio izmjene, kopirajte svoj tekst i osvježite popis prije novog pokušaja.
+2. Promijenite naslov, opis, godinu, žanr ili dobnu oznaku. Otvorite sezonu za naziv, opis i trajanje epizode. „Spremi izmjene” odmah ažurira objavu i skicu uz automatski predloženu novu adresu nakon promjene naziva. Ako je drugi administrator u međuvremenu spremio izmjene, kopirajte svoj tekst i osvježite popis prije novog pokušaja.
 3. Za samostalni video prvo označite pretvorbu u prvu epizodu i spremite. Pretvorbu nije moguće poništiti iz uređivača.
 4. Odaberite „Dodaj epizodu ili novu sezonu”. Za početak sezone kliknite „Nova sezona”. Provjerite brojeve, zalijepite poveznicu ili iframe Google diska i kliknite „Spremi u skice”.
 5. Otvorite sezonu, provjerite reprodukciju i označite samo nove epizode koje želite objaviti. Potvrdite prava i kliknite „Spremi izmjene”. Ranije objavljene epizode ostaju dostupne bez ponovne potvrde.
+
+
+### Poveznice i prazne skice
+Nakon migracije 006 pokrenite [007_title_links.sql](../supabase/migrations/007_title_links.sql) u SQL Editoru MojFilm projekta. U uređivaču naziv automatski predlaže završni dio poveznice; završetak „- The Movie” izostavlja se iz prijedloga. Završni dio možete ručno promijeniti ili ponovno generirati za ranije preimenovane objave. Kategorija, jezik, ID naslova, epizode i slike ostaju isti; stara adresa preusmjerava na novu. Poveznice drugih naslova nisu dostupne za preuzimanje.
+
+U obrascu za novi naslov označite „Spremi naslov bez videa” ili ostavite Google Drive polje prazno. Skica se ne objavljuje. U „Skice bez aktivnog izvora” otvorite naslov, dodajte slike po želji i kasnije dodajte Drive video. Tek nakon provjere izvora i potvrde prava objavite naslov.

@@ -337,21 +337,29 @@ export async function POST(req: Request) {
       } catch (e) {
         return fail(e instanceof Error ? e.message : "Provjeri unos.");
       }
-      const saved = await client.rpc("edit_published", {
-        k: row.key,
-        original: row,
-        previous: data.catalog,
-        draft: update.draft,
-        catalog_new: update.catalog,
-        actor,
-      });
+      const changedPath = update.catalog.path !== data.catalog.path;
+      const saved = await client.rpc(
+        changedPath ? "edit_published_slug" : "edit_published",
+        {
+          k: row.key,
+          original: row,
+          previous: data.catalog,
+          draft: update.draft,
+          catalog_new: update.catalog,
+          actor,
+        },
+      );
       if (saved.error)
         return fail(
           saved.error.code === "PGRST202"
-            ? "Prije prvog uređivanja pokreni 006_edit_published.sql u Supabase SQL Editoru."
-            : saved.error.code === "40001"
-              ? "Objava se promijenila. Osvježi popis."
-              : "Izmjene nisu spremljene. Provjeri brojeve, dostupnost izvora i status objave.",
+            ? changedPath
+              ? "Za promjenu poveznice pokreni 007_title_links.sql u Supabase SQL Editoru."
+              : "Prije prvog uređivanja pokreni 006_edit_published.sql u Supabase SQL Editoru."
+            : saved.error.code === "23505"
+              ? "Poveznica već postoji ili je rezervirana za drugi naslov."
+              : saved.error.code === "40001"
+                ? "Objava se promijenila. Osvježi popis."
+                : "Izmjene nisu spremljene. Provjeri brojeve, dostupnost izvora i status objave.",
           409,
         );
       return reply({ ok: true });
@@ -367,11 +375,29 @@ export async function POST(req: Request) {
       } catch (e) {
         return fail(e instanceof Error ? e.message : "Provjeri unos.");
       }
-      const { error } = await client.rpc("add_drive_video", {
-        draft,
-        fresh: !body.key,
-        actor,
-      });
+      if (!body.key) {
+        const reserved = await client
+          .from("redirects")
+          .select("path")
+          .eq("path", draft.path)
+          .maybeSingle();
+        if (reserved.error)
+          return fail("Provjera poveznice nije uspjela.", 503);
+        if (reserved.data)
+          return fail("Poveznica je rezervirana za postojeći naslov.", 409);
+      }
+      const { error } =
+        !body.key && !draft.videos.length
+          ? await client.rpc("import_wxr", {
+              entries: [draft],
+              stats: { izvor: "Ručna skica bez videa" },
+              actor,
+            })
+          : await client.rpc("add_drive_video", {
+              draft,
+              fresh: !body.key,
+              actor,
+            });
       if (error)
         return fail(
           error.code === "23505"

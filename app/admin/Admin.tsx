@@ -433,6 +433,14 @@ export default function Admin({
           {Array.from(inactive, (row) => (
             <div key={row.key}>
               {row.title} · {row.language} <Delete row={row} />
+              {!row.videos.length && (
+                <>
+                  <p>Skica bez videa – nije objavljena.</p>
+                  <p>{row.description}</p>
+                  <Images row={row} images={result.images || {}} />
+                  <Manual fixed={row} rows={[row]} reload={() => run("list")} />
+                </>
+              )}
               {row.videos.map((video, i) => (
                 <div key={i}>
                   {video.name} · {video.status}{" "}

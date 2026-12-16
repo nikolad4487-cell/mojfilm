@@ -85,3 +85,7 @@ Ujednačena priprema pojedinačnih slika i ZIP-a. Ostaje provjera na produkcijsk
 ## Uređivanje objava
 - Dostupno nakon migracije 006. Administrator može mijenjati podatke objava i epizoda, dodavati sezone te odabrati nove epizode za objavu.
 - Lokalno provjereno u pregledniku sa simuliranim Supabase API-jem i zasebno u PGliteu. Preostaje provjera na stvarnom Supabase projektu nakon primjene SQL-a.
+
+
+## Poveznice i skice bez videa
+Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazna skica može se izraditi i dopuniti bez objave. Preostaje provjeriti migraciju i rad na produkcijskom Supabase projektu.
