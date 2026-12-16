@@ -48,3 +48,6 @@ Implementirani su računi, liste, glasovi, forum, komentari i odobrena Drive pre
 
 ## Uređivanje slika
 Implementirani su prikaz cijelog postera i uređivanje kadra u pregledniku. Preostaje provjera stvarnog spremnika i starih izvornika.
+
+## Postavke prikaza
+Dodane su lokalne postavke i prilagodba vodoravnim, okomitim i kvadratnim slikama. Stare slike s ugrađenim rubovima mogu zahtijevati ponovni prijenos izvornika.

@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import http from "node:http";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -127,11 +128,18 @@ try {
   await p
     .locator("details[open] input[name=image]")
     .first()
-    .setInputFiles("public/kino.png");
+    .setInputFiles({
+      name: "test.png",
+      mimeType: "image/png",
+      buffer: await sharp("public/kino.png").resize(800, 400).png().toBuffer(),
+    });
   await editor.waitFor({ timeout: 5000 });
-  assert.equal(await editor.getAttribute("width"), "800");
+  assert.equal(await editor.getAttribute("width"), "1200");
   await p.getByText("Zakreni 90°").click();
+  assert.equal(await editor.getAttribute("width"), "600");
+  assert.equal(await editor.getAttribute("height"), "1200");
   await p.getByText("Vrati izvorni kadar").click();
+  assert.equal(await editor.getAttribute("height"), "600");
   let webp = false;
   await p.route("**/api/import/?action=image", async (route) => {
     webp = route.request().postDataBuffer().includes(Buffer.from("WEBP"));

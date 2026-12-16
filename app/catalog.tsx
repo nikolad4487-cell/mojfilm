@@ -1,4 +1,5 @@
 "use client";
+import { PreferencesButton, usePreferences } from "./preferences";
 import { Account, Discussion, api } from "./community";
 import Link from "next/link";
 import {
@@ -27,9 +28,29 @@ function subscribe(f: () => void) {
   window.addEventListener("storage", f);
   return () => window.removeEventListener("storage", f);
 }
+function detectShape(img: HTMLImageElement | null) {
+  if (!img?.naturalWidth) return;
+  img.dataset.shape =
+    img.naturalWidth === img.naturalHeight
+      ? "square"
+      : img.naturalWidth > img.naturalHeight
+        ? "wide"
+        : "tall";
+}
+function Artwork({ src }: { src: string }) {
+  return (
+    <img
+      key={src}
+      src={src}
+      alt=""
+      ref={detectShape}
+      onLoad={(e) => detectShape(e.currentTarget)}
+    />
+  );
+}
 function Art({ f }: { f: Film }) {
   return f.art < 0 ? (
-    <img src={f.poster || "/placeholder.svg"} alt="" />
+    <Artwork src={f.poster || f.banner || "/placeholder.svg"} />
   ) : (
     <div
       className="sprite"
@@ -51,7 +72,7 @@ function Row({ name, films }: { name: string; films: Film[] }) {
   function scroll(d: number) {
     rail.current?.scrollBy({
       left: d * window.innerWidth * 0.7,
-      behavior: "smooth",
+      behavior: "auto",
     });
   }
   return (
@@ -216,7 +237,7 @@ function Player({ f, start }: { f: Film; start: boolean }) {
                 >
                   <span>
                     {e.thumbnail ? (
-                      <img src={e.thumbnail} alt="" />
+                      <Artwork src={e.thumbnail} />
                     ) : (
                       <Art f={f} />
                     )}
@@ -316,173 +337,182 @@ export default function Catalog({
     );
     window.dispatchEvent(new Event("storage"));
   }
+  const preferences = usePreferences();
   const isDemo = f?.art >= 0;
   return (
     <Lists.Provider value={{ has: hasFilm, toggle, busy }}>
-      <header>
-        <Link className="logo" href="/">
-          <Clapperboard size={31} strokeWidth={2.6} />
-          Moj<span>Film</span>
-        </Link>
-        <nav>
-          {Object.entries(sections).map(([k, v]) => (
-            <Link
-              className={!detail && k === page ? "current" : ""}
-              key={k}
-              href={k ? "/" + k + "/" : "/"}
-            >
-              {v}
-            </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-6">
-          <button
-            aria-label="Traži"
-            onClick={() => {
-              open(!search);
-              filter("");
-            }}
-          >
-            {search ? <X /> : <Search />}
-          </button>
-          <Link aria-label="Moja lista" href="/lista/">
-            <Bookmark />
+      <div
+        className="viewer"
+        data-size={preferences.size}
+        data-reduced={preferences.reduced}
+        data-meta={preferences.metadata}
+      >
+        <header>
+          <Link className="logo" href="/">
+            <Clapperboard size={31} strokeWidth={2.6} />
+            Moj<span>Film</span>
           </Link>
-          <Account name={account?.name} />
-        </div>
-      </header>
-      {error && (
-        <p role="alert" className="fixed top-24 z-10 bg-red-900 p-3">
-          {error}
-        </p>
-      )}
-      {home && f ? (
-        <>
-          <div
-            className={isDemo ? "hero" : "hero featured"}
-            style={
-              f.art < 0
-                ? {
-                    backgroundImage:
-                      'url("' +
-                      (f.banner || f.poster || "/placeholder.svg") +
-                      '")',
-                  }
-                : f.art
+          <nav>
+            {Object.entries(sections).map(([k, v]) => (
+              <Link
+                className={!detail && k === page ? "current" : ""}
+                key={k}
+                href={k ? "/" + k + "/" : "/"}
+              >
+                {v}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-6">
+            <button
+              aria-label="Traži"
+              onClick={() => {
+                open(!search);
+                filter("");
+              }}
+            >
+              {search ? <X /> : <Search />}
+            </button>
+            <Link aria-label="Moja lista" href="/lista/">
+              <Bookmark />
+            </Link>
+            <PreferencesButton value={preferences} />
+            <Account name={account?.name} />
+          </div>
+        </header>
+        {error && (
+          <p role="alert" className="fixed top-24 z-10 bg-red-900 p-3">
+            {error}
+          </p>
+        )}
+        {home && f ? (
+          <>
+            <div
+              className={isDemo ? "hero" : "hero featured"}
+              style={
+                f.art < 0
                   ? {
-                      backgroundSize: "600% auto",
-                      backgroundPosition: (f.art - 1) * 20 + "% 75%",
+                      backgroundImage:
+                        'url("' +
+                        (f.banner || f.poster || "/placeholder.svg") +
+                        '")',
                     }
-                  : {}
-            }
-          >
-            {!isDemo && (
-              <img
-                className="featured-art"
-                src={f.banner || f.poster || "/placeholder.svg"}
-                alt=""
-                fetchPriority="high"
+                  : f.art
+                    ? {
+                        backgroundSize: "600% auto",
+                        backgroundPosition: (f.art - 1) * 20 + "% 75%",
+                      }
+                    : {}
+              }
+            >
+              {!isDemo && (
+                <img
+                  className="featured-art"
+                  src={f.banner || f.poster || "/placeholder.svg"}
+                  alt=""
+                  fetchPriority="high"
+                />
+              )}
+              <div className="copy">
+                <strong>
+                  <i /> IZDVAJAMO
+                </strong>
+                <h1>{f.title}</h1>
+                <div className="meta">
+                  <b>{f.year}</b>
+                  <span>{f.age}</span>
+                  {f.genre} <em>•</em> {f.language.toUpperCase()}
+                </div>
+                {preferences.descriptions && <p>{f.description}</p>}
+                <div className="flex gap-3">
+                  <Link className="primary" href={f.path + "?play=1"}>
+                    <Play size={19} fill="white" />
+                    Gledaj
+                  </Link>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => toggle(f)}
+                  >
+                    {has ? <Check /> : <Plus />}
+                    {has ? "Na listi" : "Moja lista"}
+                  </button>
+                </div>
+              </div>
+              <div className="dots">
+                {films.slice(0, 5).map((item, i) => (
+                  <button
+                    key={i}
+                    aria-label={item.title}
+                    className={slide === i ? "on" : ""}
+                    onClick={() => set(i)}
+                  />
+                ))}
+              </div>
+            </div>
+            <Row name="Najnovije" films={[...films.slice(1), films[0]]} />
+            <Row
+              name="Nedavno dodane epizode"
+              films={films.filter((x) => x.episodes.some((e) => e.number))}
+            />
+            <Row name="Preporučujemo" films={films.slice().reverse()} />
+          </>
+        ) : detail && !search ? (
+          <main>
+            <Player key={detail.path} f={detail} start={true} />
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => toggle(f)}
+            >
+              {has ? "Ukloni s liste" : "Dodaj na listu"}
+            </button>
+            {detail.id && (
+              <Discussion
+                key={detail.id}
+                title={detail.id}
+                name={account?.name}
               />
             )}
-            <div className="copy">
-              <strong>
-                <i /> IZDVAJAMO
-              </strong>
-              <h1>{f.title}</h1>
-              <div className="meta">
-                <b>{f.year}</b>
-                <span>{f.age}</span>
-                {f.genre} <em>•</em> {f.language.toUpperCase()}
-              </div>
-              <p>{f.description}</p>
-              <div className="flex gap-3">
-                <Link className="primary" href={f.path + "?play=1"}>
-                  <Play size={19} fill="white" />
-                  Gledaj
-                </Link>
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => toggle(f)}
-                >
-                  {has ? <Check /> : <Plus />}
-                  {has ? "Na listi" : "Moja lista"}
-                </button>
-              </div>
-            </div>
-            <div className="dots">
-              {films.slice(0, 5).map((item, i) => (
-                <button
-                  key={i}
-                  aria-label={item.title}
-                  className={slide === i ? "on" : ""}
-                  onClick={() => set(i)}
-                />
-              ))}
-            </div>
-          </div>
-          <Row name="Najnovije" films={[...films.slice(1), films[0]]} />
-          <Row
-            name="Nedavno dodane epizode"
-            films={films.filter((x) => x.episodes.some((e) => e.number))}
-          />
-          <Row name="Preporučujemo" films={films.slice().reverse()} />
-        </>
-      ) : detail && !search ? (
-        <main>
-          <Player key={detail.path} f={detail} start={true} />
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() => toggle(f)}
-          >
-            {has ? "Ukloni s liste" : "Dodaj na listu"}
-          </button>
-          {detail.id && (
-            <Discussion
-              key={detail.id}
-              title={detail.id}
-              name={account?.name}
+          </main>
+        ) : page === "forum" && !search ? (
+          <main>
+            <Discussion name={account?.name} />
+          </main>
+        ) : (
+          <main>
+            {search && (
+              <input
+                autoFocus
+                value={q}
+                placeholder="Pretraži naslove…"
+                onChange={(e) => query(e.target.value)}
+              />
+            )}
+            <select
+              aria-label="Jezik i prijevod"
+              value={lang}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">Svi jezici i prijevodi</option>
+              {[...new Set(films.flatMap((x) => [x.language, x.translation]))]
+                .filter(Boolean)
+                .map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+            </select>
+            <Row
+              name={search ? "Rezultati pretraživanja" : sections[page]}
+              films={selection}
             />
-          )}
-        </main>
-      ) : page === "forum" && !search ? (
-        <main>
-          <Discussion name={account?.name} />
-        </main>
-      ) : (
-        <main>
-          {search && (
-            <input
-              autoFocus
-              value={q}
-              placeholder="Pretraži naslove…"
-              onChange={(e) => query(e.target.value)}
-            />
-          )}
-          <select
-            aria-label="Jezik i prijevod"
-            value={lang}
-            onChange={(e) => filter(e.target.value)}
-          >
-            <option value="">Svi jezici i prijevodi</option>
-            {[...new Set(films.flatMap((x) => [x.language, x.translation]))]
-              .filter(Boolean)
-              .map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-          </select>
-          <Row
-            name={search ? "Rezultati pretraživanja" : sections[page]}
-            films={selection}
-          />
-          {!selection.length && <p>Nema naslova za prikaz.</p>}
-        </main>
-      )}
-      <footer>
-        MojFilm {isDemo ? "· Demo katalog s probnom snimkom" : ""}{" "}
-        <Link href="/admin/">Administracija</Link>
-      </footer>
+            {!selection.length && <p>Nema naslova za prikaz.</p>}
+          </main>
+        )}
+        <footer>
+          MojFilm {isDemo ? "· Demo katalog s probnom snimkom" : ""}{" "}
+          <Link href="/admin/">Administracija</Link>
+        </footer>
+      </div>
     </Lists.Provider>
   );
 }

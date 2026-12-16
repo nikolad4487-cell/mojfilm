@@ -28,8 +28,8 @@ export default function Images({
           say("");
         }}
       >
-        <option value="poster">Poster · 2:3</option>
-        <option value="banner">Pozadina · 16:9</option>
+        <option value="poster">Poster · izvorni omjer</option>
+        <option value="banner">Pozadina · izvorni omjer</option>
         {Array.from(
           new Set(
             row.videos
@@ -94,12 +94,12 @@ function Editor({
   const [pic, setPic] = useState<ImageBitmap>(),
     [frame, edit] = useState(defaults);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [w, h] =
-    slot === "poster"
-      ? [800, 1200]
-      : slot === "banner"
-        ? [1920, 1080]
-        : [640, 360];
+  const width = pic ? (frame.turn % 2 ? pic.height : pic.width) : 1;
+  const height = pic ? (frame.turn % 2 ? pic.width : pic.height) : 1;
+  const max = slot === "banner" ? 1920 : slot === "poster" ? 1200 : 640;
+  const scale = max / Math.max(width, height);
+  const w = Math.max(1, Math.round(width * scale)),
+    h = Math.max(1, Math.round(height * scale));
   useEffect(() => () => pic?.close(), [pic]);
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
@@ -175,9 +175,13 @@ function Editor({
               height={h}
               aria-label="Pretpregled slike"
               className="rounded-lg max-w-full"
-              style={{ width: slot === "poster" ? 180 : 320, height: "auto" }}
+              style={{ width: Math.min(320, (270 * w) / h), height: "auto" }}
             />
             <div>
+              <p>
+                {w === h ? "Kvadratna" : w > h ? "Vodoravna" : "Okomita"} slika
+                · {w} × {h}
+              </p>
               {(["zoom", "x", "y"] as const).map((key) => (
                 <label key={key} className="block">
                   {{ zoom: "Povećanje", x: "Vodoravno", y: "Okomito" }[key]} ·{" "}

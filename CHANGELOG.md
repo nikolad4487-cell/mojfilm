@@ -56,3 +56,6 @@ Ispravljeno preskakanje potvrđeno blokiranih videa koji nikad nisu bili javni. 
 ## Prikaz i uređivanje slika
 - Kartice čuvaju cijeli poster. Jezik i brzi odabir su ispod slike.
 - Pretpregled kadra, pomicanje, povećanje i zakretanje u administraciji prije spremanja.
+
+## Postavke gledatelja i orijentacija slika
+Zupčanik otvara izbor veličine kartica, opisa, podataka ispod naslova i smanjenog kretanja. Postavke ostaju u pregledniku. Kartice i epizode prate orijentaciju slike, a uređivač čuva omjer i pri zakretanju.

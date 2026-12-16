@@ -43,6 +43,10 @@ try {
   );
   await page.goto("http://127.0.0.1:3251/");
   await page.waitForLoadState("networkidle");
+  await page
+    .locator(".poster img[data-shape=wide]")
+    .first()
+    .waitFor({ timeout: 6000 });
   for (const width of [1885, 820, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const art = page.locator(".poster img").nth(1);
@@ -51,6 +55,8 @@ try {
       "contain",
     );
     const frame = await art.boundingBox();
+    const wide = await page.locator(".poster img").first().boundingBox();
+    assert.ok(wide.width > wide.height && frame.height > frame.width);
     const quick = await page.locator(".quick").nth(1).boundingBox();
     assert.ok(quick.y >= frame.y + frame.height);
     for (const slot of ["poster", "banner"]) {

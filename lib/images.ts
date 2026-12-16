@@ -15,17 +15,10 @@ export async function encodeImage(file: File, slot: string) {
     (meta.pages || 1) > 1
   )
     throw Error("Format");
-  const [width, height] =
-    slot === "poster"
-      ? [800, 1200]
-      : slot === "banner"
-        ? [1920, 1080]
-        : [640, 360];
+  const max = slot === "poster" ? 1200 : slot === "banner" ? 1920 : 640;
   return image
     .rotate()
-    .resize(width, height, {
-      fit: slot === "poster" || slot === "banner" ? "inside" : "cover",
-    })
+    .resize(max, max, { fit: "inside" })
     .webp({ quality: 84 })
     .toBuffer();
 }
