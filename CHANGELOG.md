@@ -71,3 +71,6 @@ Uklonjen je izbor načina rada. Ugrađeni player odmah traži odvojenu sesiju na
 
 ## Grupna preuzimanja
 Dodana grupna odobrenja i automatsko odobravanje novih Drive izvora uz migraciju 005_offline.sql.
+
+## Zajednička obrada kataloga
+Jedna grupna potvrda za dostupne preglede videa, objavu skica i preuzimanje javnih Drive videa. Izvještaj prikazuje nedostupne slike i pogreške.

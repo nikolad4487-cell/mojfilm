@@ -136,6 +136,30 @@ try {
   assert.equal(automatic, false);
   await p.getByText("Preuzimanja s Google diska", { exact: true }).click();
   console.log("Grupno preuzimanje i zaustavljanje automatike OK");
+  const action = p.getByText(
+    "Automatski dodaj slike, objavi i dopusti preuzimanja",
+    { exact: true },
+  );
+  await action.click();
+  let batches = 0;
+  await p.route("**/api/import/?action=automate", async (r) => {
+    assert.equal(r.request().postDataJSON().confirmed, true);
+    batches++;
+    await r.fulfill({
+      json: { published: batches > 1, images: 1, downloads: 1 },
+    });
+  });
+  p.once("dialog", (d) => d.dismiss());
+  await p.getByText("Obradi sve (4)").click();
+  assert.equal(batches, 0);
+  p.once("dialog", (d) => d.accept());
+  await p.getByText("Obradi sve (4)").click();
+  await p
+    .getByText(/Završeno. Obrađeno 4 .*Nove slike 4 .*Objavljeno 3/)
+    .waitFor();
+  await p.getByText("Obradi sve (4)").waitFor();
+  assert.equal(batches, 4);
+  await action.click();
   await p.getByText("Potvrdi sve reprodukcije (4)", { exact: true }).click();
   assert.equal(await p.locator("input[name=id]:checked").count(), 4);
   await p.locator("summary").filter({ hasText: "Test 0" }).click();

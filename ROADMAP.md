@@ -63,3 +63,6 @@ Automatski odvojeni okvir proširen je na sve podržane preglednike. Za privatne
 
 ## Preuzimanja s Diska
 Implementirane grupne dozvole i automatika. Preostaje primjena 005_offline.sql i aktivacija u produkciji.
+
+## Obrada kataloga
+Grupna obrada implementirana. Potrebno pokrenuti na produkcijskom katalogu i pregledati izvještaj o nedostupnim slikama.

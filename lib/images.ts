@@ -28,6 +28,7 @@ export async function saveImage(
   row: Report["rows"][number],
   slot: string,
   file: File,
+  overwrite = true,
 ) {
   if (
     !/^[a-f0-9]{64}$/.test(row.key) ||
@@ -64,7 +65,7 @@ export async function saveImage(
   const path = row.key + "/" + slot + ".webp";
   const files = storage.from(bucket);
   const upload = await files.upload(path, data, {
-    upsert: true,
+    upsert: overwrite,
     contentType: "image/webp",
     cacheControl: "0",
   });

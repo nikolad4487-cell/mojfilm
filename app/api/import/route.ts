@@ -1,3 +1,4 @@
+import { automate } from "../../../lib/automatic";
 import { manualDraft } from "../../../lib/manual";
 import { purgeHidden, removeItem } from "../../../lib/delete";
 import { inspectDrive } from "../../../lib/drive-review";
@@ -54,7 +55,9 @@ export async function POST(req: Request) {
       }
     return reply({ ok: true });
   }
-  const ip = req.headers.get("x-real-ip") || "local";
+  const ip =
+    (action === "automate" ? "auto:" : "") +
+    (req.headers.get("x-real-ip") || "local");
   const now = Date.now(),
     recent = (logins.get(ip) || []).filter((n) => now - n < 60000);
   if (recent.length >= 25) return fail("Pokušajte ponovno za minutu.", 429);
@@ -464,6 +467,23 @@ export async function POST(req: Request) {
           "Provjerite privatni spremnik mojfilm-images i raspoloživi prostor u Supabaseu.",
           503,
         );
+      }
+    }
+    if (action === "automate" && client) {
+      const { key, offset, expected, confirmed } = await req.json();
+      if (
+        confirmed !== true ||
+        typeof key !== "string" ||
+        !/^[a-f0-9]{64}$/.test(key) ||
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Array.isArray(expected)
+      )
+        return fail("Provjeri odabir i potvrdu.");
+      try {
+        return reply(await automate(client, actor, key, offset, expected));
+      } catch {
+        return fail("Provjeri naslov i vezu sa Supabaseom.", 503);
       }
     }
     if (action === "batch") {

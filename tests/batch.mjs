@@ -90,3 +90,128 @@ test("Radnik stvara samo kadar koji nedostaje, bez zamjene postera i ručnog kad
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("Jedna obrada čuva poster, dodaje sliku epizode i dopušta samo javni Drive video", async (t) => {
+  const { registerHooks } = await import("node:module");
+  const hook = registerHooks({
+    resolve(specifier, context, next) {
+      if (
+        ["./images", "./publish"].includes(specifier) &&
+        context.parentURL.endsWith("/lib/automatic.ts")
+      )
+        return next(specifier + ".ts", context);
+      return next(specifier, context);
+    },
+  });
+  const { automate } = await import("../lib/automatic.ts");
+  hook.deregister();
+  const key = "a".repeat(64),
+    url = "https://drive.google.com/file/d/examplevideo123/preview";
+  const video = {
+    url,
+    season: 1,
+    number: 1,
+    name: "Uvod",
+    provider: "drive",
+    status: "Neprovjeren",
+  };
+  const row = {
+    key,
+    path: "/serije/hrvatski/test/",
+    kind: "serije",
+    title: "Test",
+    images: [],
+    videos: [video],
+  };
+  const live = { published: false, catalog: null };
+  const assets = [{ storage_path: key + "/poster.webp" }];
+  const uploaded = [],
+    grants = [];
+  let posts = 0;
+  const png = await sharp({
+    create: { width: 320, height: 180, channels: 3, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  const fetcher = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(png, { headers: { "Content-Type": "image/png" } }),
+  );
+  const client = {
+    storage: {
+      getBucket: async () => ({ data: { public: false } }),
+      from: () => ({
+        upload: async (path, bytes, opt) => {
+          assert.equal(opt.upsert, false);
+          uploaded.push(path);
+          return {};
+        },
+        createSignedUrl: async () => ({ data: { signedUrl: "mock" } }),
+      }),
+    },
+    from(table) {
+      return {
+        select() {
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        single() {
+          return this;
+        },
+        is() {
+          return {
+            data: [
+              { id: 1, url },
+              { id: 2, url: "unrelated" },
+            ],
+          };
+        },
+        throwOnError() {
+          return {
+            data: {
+              titles: { ...live },
+              migration_records: { payload: row },
+              media_assets: assets,
+            }[table],
+          };
+        },
+        upsert(data) {
+          if (table === "media_assets") assets.push(data);
+          else grants.push(data);
+          return {};
+        },
+        insert() {
+          return {};
+        },
+      };
+    },
+    rpc(name, args) {
+      assert.equal(name, "publish_catalog");
+      posts++;
+      live.published = true;
+      live.catalog = args.entry;
+      return {};
+    },
+  };
+  const run = () =>
+    automate(
+      client,
+      "admin",
+      key,
+      0,
+      row.videos.map((v) => v.url),
+    );
+  assert.equal((await run()).published, true);
+  assert.deepEqual(uploaded, [key + "/1-1.webp"]);
+  assert.equal((await run()).images, 0);
+  assert.equal(fetcher.mock.calls.length, 1);
+  assert.equal(posts, 1);
+  assert.deepEqual(grants[0], [{ source_id: 1, approved_by: "admin" }]);
+  row.videos.push({ ...video, number: 2, url: url.replace("123", "234") });
+  await run();
+  assert.equal(posts, 1);
+  assert.equal(fetcher.mock.calls.length, 1);
+});

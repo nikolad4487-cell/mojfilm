@@ -1,4 +1,5 @@
 "use client";
+import Automatic from "./Automatic";
 import Manual from "./Manual";
 import { Delete, Cleanup } from "./Delete";
 import { eligible, type Row } from "../../lib/publish";
@@ -244,6 +245,13 @@ export default function Admin({
             Odjava
           </button>
           <button onClick={() => run("list")}>Spremljene skice</button>
+          {stored && activeRows && (
+            <Automatic
+              rows={activeRows}
+              published={result.published || []}
+              reload={() => run("list")}
+            />
+          )}
           {!local && result.rows && !result.summary && (
             <Manual rows={result.rows} reload={() => run("list")} />
           )}
