@@ -101,3 +101,7 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 - Administracija automatski generira novu poveznicu pri promjeni naslova i dopušta ručno uređivanje završnog dijela te regeneriranje stare adrese.
 - Migracija 007 atomarno ažurira objavu i skicu te preusmjerava stare URL-ove. ID i izvori ostaju nepromijenjeni.
 - Novi naslov može se spremiti kao privatna skica bez Google Drive videa, uz učitavanje slika i naknadni unos izvora.
+
+## Player na telefonu, tabletu i računalu
+- Dodani gumbi „Cijeli zaslon” i „Smanji prikaz” izvan ugrađenih kontrola. Preglednici koji ne dopuštaju cijeli zaslon mogu povećati prikaz do veličine prozora.
+- Na uskim zaslonima video koristi punu širinu, a opis slijedi nakon playera. Promjena prikaza zadržava isti ugrađeni video.

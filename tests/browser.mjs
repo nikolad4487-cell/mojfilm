@@ -40,6 +40,85 @@ try {
   await page.locator("select").selectOption("2");
   await page.getByText("Sljedeća →").click();
   assert.match(await page.locator(".chosen").innerText(), /Susret/);
+  await page.getByRole("button", { name: "Cijeli zaslon" }).click();
+  await page.getByRole("button", { name: "Smanji prikaz" }).click();
+  await page.locator('.screen-box[data-mode="inline"]').waitFor();
+  // Ugrađeni player bez zahtjeva prema stvarnom računu ili videu.
+  const phone = await browser.newPage({
+    viewport: { width: 360, height: 800 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  phone.setDefaultTimeout(5000);
+  let frames = 0;
+  await phone.route("https://drive.google.com/**", (route) => {
+    if (route.request().isNavigationRequest()) frames++;
+    return route.fulfill({
+      contentType: "text/html",
+      body: "<body style='background:black;color:white'>Test</body>",
+    });
+  });
+  const detail = page.url();
+  await phone.route(detail, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll(
+      "/proba.mp4",
+      "https://drive.google.com/file/d/examplevideo123/preview",
+    );
+    await route.fulfill({ response, body });
+  });
+  await phone.goto(detail);
+  await phone.waitForLoadState("networkidle");
+  const initialFrames = frames;
+  assert.ok(initialFrames > 0);
+  const frame = phone.locator(".player iframe");
+  const expand = phone.getByRole("button", { name: "Cijeli zaslon" });
+  const close = phone.getByRole("button", { name: "Smanji prikaz" });
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+    [768, 1024],
+    [1024, 768],
+    [1440, 900],
+  ]) {
+    await phone.setViewportSize({ width, height });
+    await phone.waitForFunction((w) => window.innerWidth === w, width);
+    await expand.scrollIntoViewIfNeeded();
+    await phone.waitForFunction(() => window.visualViewport.scale === 1);
+    const rect = await frame.boundingBox();
+    assert.ok(
+      rect.width >= Math.min(1060, width * (width <= 800 ? 1 : 0.9)) - 1,
+    );
+    assert.ok(rect.height >= 225);
+    assert.equal(
+      await phone.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+    assert.ok((await expand.boundingBox()).height >= 44);
+    await expand.tap();
+    await phone.locator('.screen-box[data-mode="native"]').waitFor();
+    assert.ok((await frame.boundingBox()).height >= height - 50);
+    if (width === 390) {
+      await phone.setViewportSize({ width: 844, height: 390 });
+      await phone.waitForFunction(() => window.innerWidth === 844);
+      const landscape = await frame.boundingBox();
+      assert.ok(landscape.width >= 843 && landscape.height >= 340);
+    }
+    await close.tap();
+    await expand.waitFor();
+  }
+  await phone.evaluate(() => {
+    Element.prototype.requestFullscreen = undefined;
+  });
+  await expand.tap();
+  await phone.locator('.screen-box[data-mode="expanded"]').waitFor();
+  await close.tap();
+  await expand.waitFor();
+  assert.equal(frames, initialFrames);
+  await phone.close();
+  console.log(
+    "Ugrađeni player, dodir, rotacija, cijeli zaslon i zamjenski prikaz OK",
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + "/lista/");
   await page.locator(".rail a").first().waitFor();

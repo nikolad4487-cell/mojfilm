@@ -11,6 +11,8 @@ import {
   useRef,
 } from "react";
 import {
+  Maximize,
+  Minimize,
   Download,
   Search,
   Play,
@@ -150,6 +152,60 @@ function Row({ name, films }: { name: string; films: Film[] }) {
     </section>
   );
 }
+function Screen({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<"inline" | "native" | "expanded">("inline");
+  const large = mode !== "inline";
+  useEffect(() => {
+    function sync() {
+      if (document.fullscreenElement === box.current) setMode("native");
+      else if (!document.fullscreenElement) setMode("inline");
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape" && mode === "expanded") setMode("inline");
+    }
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [mode]);
+  async function toggle() {
+    const node = box.current;
+    if (!node) return;
+    if (large) {
+      if (document.fullscreenElement === node) await document.exitFullscreen();
+      else setMode("inline");
+      return;
+    }
+    try {
+      await node.requestFullscreen();
+    } catch {
+      // Preglednici bez podrške za cijeli zaslon prikazuju video preko prozora.
+      setMode("expanded");
+    }
+  }
+  return (
+    <div ref={box} className="screen-box" data-mode={mode}>
+      {children}
+      <div className="screen-tools">
+        <button type="button" onClick={toggle}>
+          {large ? (
+            <>
+              <Minimize size={20} /> Smanji prikaz
+            </>
+          ) : (
+            <>
+              <Maximize size={20} /> Cijeli zaslon
+            </>
+          )}
+        </button>
+        {large && <small>Za širi prikaz okreni uređaj.</small>}
+      </div>
+    </div>
+  );
+}
 function Player({ f, start }: { f: Film; start: boolean }) {
   const [index, set] = useState(0),
     [active, show] = useState(start);
@@ -173,42 +229,45 @@ function Player({ f, start }: { f: Film; start: boolean }) {
         {ep.number && showSeasons ? " – " + ep.season + ". sezona" : ""} (
         {[f.language, f.translation].filter(Boolean).join(" – ")})
       </h2>
-      <p>{f.description}</p>
       {!active ? (
         <button className="primary" onClick={() => show(true)}>
           <Play /> Gledaj
         </button>
       ) : ep.url === "/proba.mp4" ? (
-        <video
-          key={index}
-          controls
-          autoPlay
-          muted
-          playsInline
-          src={ep.url}
-          onLoadedMetadata={(e) => {
-            e.currentTarget.currentTime = Number(
-              localStorage.getItem(f.path + index) || 0,
-            );
-          }}
-          onTimeUpdate={(e) =>
-            localStorage.setItem(
-              f.path + index,
-              String(e.currentTarget.currentTime),
-            )
-          }
-        />
+        <Screen>
+          <video
+            key={index}
+            controls
+            autoPlay
+            muted
+            playsInline
+            src={ep.url}
+            onLoadedMetadata={(e) => {
+              e.currentTarget.currentTime = Number(
+                localStorage.getItem(f.path + index) || 0,
+              );
+            }}
+            onTimeUpdate={(e) =>
+              localStorage.setItem(
+                f.path + index,
+                String(e.currentTarget.currentTime),
+              )
+            }
+          />
+        </Screen>
       ) : (
         <>
-          <iframe
-            key={ep.url + ":" + attempt}
-            {...(drive ? { credentialless: true } : {})}
-            referrerPolicy="strict-origin-when-cross-origin"
-            title={ep.name || f.title}
-            src={ep.url}
-            allow="fullscreen; encrypted-media; picture-in-picture"
-            allowFullScreen
-          />
+          <Screen>
+            <iframe
+              key={ep.url + ":" + attempt}
+              {...(drive ? { credentialless: true } : {})}
+              referrerPolicy="strict-origin-when-cross-origin"
+              title={ep.name || f.title}
+              src={ep.url}
+              allow="fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          </Screen>
           <div className="flex items-center flex-wrap gap-3 mb-3">
             <button className="pill" onClick={() => retry((n) => n + 1)}>
               Ponovno učitaj player
@@ -259,6 +318,7 @@ function Player({ f, start }: { f: Film; start: boolean }) {
       ) : (
         <small>Preuzimanje nije dostupno za ovaj video.</small>
       )}
+      <p>{f.description}</p>
       {ep.number > 0 && (
         <>
           <div className="flex gap-4 flex-wrap items-center">

@@ -635,3 +635,120 @@ dialog::backdrop {
     font-size: 21px;
   }
 }
+
+.player {
+  overflow-wrap: anywhere;
+}
+.player .pill {
+  white-space: normal;
+  max-width: 100%;
+  min-height: 44px;
+}
+.player .episode span:first-child {
+  flex-shrink: 0;
+}
+.player .episode span + span {
+  min-width: 0;
+}
+.screen-box {
+  display: flex;
+  flex-direction: column;
+  margin: 18px 0 8px;
+}
+.screen-box :is(video, iframe) {
+  display: block;
+  margin: 0;
+  max-height: calc(100dvh - 60px);
+}
+.screen-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.screen-tools button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  background: #d91431;
+  color: white;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.screen-box .screen-tools button:hover {
+  color: white;
+  background: #ed1938;
+}
+.screen-tools small {
+  display: none;
+}
+@media (max-width: 800px) {
+  .screen-box {
+    margin-inline: calc(-1 * var(--pad));
+  }
+  .screen-tools button {
+    width: 90%;
+  }
+  .player .pill {
+    margin-block: 0;
+  }
+  .player > .pill {
+    margin-bottom: 12px;
+  }
+  .player h2 {
+    margin-top: 12px;
+    font-size: clamp(18px, 4vw, 24px);
+  }
+  .player .episode {
+    gap: 10px;
+    padding: 10px 6px;
+  }
+}
+@media (max-width: 420px) and (orientation: portrait) {
+  .screen-box iframe {
+    min-height: 225px;
+  }
+}
+html:has(.screen-box[data-mode="expanded"]) {
+  overflow: hidden;
+}
+.screen-box:is(:fullscreen, [data-mode="expanded"]) {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: black;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.screen-box:is(:fullscreen, [data-mode="expanded"]) :is(iframe, video) {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+}
+.screen-box:not([data-mode="inline"]) .screen-tools {
+  padding: 0;
+}
+.screen-box:not([data-mode="inline"]) button {
+  width: auto;
+  min-height: 44px;
+  background: #191a21;
+  font-size: 14px;
+  padding: 0 12px;
+}
+@media (orientation: portrait) and (max-width: 1024px) {
+  .screen-tools small {
+    display: block;
+    max-width: 42%;
+    color: #ddd;
+  }
+}

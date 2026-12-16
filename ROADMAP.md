@@ -89,3 +89,7 @@ Ujednačena priprema pojedinačnih slika i ZIP-a. Ostaje provjera na produkcijsk
 
 ## Poveznice i skice bez videa
 Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazna skica može se izraditi i dopuniti bez objave. Preostaje provjeriti migraciju i rad na produkcijskom Supabase projektu.
+
+## Prilagodba playera
+- Lokalni Chromium pokriva dodir, promjenu orijentacije, povećavanje i smanjivanje na širinama od 320 do 1440 px sa simuliranim ugrađenim sadržajem.
+- Preostaje provjera stvarnih kontrola Google diska i YouTubea na fizičkim uređajima s Androidom i iOS-om.
