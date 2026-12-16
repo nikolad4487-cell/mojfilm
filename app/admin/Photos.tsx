@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { drafts, makeDraft, type Draft } from "./photo-drafts";
+import PhotoDraft from "./PhotoDraft";
+import { useState, useEffect } from "react";
 import type { Row } from "../../lib/publish";
 import type { Review } from "../../lib/numbering";
 import { photoPlan } from "../../lib/photo-match";
 export default function Photos({
+  actor,
   rows,
   reviews,
   images,
   saved,
 }: {
+  actor: string;
   rows: Row[];
   reviews: Review[];
   images: Record<string, string>;
@@ -16,28 +20,95 @@ export default function Photos({
   const [plan, set] = useState<ReturnType<typeof photoPlan>>([]),
     [busy, wait] = useState(false);
   const selected = plan.filter((x) => x.selected);
+  const [pending, show] = useState<Draft[]>([]),
+    [message, say] = useState("");
+  const unavailable =
+    "Lokalne skice nisu dostupne. Provjeri dopuštenja i prostor preglednika.";
+  useEffect(() => {
+    let active = true;
+    drafts(actor)
+      .then((items) => {
+        if (active) show(items);
+      })
+      .catch(() => {
+        if (active) say(unavailable);
+      });
+    return () => {
+      active = false;
+    };
+  }, [actor]);
+  async function load(files: File[]) {
+    wait(true);
+    say("");
+    const list = photoPlan(files, rows, reviews, images);
+    const unmatched = list.filter((x) => x.draft);
+    try {
+      const additions = await Promise.all(
+        unmatched.map((x) => makeDraft(x.file)),
+      );
+      show(await drafts(actor, additions));
+      set(list.filter((x) => !x.draft));
+      if (additions.length)
+        say("Nema podudaranja ili je potrebna provjera. Pogledaj skice slika.");
+    } catch {
+      say(unavailable);
+      set(list);
+    } finally {
+      wait(false);
+    }
+  }
+  async function send(file: File, key: string, slot: string) {
+    const body = new FormData();
+    body.set("key", key);
+    body.set("image", file);
+    body.set("slot", slot);
+    body.set("onlyMissing", "1");
+    const response = await fetch("/api/import/?action=image", {
+      method: "POST",
+      body,
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      if ([401, 403, 429].includes(response.status)) {
+        say(data.error);
+        return null;
+      }
+      throw Error(data.error);
+    }
+    return data;
+  }
+  async function finish(item: Draft, key?: string) {
+    wait(true);
+    say("");
+    try {
+      if (key) {
+        const data = await send(item.file, key, "poster");
+        if (!data) return;
+        const path = key + "/poster.webp";
+        saved(path, data.url);
+        set((old) =>
+          old.map((x) =>
+            x.path === path
+              ? { ...x, status: "Slika već postoji", selected: false }
+              : x,
+          ),
+        );
+        say("Poster je spremljen.");
+      }
+      show(await drafts(actor, [], item.id));
+    } catch (e) {
+      say(e instanceof Error ? e.message : unavailable);
+    } finally {
+      wait(false);
+    }
+  }
   async function upload() {
     wait(true);
     try {
       for (const item of selected) {
-        const body = new FormData();
-        body.set("key", item.key);
-        body.set("image", item.file);
-        body.set("slot", item.slot);
-        body.set("onlyMissing", "1");
         try {
-          const response = await fetch("/api/import/?action=image", {
-            method: "POST",
-            body,
-          });
-          const data = await response.json();
-          if (!response.ok) {
-            if ([401, 403, 429].includes(response.status)) {
-              alert(data.error);
-              break;
-            }
-            throw Error(data.error);
-          }
+          const data = await send(item.file, item.key, item.slot);
+          if (!data) break;
           saved(item.path, data.url);
           set((old) =>
             old.map((x) =>
@@ -82,12 +153,12 @@ export default function Photos({
         multiple
         disabled={busy}
         accept="image/png,image/jpeg,image/webp"
-        onChange={(e) =>
-          set(
-            photoPlan(Array.from(e.target.files ?? []), rows, reviews, images),
-          )
-        }
+        onChange={(e) => {
+          void load(Array.from(e.target.files ?? []));
+          e.target.value = "";
+        }}
       />
+      <p role="status">{message}</p>
       {plan.map((item, i) => (
         <label className="block my-2 break-words" key={i}>
           <input
@@ -114,6 +185,23 @@ export default function Photos({
           {busy ? "Preostalo" : "Spremi odabrane slike"} ({selected.length})
         </button>
       )}
+      <h3 className="mt-5">Skice slika ({pending.length})</h3>
+      <p>
+        Slike bez sigurnog para čuvaju se samo u ovom pregledniku dok ih ne
+        povežeš ili ukloniš. Brisanje podataka stranice uklanja skice. Izbor
+        naslova neće stvoriti novu objavu.
+      </p>
+      {pending.map((item) => (
+        <PhotoDraft
+          key={item.id}
+          item={item}
+          rows={rows}
+          images={images}
+          busy={busy}
+          remove={() => finish(item)}
+          assign={(key) => finish(item, key)}
+        />
+      ))}
     </details>
   );
 }

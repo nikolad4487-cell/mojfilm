@@ -81,3 +81,7 @@ Jedna grupna potvrda za dostupne preglede videa, objavu skica i preuzimanje javn
 
 ## Grupni prijenos slika
 U administraciji se može odabrati više JPG, PNG i WebP datoteka. Uparivanje koristi naziv naslova, slug ili ime prve WordPress slike za poster te oznaku S01E02 za epizodu. Prije prijenosa administrator može isključiti pojedine parove. Grupni prijenos ne prepisuje datoteke u spremniku.
+
+## Skice slika
+- Grupni unos zadržava slike bez jasnog para i datoteke s prefiksom `SKICA -` u lokalnim skicama prijavljenog administratora. Slike istog sadržaja spremaju se jednom.
+- Skica ima pretpregled, ručni izbor naslova i mogućnost uklanjanja. Spremanje postera ne stvara naslov i ne prepisuje datoteku u spremniku.

@@ -19,20 +19,22 @@ export function photoPlan(
     const base = stem(file.name);
     const ep = base.match(/^(.+) s(\d+) ?e(\d+)$/);
     const title = ep?.[1] ?? base;
-    const found = rows.filter((row) => {
-      if (!title) return false;
-      if ([row.title, row.slug].some((x) => x && normalize(x) === title))
-        return true;
-      const original = URL.parse(row.images[0] || "")
-        ?.pathname.split("/")
-        .pop();
-      if (!original || ep) return false;
-      try {
-        return stem(decodeURIComponent(original)) === base;
-      } catch {
-        return false;
-      }
-    });
+    const found = /^skica\s*-/i.test(file.name)
+      ? []
+      : rows.filter((row) => {
+          if (!title) return false;
+          if ([row.title, row.slug].some((x) => x && normalize(x) === title))
+            return true;
+          const original = URL.parse(row.images[0] || "")
+            ?.pathname.split("/")
+            .pop();
+          if (!original || ep) return false;
+          try {
+            return stem(decodeURIComponent(original)) === base;
+          } catch {
+            return false;
+          }
+        });
     const row = found[0];
     let slot = "poster",
       label = row?.title + " · " + row?.language + " · poster";
@@ -57,13 +59,16 @@ export function photoPlan(
       label = row.title + " · " + row.language + " · S" + season + " E" + n;
     }
     const path = row?.key + "/" + slot + ".webp";
+    let draft = !!status;
     if (!status && images[path]) status = "Slika već postoji";
     if (
       !file.size ||
       file.size > 4000000 ||
       !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-    )
+    ) {
       status = "Provjeri format i veličinu";
+      draft = false;
+    }
     return {
       file,
       key: row?.key,
@@ -72,6 +77,7 @@ export function photoPlan(
       label: found.length === 1 ? label : "",
       status,
       selected: !status,
+      draft,
     };
   });
   const targets = new Set(matches.filter((x) => x.selected).map((x) => x.path));
@@ -81,6 +87,7 @@ export function photoPlan(
       for (const x of same) {
         x.status = "Više slika za isto mjesto";
         x.selected = false;
+        x.draft = true;
       }
   }
   return matches;

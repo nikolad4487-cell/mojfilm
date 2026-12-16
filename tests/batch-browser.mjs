@@ -244,15 +244,13 @@ try {
     .resize(100, 100)
     .png()
     .toBuffer();
-  await photos
-    .locator("input[type=file]")
-    .setInputFiles(
-      ["Test 1 S01E01.png", "X.png"].map((name) => ({
-        name,
-        mimeType: "image/png",
-        buffer,
-      })),
-    );
+  await photos.locator("input[type=file]").setInputFiles(
+    ["Test 1 S01E01.png", "X.png"].map((name) => ({
+      name,
+      mimeType: "image/png",
+      buffer,
+    })),
+  );
   await photos.getByText(/Nema podudaranja/).waitFor();
   const upload = p.waitForRequest((req) => req.url().includes("action=image"));
   await photos.getByText("Spremi odabrane slike (1)").click();
@@ -330,6 +328,25 @@ try {
   assert.equal(await p.locator("[name=season]").inputValue(), "2");
   assert.equal(await p.locator("[name=number]").inputValue(), "1");
   console.log("Ručni unos i nova sezona OK");
+  await p.reload();
+  await photos.locator("summary").first().click();
+  await photos.getByText("Skice slika (1)").waitFor();
+  const pick = photos.getByLabel("Odaberi naslov za X.png");
+  assert.equal(
+    await pick.locator("option").filter({ hasText: "Prazna skica" }).count(),
+    0,
+  );
+  await pick.selectOption(rows[1].payload.key);
+  const post = p.waitForRequest((req) => req.url().includes("action=image"));
+  await photos.getByText("Spremi kao poster").click();
+  const body = (await post).postDataBuffer().toString("latin1");
+  assert.ok(
+    body.includes("poster") &&
+      body.includes(rows[1].payload.key) &&
+      body.includes("onlyMissing"),
+  );
+  await photos.getByText("Skice slika (0)").waitFor();
+  console.log("Skica slike preživjela osvježavanje i ručno povezana OK");
   await p.getByText("Odjava").click();
   await p.locator("[name=email]").waitFor();
   assert.equal(logouts, 1);

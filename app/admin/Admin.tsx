@@ -26,6 +26,7 @@ export default function Admin({
     [result, set] = useState<
       Partial<Report> & {
         review?: Review[];
+        actor?: string;
         offline?: string[];
         automatic?: boolean | null;
         published?: string[];
@@ -436,7 +437,8 @@ export default function Admin({
       {stored && activeRows && activeRows.length > 0 && (
         <>
           <Photos
-            key={JSON.stringify(result.review)}
+            actor={result.actor!}
+            key={result.actor + JSON.stringify(result.review)}
             rows={activeRows}
             reviews={result.review ?? []}
             images={result.images ?? {}}

@@ -200,6 +200,7 @@ export async function POST(req: Request) {
         return reply({ review, message: "Prikaz brojeva je spremljen." });
       }
       return reply({
+        actor,
         review,
         rows,
         ...(client ? await downloadState() : {}),

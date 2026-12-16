@@ -72,3 +72,6 @@ Dodan pregled uzastopnih nizova koji počinju nakon 1 i povratni ispravak prikaz
 
 ## Slike s računala
 Dostupni su pregled parova i grupno spremanje u Supabase Storage. Potrebno je odabrati stvarne datoteke i provjeriti parove u produkciji. Dvosmislene nazive treba razriješiti pojedinačno.
+
+## Ručno povezivanje postera
+Skice slika dostupne su u pregledniku u kojem je obavljen odabir datoteka. Preostaju provjera s produkcijskim katalogom i, po potrebi, sinkronizacija skica među uređajima.
