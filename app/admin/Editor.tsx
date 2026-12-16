@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { eligible, type Row } from "../../lib/publish";
 import Manual from "./Manual";
+import { titleSlug } from "../../lib/slug.mjs";
 
 export type Published = {
   version: string;
@@ -23,7 +24,8 @@ export default function Editor({
     [kind, filter] = useState(""),
     [dirty, mark] = useState(false),
     [busy, wait] = useState(false),
-    [message, say] = useState("");
+    [message, say] = useState(""),
+    [resetKey, resetFields] = useState(0);
   const published = rows
     .filter((r) => live[r.key] && (!kind || kind === r.kind))
     .sort((a, b) => a.title.localeCompare(b.title, "hr"));
@@ -115,6 +117,7 @@ export default function Editor({
                     key,
                     version: live[key].version,
                     title: text("editTitle"),
+                    slug: text("slug"),
                     description: text("editDescription"),
                     genre: text("genre"),
                     age: text("age"),
@@ -140,16 +143,14 @@ export default function Editor({
             }}
           >
             <fieldset disabled={busy} className="grid gap-3 min-w-0">
-              <label>
-                Naziv naslova
-                <input
-                  className="block w-full"
-                  required
-                  name="editTitle"
-                  maxLength={300}
-                  defaultValue={row.title}
-                />
-              </label>
+              <LinkFields
+                key={resetKey}
+                row={row}
+                onUpdate={() => {
+                  mark(true);
+                  say("");
+                }}
+              />
               <label>
                 Opis naslova
                 <textarea
@@ -201,6 +202,7 @@ export default function Editor({
                   onClick={() => {
                     mark(false);
                     say("");
+                    resetFields((n) => n + 1);
                   }}
                 >
                   Odustani od izmjena
@@ -209,6 +211,16 @@ export default function Editor({
             </fieldset>
           </form>
           <p role="status">{message}</p>
+          {message.includes("007_title_links") && (
+            <a
+              target="_blank"
+              rel="noreferrer"
+              className="underline"
+              href="https://github.com/nikolad4487-cell/mojfilm/blob/main/supabase/migrations/007_title_links.sql"
+            >
+              Otvori SQL za promjenu poveznice ↗
+            </a>
+          )}
           {message.includes("006_edit") && (
             <a
               target="_blank"
@@ -228,6 +240,65 @@ export default function Editor({
         </div>
       )}
     </details>
+  );
+}
+function LinkFields({ row, onUpdate }: { row: Row; onUpdate: () => void }) {
+  const parts = row.path.match(/^(\/[\w-]+\/[\w-]+\/)([\w-]+)\/$/);
+  const oldSlug = parts?.[2] ?? row.slug;
+  const [title, setTitle] = useState(row.title);
+  const [slug, setSlug] = useState(oldSlug);
+  return (
+    <>
+      <label>
+        Naziv naslova
+        <input
+          className="block w-full"
+          required
+          name="editTitle"
+          maxLength={300}
+          value={title}
+          onChange={(e) => {
+            const value = e.target.value;
+            setTitle(value);
+            setSlug(value.trim() === row.title ? oldSlug : titleSlug(value));
+          }}
+        />
+      </label>
+      <label>
+        Završni dio poveznice
+        <input
+          className="block w-full"
+          required
+          name="slug"
+          maxLength={300}
+          value={slug}
+          pattern={slug === oldSlug ? undefined : "[a-z0-9]+(?:-[a-z0-9]+)*"}
+          onChange={(e) => setSlug(e.target.value)}
+          spellCheck={false}
+          autoCapitalize="none"
+        />
+      </label>
+      <p className="break-all text-sm">
+        Nova poveznica: {parts?.[1]}
+        {slug}/
+      </p>
+      <div>
+        <button
+          type="button"
+          onClick={() => {
+            setSlug(titleSlug(title));
+            onUpdate();
+          }}
+        >
+          Generiraj iz naslova
+        </button>
+        <p className="text-sm text-zinc-400 mt-1">
+          Promjena naziva automatski predlaže novu poveznicu. Završni dio možeš
+          ručno izmijeniti. Koristi mala slova, brojeve i crtice. Stara se
+          poveznica preusmjerava na novu.
+        </p>
+      </div>
+    </>
   );
 }
 function Episodes({ row, live }: { row: Row; live: Published }) {

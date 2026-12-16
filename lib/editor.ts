@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Row } from "./publish";
 import type { Film } from "./catalog";
+import { titleSlug, validSlug } from "./slug.mjs";
 
 export function revision(row: Row, live: Film) {
   return createHash("sha256")
@@ -25,6 +26,20 @@ export function editTitle(
     age = field(body.age, 20);
   if (!title || (year && !/^[12]\d{3}$/.test(year)))
     throw Error("Unesi naslov i provjeri godinu.");
+  const parts = live.path.match(/^(\/[\w-]+\/[\w-]+\/)([\w-]+)\/$/);
+  if (!parts) throw Error("Adresa objave nije ispravna.");
+  const slug =
+    body.slug !== undefined
+      ? field(body.slug, 300)
+      : title !== live.title
+        ? titleSlug(title)
+        : parts[2];
+  // Stare uvezene adrese mogu sadržavati podvlake; zadrži ih ako se ne mijenjaju.
+  if (slug !== parts[2] && !validSlug(slug))
+    throw Error(
+      "Poveznica smije sadržavati samo mala slova, brojeve i crtice.",
+    );
+  const path = parts[1] + slug + "/";
   const changes = body.episodes;
   if (!Array.isArray(changes) || changes.length > row.videos.length)
     throw Error("Provjeri epizode.");
@@ -120,7 +135,14 @@ export function editTitle(
   episodes.sort((a, b) => a.season - b.season || a.number - b.number);
   const meta = { title, description, genre, year, age };
   return {
-    draft: { ...row, ...meta, videos, updated: new Date().toISOString() },
-    catalog: { ...live, ...meta, episodes },
+    draft: {
+      ...row,
+      ...meta,
+      path,
+      slug,
+      videos,
+      updated: new Date().toISOString(),
+    },
+    catalog: { ...live, ...meta, path, episodes },
   };
 }

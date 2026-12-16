@@ -3,6 +3,7 @@ export type Row = Report["rows"][number] & {
   genre?: string;
   year?: string;
   age?: string;
+  single?: boolean;
 };
 export function eligible(v: Row["videos"][number]) {
   return (

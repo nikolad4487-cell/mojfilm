@@ -110,3 +110,22 @@ export async function numberChoices(
       choices.set(item.key, item.value.corrected);
   return choices;
 }
+
+// Odredište je lokalna putanja, nikad vanjska adresa.
+export async function redirectedPath(
+  path: string,
+): Promise<string | undefined> {
+  const client = db();
+  if (!client) return;
+  const { data, error } = await client
+    .from("redirects")
+    .select("destination")
+    .eq("path", path)
+    .maybeSingle();
+  if (
+    !error &&
+    typeof data?.destination === "string" &&
+    /^\/[\w-]+\/[\w-]+\/[\w-]+\/$/.test(data.destination)
+  )
+    return data.destination;
+}

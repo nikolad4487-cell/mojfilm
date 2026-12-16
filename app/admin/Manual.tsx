@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Row } from "../../lib/publish";
+import { titleSlug } from "../../lib/slug.mjs";
 
 export default function Manual({
   rows,
@@ -12,7 +13,10 @@ export default function Manual({
 }) {
   const [key, select] = useState(fixed?.key ?? ""),
     [category, choose] = useState("crtici"),
-    [single, toggle] = useState(false),
+    [single, toggle] = useState(fixed?.single ?? false),
+    [draftOnly, setDraftOnly] = useState(false),
+    [title, setTitle] = useState(""),
+    [slug, setSlug] = useState(""),
     [season, setSeason] = useState(
       String(Math.max(1, ...(fixed?.videos.map((v) => v.season) ?? []))),
     ),
@@ -56,11 +60,16 @@ export default function Manual({
             form.reset();
             await reload();
             select(data.key);
-            toggle(false);
+            toggle(!body.video && body.single === "on");
+            setDraftOnly(false);
+            setTitle("");
+            setSlug("");
             say(
-              fixed
-                ? "Spremljeno u skice. Provjeri novu epizodu i označi je za objavu iznad."
-                : "Spremljeno u skice. Za objavu ispod otvori naslov i potvrdi sve epizode koje želiš prikazati, uključujući prethodne.",
+              !body.video
+                ? "Naslov je spremljen kao skica bez videa. Kasnije ga odaberi i dodaj Google Drive poveznicu."
+                : fixed
+                  ? "Spremljeno u skice. Provjeri novu epizodu i označi je za objavu iznad."
+                  : "Spremljeno u skice. Za objavu ispod otvori naslov i potvrdi sve epizode koje želiš prikazati, uključujući prethodne.",
             );
           } catch {
             say("Provjeri spremljene skice prije ponovnog pokušaja.");
@@ -81,7 +90,10 @@ export default function Manual({
               onChange={(e) => {
                 const k = e.target.value;
                 select(k);
-                toggle(false);
+                toggle(rows.find((r) => r.key === k)?.single ?? false);
+                setDraftOnly(false);
+                setTitle("");
+                setSlug("");
                 say("");
                 setSeason(
                   String(
@@ -129,7 +141,26 @@ export default function Manual({
               name="title"
               maxLength={160}
               required
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setSlug(titleSlug(e.target.value));
+              }}
             />
+            <label>
+              Završni dio poveznice
+              <input
+                className="block w-full"
+                name="slug"
+                value={slug}
+                maxLength={300}
+                required
+                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                onChange={(e) => setSlug(e.target.value)}
+                spellCheck={false}
+                autoCapitalize="none"
+              />
+            </label>
             <textarea
               className="bg-zinc-900 p-3 rounded"
               name="description"
@@ -170,11 +201,21 @@ export default function Manual({
             Samostalni crtić bez epizoda
           </label>
         )}
+        {!row && (
+          <label>
+            <input
+              type="checkbox"
+              checked={draftOnly}
+              onChange={(e) => setDraftOnly(e.target.checked)}
+            />{" "}
+            Spremi naslov bez videa (poveznicu ću dodati kasnije)
+          </label>
+        )}
         {videos.length > 0 && videos.some((v) => !v.number) ? (
           <p>Ovaj naslov već ima samostalni video.</p>
         ) : (
           <>
-            {episodes && (
+            {episodes && !draftOnly && (
               <>
                 <div>
                   <label>
@@ -220,16 +261,23 @@ export default function Manual({
                 />
               </>
             )}
-            <label>
-              Google disk
-              <textarea
-                className="block bg-zinc-900 w-full rounded p-3"
-                required
-                name="video"
-                maxLength={4096}
-                placeholder="Zalijepi poveznicu za dijeljenje ili iframe kôd"
-              />
-            </label>
+            {!draftOnly && (
+              <label>
+                Google disk
+                <textarea
+                  className="block bg-zinc-900 w-full rounded p-3"
+                  required={!!row}
+                  name="video"
+                  maxLength={4096}
+                  placeholder="Zalijepi poveznicu za dijeljenje ili iframe kôd"
+                />
+                {!row && (
+                  <span className="text-sm">
+                    Može ostati prazno za skicu bez videa.
+                  </span>
+                )}
+              </label>
+            )}
             <button className="primary" disabled={busy}>
               {busy ? "Spremam…" : "Spremi u skice"}
             </button>

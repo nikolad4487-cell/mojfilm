@@ -373,12 +373,12 @@ test("Grupno i automatsko odobravanje preuzimanja s Diska", async () => {
 
 import {editTitle} from "../lib/editor.ts";
 import {entry,eligible} from "../lib/publish.ts";
-test("Uređivanje objave čuva URL, slike i stare epizode uz odvojenu potvrdu novih",async()=>{
+test("Uređivanje objave mijenja URL, čuva slike i stare epizode uz odvojenu potvrdu novih",async()=>{
  const pg=new PGlite();
  const actor="00000000-0000-0000-0000-000000000001";
  try{
  await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';");
- for(const n of ["001_catalog","003_manual","006_edit_published","006_edit_published"])await pg.exec(readFileSync("supabase/migrations/"+n+".sql","utf8"));
+ for(const n of ["001_catalog","003_manual","006_edit_published","007_title_links","007_title_links"])await pg.exec(readFileSync("supabase/migrations/"+n+".sql","utf8"));
  await pg.query("insert into auth.users values($1)",[actor]);
  await pg.query("insert into roles values($1,'admin')",[actor]);
  await pg.exec("set role service_role");
@@ -393,7 +393,7 @@ test("Uređivanje objave čuva URL, slike i stare epizode uz odvojenu potvrdu no
  await pg.query("select publish_catalog($1,$2,$3)",[k,initial,actor]);
  const apply=({payload,catalog},body,user=actor)=>{
  const edit=editTitle(payload,catalog,body,eligible);
- return pg.query("select edit_published($1,$2,$3,$4,$5,$6)",[k,payload,catalog,edit.draft,edit.catalog,user]);
+ return pg.query("select " + (edit.catalog.path !== catalog.path ? "edit_published_slug" : "edit_published") + "($1,$2,$3,$4,$5,$6)",[k,payload,catalog,edit.draft,edit.catalog,user]);
  };
  const body={title:"Novo ime",year:"2020",genre:"Drama",age:"12",description:"Novi opis",episodes:[],convert:kind==="filmovi"};
  const state=await get(k);
@@ -403,8 +403,28 @@ test("Uređivanje objave čuva URL, slike i stare epizode uz odvojenu potvrdu no
  const renamed=await get(k);
  assert.equal(renamed.catalog.title,body.title);
  assert.equal(renamed.catalog.description,body.description);
- assert.equal(renamed.catalog.path,first.path);
+ assert.equal(renamed.catalog.path,"/"+kind+"/hrvatski/novo-ime/");
+ assert.equal(renamed.payload.path,renamed.catalog.path);
+ assert.equal(renamed.payload.slug,"novo-ime");
+ assert.equal((await pg.query("select path from title_variants where id=$1",[k])).rows[0].path,renamed.catalog.path);
+ assert.equal((await pg.query("select destination from redirects where path=$1",[first.path])).rows[0].destination,renamed.catalog.path);
+ assert.throws(()=>apply(renamed,{...body,convert:false,slug:"../not-valid"}),/poveznica/i);
+
  assert.equal(renamed.catalog.episodes[0].number,1);
+ await apply(renamed,{...body,convert:false,slug:"moj-rucni-slug"});
+ const custom=await get(k);
+ assert.equal(custom.catalog.path,"/"+kind+"/hrvatski/moj-rucni-slug/");
+ assert.equal((await pg.query("select destination from redirects where path=$1",[first.path])).rows[0].destination,custom.catalog.path);
+ await apply(custom,{...body,convert:false,slug:"novo-ime"});
+ const restored=await get(k);
+ assert.equal(restored.catalog.path,renamed.catalog.path);
+ assert.equal((await pg.query("select count(*)::int n from redirects where path=$1",[restored.catalog.path])).rows[0].n,0);
+ const occupied=manualDraft({kind,title:"Zauzeta adresa",language:"hrvatski",translation:"Sinkronizirano"},[]);
+ await pg.query("select import_wxr($1,$2,$3)",[[occupied],{},actor]);
+ await assert.rejects(apply(restored,{...body,convert:false,slug:"zauzeta-adresa"}),/duplicate key/i);
+ assert.equal((await get(k)).catalog.path,restored.catalog.path);
+
+
  const next=manualDraft({key:k,season:"2",number:"1",video:"https://drive.google.com/file/d/testvideo456"+kind+"/preview"},[renamed.payload]);
  await add(next,false);
  const withDraft=await get(k);
@@ -429,4 +449,30 @@ test("Uređivanje objave čuva URL, slike i stare epizode uz odvojenu potvrdu no
  assert.equal((await pg.query("select count(*)::int n from episodes e join seasons s on e.season=s.id where s.variant=$1 and e.name='Nastavak' and duration=30",[k])).rows[0].n,1);
  }
  }finally{await pg.close()}
+});
+
+test("Prazan naslov ostaje skica, zatim prima prvi video", async () => {
+  const pg = new PGlite();
+  const actor = "00000000-0000-0000-0000-000000000001";
+  try {
+    await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';");
+    for (const n of ["001_catalog","003_manual"]) await pg.exec(readFileSync("supabase/migrations/"+n+".sql","utf8"));
+    await pg.query("insert into auth.users values($1)",[actor]);
+    await pg.query("insert into roles values($1,'admin')",[actor]);
+    await pg.exec("set role service_role");
+    const draft=manualDraft({kind:"crtici",title:"Pretty Guardian Sailor Moon - The Movie",language:"engleski",translation:"S prijevodom",description:"Opis",single:"on"},[]);
+    assert.equal(draft.path,"/crtici/engleski/pretty-guardian-sailor-moon/");
+    assert.equal(draft.videos.length,0);
+    assert.equal(draft.single,true);
+    await pg.query("select import_wxr($1,$2,$3)",[[draft],{},actor]);
+    assert.equal((await pg.query("select published from titles where id=$1",[draft.key])).rows[0].published,false);
+    assert.throws(()=>manualDraft({key:draft.key},[draft]),/poveznicu/);
+    const added=manualDraft({key:draft.key,single:"on",video:"https://drive.google.com/file/d/examplevideo123/view"},[draft]);
+    await pg.query("select add_drive_video($1,$2,$3)",[added,false,actor]);
+    const stored=(await pg.query("select payload from migration_records where id=$1",[draft.key])).rows[0].payload;
+    assert.equal(stored.videos.length,1);
+    assert.equal(stored.videos[0].number,0);
+    assert.equal(stored.description,"Opis");
+    assert.equal((await pg.query("select published from titles where id=$1",[draft.key])).rows[0].published,false);
+  } finally { await pg.close(); }
 });

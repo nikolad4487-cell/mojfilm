@@ -95,3 +95,9 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 ## Uređivanje objavljenih naslova
 - Dodano uređivanje naslova i epizoda za filmove, serije i crtiće. Promjena naziva čuva javnu adresu.
 - Dodano stvaranje sezone s prvom epizodom i zasebno odobravanje novih epizoda. Migracija 006 sprema skicu i objavu u jednoj transakciji i odbija zastarjelu izmjenu.
+
+
+## Uređivanje poveznica i prazne skice
+- Administracija automatski generira novu poveznicu pri promjeni naslova i dopušta ručno uređivanje završnog dijela te regeneriranje stare adrese.
+- Migracija 007 atomarno ažurira objavu i skicu te preusmjerava stare URL-ove. ID i izvori ostaju nepromijenjeni.
+- Novi naslov može se spremiti kao privatna skica bez Google Drive videa, uz učitavanje slika i naknadni unos izvora.
