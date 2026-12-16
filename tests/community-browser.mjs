@@ -18,7 +18,19 @@ const tables = {
         language: "hrvatski",
         kind: "crtici",
         description: "Opis",
-        episodes: [{ season: 1, number: 1, name: "Uvod", url }],
+        poster: "/kino.png",
+        episodes: [
+          {
+            thumbnail:
+              "https://images.invalid/storage/v1/object/sign/mojfilm-images/" +
+              id +
+              "/1-1.webp?token=expired",
+            season: 1,
+            number: 1,
+            name: "Uvod",
+            url,
+          },
+        ],
       },
     },
   ],
@@ -72,9 +84,33 @@ const browser = await chromium.launch({
 try {
   const p = await browser.newPage();
   const base = "http://127.0.0.1:3251";
-  p.setDefaultTimeout(7500);
+  p.setDefaultTimeout(15000);
   await p.route("https://drive.google.com/**", (r) => r.abort());
+  await p.route("https://images.invalid/**", (r) => r.fulfill({ status: 403 }));
+  let refreshed = false;
+  await p.route("**/api/art/**", (r) => {
+    refreshed = true;
+    return r.fulfill({ status: 404 });
+  });
+  await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(base + path);
+  await p.locator('.episode img[src="/kino.png"]').waitFor();
+  assert.equal(refreshed, true);
+  assert.equal(
+    await p.getByText(/Otvori na Google disku/).getAttribute("href"),
+    url.replace("/preview", "/view"),
+  );
+  const retried = p.waitForRequest(url);
+  await p.getByText("Ponovno učitaj player").click();
+  await retried;
+  assert.equal(await p.evaluate(() => document.body.scrollWidth), 390);
+  await p.setViewportSize({ width: 1280, height: 800 });
+  assert.equal(
+    (await p.request.get(base + "/api/art/?path=unknown")).status(),
+    404,
+  );
+  console.log("Ponovno učitavanje, izravni izvor i zamjena istekle slike OK");
+
   const guest = await p.evaluate(
     async (id) =>
       (
@@ -98,6 +134,10 @@ try {
   await p.locator("dialog[open] [name=password]").fill("probna-lozinka");
   await p.getByText("Registriraj se").click();
   await p.locator("header .account").getByText("Ana").waitFor();
+  await p
+    .getByText("Sviđa mi se · 0", { exact: true })
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await p.waitForLoadState("networkidle");
   await p.getByText("Sviđa mi se · 0", { exact: true }).click();
   await p.getByText("Sviđa mi se · 1", { exact: true }).waitFor();
   await p.locator("textarea").fill("Odličan crtić");

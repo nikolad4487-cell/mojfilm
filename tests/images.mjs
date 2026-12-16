@@ -67,3 +67,30 @@ test("Privatna slika, provjera epizode i dohvat spremljene putanje", async () =>
   );
   assert.deepEqual(await imageLinks(client, ["b".repeat(64)]), {});
 });
+test("Veliki katalog dohvaća slike u manjim skupinama", async () => {
+  const keys = Array.from({ length: 93 }, (_, i) =>
+    i.toString(16).padStart(64, "0"),
+  );
+  const client = {
+    from: () => ({
+      select: () => ({
+        in: (_, ids) => ({
+          not: () => {
+            assert.ok(ids.length <= 40);
+            return {
+              data: ids.map((id) => ({ storage_path: id + "/poster.webp" })),
+            };
+          },
+        }),
+      }),
+    }),
+    storage: {
+      from: () => ({
+        createSignedUrls: (paths) => ({
+          data: paths.map((path) => ({ path, signedUrl: "ok" })),
+        }),
+      }),
+    },
+  };
+  assert.equal(Object.keys(await imageLinks(client, keys)).length, 93);
+});

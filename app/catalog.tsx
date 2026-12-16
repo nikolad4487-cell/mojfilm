@@ -37,20 +37,51 @@ function detectShape(img: HTMLImageElement | null) {
         ? "wide"
         : "tall";
 }
-function Artwork({ src }: { src: string }) {
+function Artwork({
+  sources,
+  featured = false,
+}: {
+  sources: (string | undefined)[];
+  featured?: boolean;
+}) {
+  const options = [
+    ...new Set(
+      sources
+        .filter((s): s is string => !!s)
+        .flatMap((src) => {
+          const path = URL.parse(src)?.pathname.match(
+            /\/storage\/v1\/object\/sign\/mojfilm-images\/([a-f0-9]{64}\/(?:poster|banner|\d+-\d+)\.webp)$/,
+          )?.[1];
+          return path
+            ? [src, "/api/art/?path=" + encodeURIComponent(path)]
+            : [src];
+        })
+        .concat("/placeholder.svg"),
+    ),
+  ];
+  function retry(img: HTMLImageElement) {
+    const index = options.indexOf(img.getAttribute("src") || "");
+    if (index >= 0 && options[index + 1]) img.src = options[index + 1];
+  }
   return (
     <img
-      key={src}
-      src={src}
+      key={options[0]}
+      src={options[0]}
+      className={featured ? "featured-art" : undefined}
+      fetchPriority={featured ? "high" : "auto"}
       alt=""
-      ref={detectShape}
+      ref={(img) => {
+        if (img?.complete && !img.naturalWidth) retry(img);
+        else detectShape(img);
+      }}
       onLoad={(e) => detectShape(e.currentTarget)}
+      onError={(e) => retry(e.currentTarget)}
     />
   );
 }
 function Art({ f }: { f: Film }) {
   return f.art < 0 ? (
-    <Artwork src={f.poster || f.banner || "/placeholder.svg"} />
+    <Artwork sources={[f.poster, f.originalPoster, f.banner]} />
   ) : (
     <div
       className="sprite"
@@ -122,6 +153,7 @@ function Row({ name, films }: { name: string; films: Film[] }) {
 function Player({ f, start }: { f: Film; start: boolean }) {
   const [index, set] = useState(0),
     [active, show] = useState(start);
+  const [attempt, retry] = useState(0);
   const ep = f.episodes[index];
   if (!ep) return <p>Nema dostupnog videa.</p>;
   const seasons = [...new Set(f.episodes.map((e) => e.season))];
@@ -166,12 +198,42 @@ function Player({ f, start }: { f: Film; start: boolean }) {
           }
         />
       ) : (
-        <iframe
-          title={ep.name}
-          src={ep.url}
-          allow="fullscreen; encrypted-media; picture-in-picture"
-          allowFullScreen
-        />
+        <>
+          <iframe
+            key={ep.url + ":" + attempt}
+            referrerPolicy="strict-origin-when-cross-origin"
+            title={ep.name || f.title}
+            src={ep.url}
+            allow="fullscreen; encrypted-media; picture-in-picture"
+            allowFullScreen
+          />
+          <div className="flex items-center flex-wrap gap-3 mb-3">
+            <button className="pill" onClick={() => retry((n) => n + 1)}>
+              Ponovno učitaj player
+            </button>
+            {ep.url.startsWith("https://drive.google.com/") ? (
+              <a
+                className="pill"
+                href={ep.url.replace(/\/preview$/, "/view")}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Otvori na Google disku ↗
+              </a>
+            ) : (
+              <a
+                className="pill"
+                href={
+                  "https://www.youtube.com/watch?v=" + ep.url.split("/").pop()
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Otvori na YouTubeu ↗
+              </a>
+            )}
+          </div>
+        </>
       )}
       {ep.url === "/proba.mp4" ? (
         <a className="pill" href={ep.url} download>
@@ -237,7 +299,14 @@ function Player({ f, start }: { f: Film; start: boolean }) {
                 >
                   <span>
                     {e.thumbnail ? (
-                      <Artwork src={e.thumbnail} />
+                      <Artwork
+                        sources={[
+                          e.thumbnail,
+                          f.poster,
+                          f.originalPoster,
+                          f.banner,
+                        ]}
+                      />
                     ) : (
                       <Art f={f} />
                     )}
@@ -406,11 +475,9 @@ export default function Catalog({
               }
             >
               {!isDemo && (
-                <img
-                  className="featured-art"
-                  src={f.banner || f.poster || "/placeholder.svg"}
-                  alt=""
-                  fetchPriority="high"
+                <Artwork
+                  featured
+                  sources={[f.banner, f.poster, f.originalPoster]}
                 />
               )}
               <div className="copy">

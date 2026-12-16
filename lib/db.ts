@@ -51,6 +51,7 @@ export async function catalog(): Promise<Film[]> {
         ...f,
         id: r.id,
         poster: link("poster") || f.poster,
+        originalPoster: f.poster,
         banner: link("banner") || f.banner,
         episodes: f.episodes.map((e) => ({
           ...e,
@@ -62,7 +63,7 @@ export async function catalog(): Promise<Film[]> {
               ? "https://i.ytimg.com/vi/" +
                 e.url.split("/").pop() +
                 "/hqdefault.jpg"
-              : "/placeholder.svg"),
+              : undefined),
         })),
       };
     })

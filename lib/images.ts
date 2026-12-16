@@ -86,6 +86,11 @@ export async function saveImage(
 export async function imageLinks(client: SupabaseClient, keys: string[]) {
   const links: Record<string, string> = {};
   if (!keys.length) return links;
+  if (keys.length > 40) {
+    for (let i = 0; i < keys.length; i += 40)
+      Object.assign(links, await imageLinks(client, keys.slice(i, i + 40)));
+    return links;
+  }
   const { data } = await client
     .from("media_assets")
     .select("title_id,storage_path")
@@ -98,10 +103,10 @@ export async function imageLinks(client: SupabaseClient, keys: string[]) {
         /^[a-f0-9]{64}\/(poster|banner|\d+-\d+)\.webp$/.test(path) &&
         keys.includes(path.split("/")[0]),
     );
-  if (paths.length) {
+  for (let i = 0; i < paths.length; i += 100) {
     const signed = await client.storage
       .from(bucket)
-      .createSignedUrls(paths, 3600);
+      .createSignedUrls(paths.slice(i, i + 100), 3600);
     for (const entry of signed.data || [])
       if (entry.path && entry.signedUrl) links[entry.path] = entry.signedUrl;
   }

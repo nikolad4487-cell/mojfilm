@@ -59,3 +59,6 @@ Ispravljeno preskakanje potvrđeno blokiranih videa koji nikad nisu bili javni. 
 
 ## Postavke gledatelja i orijentacija slika
 Zupčanik otvara izbor veličine kartica, opisa, podataka ispod naslova i smanjenog kretanja. Postavke ostaju u pregledniku. Kartice i epizode prate orijentaciju slike, a uređivač čuva omjer i pri zakretanju.
+
+## Pouzdanost prikaza
+Ponovno učitavanje playera i otvaranje odabrane epizode na službenoj stranici. Manji upiti za slike, obnova isteklih poveznica javnih naslova i zamjenska slika pri pogrešci.

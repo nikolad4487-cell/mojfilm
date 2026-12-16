@@ -21,6 +21,7 @@ export type Film = {
   age: string;
   art: number;
   poster?: string;
+  originalPoster?: string;
   banner?: string;
   episodes: Episode[];
 };

@@ -51,3 +51,6 @@ Implementirani su prikaz cijelog postera i uređivanje kadra u pregledniku. Preo
 
 ## Postavke prikaza
 Dodane su lokalne postavke i prilagodba vodoravnim, okomitim i kvadratnim slikama. Stare slike s ugrađenim rubovima mogu zahtijevati ponovni prijenos izvornika.
+
+## Dijagnostika reprodukcije
+Dodane kontrole za ponovno učitavanje i provjeru izvora. Za utvrđivanje uzroka blokade potrebno je usporediti ugrađeni i izravni prikaz u zahvaćenom pregledniku.
