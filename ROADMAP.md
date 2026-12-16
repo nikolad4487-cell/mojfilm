@@ -78,3 +78,6 @@ Skice slika dostupne su u pregledniku u kojem je obavljen odabir datoteka. Preos
 
 ## Arhive slika
 Dodana obrada ZIP-a u pregledniku i preuzimanje obrađenih slika. Preostaje provjera s produkcijskim naslovima i spremnikom.
+
+## Veći posteri
+Ujednačena priprema pojedinačnih slika i ZIP-a. Ostaje provjera na produkcijskom spremniku.

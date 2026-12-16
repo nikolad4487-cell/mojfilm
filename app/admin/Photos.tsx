@@ -1,3 +1,4 @@
+import { uploadImage } from "./upload-image";
 import { drafts, makeDraft, type Draft } from "./photo-drafts";
 import PhotoDraft from "./PhotoDraft";
 import { useState, useEffect } from "react";
@@ -63,8 +64,19 @@ export default function Photos({
         say("Pripremljeno slika: " + files.length);
       } catch {
         say(
-          "Provjeri ZIP. Podržane su nezaštićene arhive do 32 MB i do 64 MB raspakiranih slika.",
+          "Provjeri ZIP. Podržane su nezaštićene arhive do 50 MB i do 64 MB raspakiranih slika.",
         );
+        wait(false);
+        return;
+      }
+    } else {
+      say("Pripremam slike…");
+      try {
+        const { preparePosters } = await import("./poster-archive");
+        files = await preparePosters(files);
+        say("");
+      } catch {
+        say("Priprema slika nije uspjela. Pokušaj ponovno.");
         wait(false);
         return;
       }
@@ -87,15 +99,7 @@ export default function Photos({
     }
   }
   async function send(file: File, key: string, slot: string) {
-    const body = new FormData();
-    body.set("key", key);
-    body.set("image", file);
-    body.set("slot", slot);
-    body.set("onlyMissing", "1");
-    const response = await fetch("/api/import/?action=image", {
-      method: "POST",
-      body,
-    });
+    const response = await uploadImage(file, key, slot, true);
     const data = await response.json();
     if (!response.ok) {
       if ([401, 403, 429].includes(response.status)) {
@@ -171,14 +175,15 @@ export default function Photos({
       <p>
         Za poster koristi naziv naslova ili izvorno ime prve slike iz
         WordPressa. Za epizodu koristi naziv i broj sa stranice, primjerice
-        Heartstopper S01E02.jpg. JPG, PNG ili WebP do 4 MB po slici.
+        Heartstopper S01E02.jpg. JPG, PNG ili WebP do 50 MB i 24 megapiksela.
+        Slike iznad 4 MB šalju se u privatni Supabase spremnik.
       </p>
       <p>
         Provjeri parove prije spremanja. Postojeće slike u spremniku ostaju
         sačuvane. Na objavljenim naslovima nove slike odmah su javne.
       </p>
       <p>
-        Možeš odabrati i izvorni slike.zip (do 32 MB). Arhiva se obrađuje u
+        Možeš odabrati i izvorni slike.zip (do 50 MB). Arhiva se obrađuje u
         pregledniku. Pregledaj parove prije spremanja.
       </p>
       <input

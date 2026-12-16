@@ -14,7 +14,7 @@ Lokalno testiranje koristi PGlite s privremenom shemom auth. Ono ne provjerava s
 
 ## Slike u administraciji
 
-U Spremljenim skicama otvorite naslov, zatim u odjeljku Slike objave odaberite poster, pozadinu ili epizodu. Odaberite JPG, PNG ili WebP do 4 MB i 24 megapiksela. Kliknite Spremi sliku. Pri prvom prijenosu poslužitelj kreira privatni spremnik mojfilm-images. Koristi se postojeća tablica media_assets. Nije potreban novi SQL. Provjerite prikaz nakon ponovnog otvaranja. Zamjena prepisuje odabranu sliku. Sačuvajte izvornike na vlastitom uređaju. Slike objavljenih naslova prikazuju se preko poveznica koje vrijede sat vremena. Za obnovu osvježite stranicu.
+U Spremljenim skicama otvorite naslov, zatim u odjeljku Slike objave odaberite poster, pozadinu ili epizodu. Odaberite JPG, PNG ili WebP do 50 MB i 24 megapiksela. Kliknite Spremi sliku. Pri prvom prijenosu poslužitelj kreira privatni spremnik mojfilm-images. Koristi se postojeća tablica media_assets. Nije potreban novi SQL. Provjerite prikaz nakon ponovnog otvaranja. Zamjena prepisuje odabranu sliku. Sačuvajte izvornike na vlastitom uređaju. Slike objavljenih naslova prikazuju se preko poveznica koje vrijede sat vremena. Za obnovu osvježite stranicu.
 
 ## Trajno brisanje iz MojFilma
 
@@ -52,3 +52,10 @@ U „Spremljenim skicama” otvorite „Automatski dodaj slike, objavi i dopusti
 Postupak radi u skupinama do četiri videa po zahtjevu. Držite karticu otvorenu. Kod ograničenja broja zahtjeva aplikacija čeka i pokušava ponovno. Obrada se može zaustaviti i ponoviti. Ponovljena potvrda obuhvaća i ranije pojedinačno isključena preuzimanja. Ručne slike ostaju sačuvane. Skice s nejasnim oznakama, duplikatima ili nedostupnim izvorima ostaju za pregled. Za već objavljene naslove obrađuju se samo javne epizode.
 
 Aplikacija pokušava spremiti dostupne Google Drive i YouTube preglede u privatni spremnik kao WebP. Pregled prve dostupne snimke koristi se i za naslov bez postera. Ne preuzima se izvorni video i ne izvodi se FFmpeg na Vercelu. Ako pregled nedostaje, objava se nastavlja uz upozorenje. Za stvarni kadar iz autorizirane datoteke postoji zasebni radnik. Preuzimanje u aplikaciji obuhvaća samo dostupne Drive izvore. Googleove dozvole se ne mijenjaju.
+
+### Slike do 50 MB
+U postavkama Storagea provjerite dopušta li projekt datoteke do 50 MB. Aplikacija ne mijenja globalne postavke ni plan naplate. Pri prvom većem prijenosu poslužitelj stvara privatni spremnik `mojfilm-image-uploads` s ograničenjem od 50 000 000 bajtova. Ako spremnik već postoji, mora biti privatan i dopuštati image/jpeg, image/png i image/webp do te veličine.
+
+Nakon provjere administratorske uloge aplikacija za slike veće od 4 MB izdaje potpisanu adresu za jednu privremenu putanju. Preglednik šalje sliku izravno u Storage. Poslužitelj provjerava sliku do 24 megapiksela i sprema optimizirani WebP u `mojfilm-images`. Uređivač šalje uređeni kadar. ZIP se raspakirava u pregledniku uz ograničenje od 64 MB za zbroj raspakiranih slika.
+
+Nakon obrade poslužitelj traži brisanje privremene kopije. Prekid veze prije završne potvrde može ostaviti datoteku u privremenom spremniku. Povremeno pregledajte i uklonite zaostale privremene datoteke nakon završetka prijenosa. Računajte na potrošnju prostora i prometa za preuzimanje izvorne slike radi obrade.

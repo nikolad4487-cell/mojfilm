@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Report } from "./wxr";
 const bucket = "mojfilm-images";
 export async function encodeImage(file: File, slot: string) {
-  if (!file.size || file.size > 4000000) throw Error("Veličina");
+  if (!file.size || file.size > 50000000) throw Error("Veličina");
   const image = sharp(Buffer.from(await file.arrayBuffer()), {
     limitInputPixels: 24000000,
     failOn: "warning",
@@ -48,7 +48,7 @@ export async function saveImage(
   const data = await encodeImage(file, slot).catch(() => null);
   if (!data)
     return Response.json(
-      { error: "Odaberi JPG, PNG ili WebP do 4 MB i 24 megapiksela." },
+      { error: "Odaberi JPG, PNG ili WebP do 50 MB i 24 megapiksela." },
       { status: 400 },
     );
   const storage = client.storage;
@@ -112,4 +112,67 @@ export async function imageLinks(client: SupabaseClient, keys: string[]) {
       if (entry.path && entry.signedUrl) links[entry.path] = entry.signedUrl;
   }
   return links;
+}
+
+const staging = "mojfilm-image-uploads";
+const imageTypes = ["image/jpeg", "image/png", "image/webp"];
+export async function stageImage(
+  client: SupabaseClient,
+  actor: string,
+  id: string,
+) {
+  const storage = client.storage;
+  let { data } = await storage.getBucket(staging);
+  if (!data) {
+    await storage.createBucket(staging, {
+      public: false,
+      fileSizeLimit: 50000000,
+      allowedMimeTypes: imageTypes,
+    });
+    data = (await storage.getBucket(staging)).data;
+  }
+  if (!data || data.public) throw Error("Potreban je privatni spremnik.");
+  const ticket = await storage
+    .from(staging)
+    .createSignedUploadUrl(actor + "/" + id);
+  if (!ticket.data) throw Error("Prijenos nije dostupan.");
+  return ticket.data.signedUrl;
+}
+export async function finishImage(
+  client: SupabaseClient,
+  actor: string,
+  id: string,
+  size: number,
+  type: string,
+  row: Report["rows"][number],
+  slot: string,
+  onlyMissing: boolean,
+) {
+  if (
+    !/^[a-f0-9-]{36}$/.test(id) ||
+    !imageTypes.includes(type) ||
+    !Number.isSafeInteger(size) ||
+    size <= 4000000 ||
+    size > 50000000
+  )
+    throw Error("Neispravan prijenos.");
+  const store = client.storage.from(staging);
+  const path = actor + "/" + id;
+  const { data } = await store.download(path);
+  if (!data) throw Error("Nema slike.");
+  try {
+    if (data.size !== size || data.type !== type)
+      throw Error("Neispravna slika.");
+    return await saveImage(
+      client,
+      actor,
+      row,
+      slot,
+      new File([data], "image", { type }),
+      !onlyMissing,
+    );
+  } finally {
+    const { error } = await store.remove([path]);
+    if (error) console.warn("Privremena slika nije uklonjena iz spremnika.");
+  }
 }

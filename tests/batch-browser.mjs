@@ -240,6 +240,20 @@ try {
     .filter({ hasText: "Grupno dodaj slike s računala" })
     .first();
   await photos.locator("summary").first().click();
+  const large = await sharp("public/kino.png")
+    .resize(1400, 1400)
+    .png({ compressionLevel: 0 })
+    .toBuffer();
+  assert.ok(large.length > 4000000 && large.length <= 10000000);
+  await photos
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "Test 1.png",
+      mimeType: "image/png",
+      buffer: large,
+    });
+  await photos.getByText(/Test 1.png → Test 1/).waitFor();
+  await photos.getByText("Spremi odabrane slike (1)").waitFor();
   const buffer = await sharp("public/kino.png")
     .resize(100, 100)
     .png()

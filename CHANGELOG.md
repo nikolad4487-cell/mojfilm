@@ -88,3 +88,6 @@ U administraciji se može odabrati više JPG, PNG i WebP datoteka. Uparivanje ko
 
 ## ZIP s posterima
 - Administracija lokalno raspakirava izvorni ZIP, prepoznaje provjerene postere prema sadržaju i nudi izravno preuzimanje pripremljene arhive. Za spremanje odabranih slika nije potrebno preuzimati novi ZIP.
+
+## Veći posteri
+Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno odabrane slike prepoznaju se kao u ZIP-u. Slike iznad 4 MB šalju se u privremeni privatni spremnik, provjeravaju na poslužitelju i spremaju kao optimizirani WebP.

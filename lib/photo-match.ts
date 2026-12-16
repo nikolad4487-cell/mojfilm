@@ -61,12 +61,14 @@ export function photoPlan(
     const path = row?.key + "/" + slot + ".webp";
     let draft = !!status;
     if (!status && images[path]) status = "Slika već postoji";
-    if (
-      !file.size ||
-      file.size > 4000000 ||
-      !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-    ) {
-      status = "Provjeri format i veličinu";
+    let problem = "";
+    if (!file.size) problem = "Datoteka je prazna.";
+    else if (file.size > 50000000) problem = "Slika je veća od 50 MB.";
+    else if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
+      problem = "Odaberi JPG, PNG ili WebP.";
+
+    if (problem) {
+      status = problem;
       draft = false;
     }
     return {

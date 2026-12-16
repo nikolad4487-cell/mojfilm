@@ -1,4 +1,5 @@
 "use client";
+import { uploadImage } from "./upload-image";
 import { useState, useRef, useEffect } from "react";
 import type { Report } from "../../lib/wxr";
 export default function Images({
@@ -56,21 +57,19 @@ export default function Images({
         say={say}
         busy={setBusy}
         save={async (file) => {
-          const fd = new FormData();
-          fd.set("image", file, "slika.webp");
-          fd.set("key", row.key);
-          fd.set("slot", slot);
-          const res = await fetch("/api/import/?action=image", {
-            method: "POST",
-            body: fd,
-          });
+          const res = await uploadImage(
+            new File([file], "slika.webp", { type: file.type }),
+            row.key,
+            slot,
+            false,
+          );
           const json = await res.json();
           if (!res.ok) throw Error(json.error);
           setSaved({ ...saved, [path]: json.url });
         }}
       />
       <small>
-        JPG, PNG ili WebP do 4 MB. Pretpregled prikazuje kadar koji se sprema.
+        JPG, PNG ili WebP do 50 MB. Pretpregled prikazuje kadar koji se sprema.
         Na objavljenom naslovu promjena je odmah javna.
       </small>
       <p role="status">{msg}</p>
@@ -132,7 +131,7 @@ function Editor({
       if (!blob) throw Error();
       if (
         !["image/jpeg", "image/png", "image/webp"].includes(blob.type) ||
-        blob.size > 4000000
+        blob.size > 50000000
       )
         throw Error();
       const image = await createImageBitmap(blob);
@@ -143,7 +142,7 @@ function Editor({
       setPic(image);
     } catch {
       say(
-        "Sliku nije moguće otvoriti. Odaberi JPG, PNG ili WebP do 4 MB i 24 megapiksela.",
+        "Sliku nije moguće otvoriti. Odaberi JPG, PNG ili WebP do 50 MB i 24 megapiksela.",
       );
     } finally {
       busy(false);
@@ -219,7 +218,7 @@ function Editor({
                 const file = await new Promise<Blob | null>((resolve) =>
                   canvas.current!.toBlob(resolve, "image/webp", 0.94),
                 );
-                if (!file || file.size > 4000000)
+                if (!file || file.size > 50000000)
                   throw Error("Priprema slike nije uspjela.");
                 await save(file);
                 setPic(undefined);

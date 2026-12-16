@@ -6,7 +6,12 @@ import { inspectDrive } from "../../../lib/drive-review";
 import { cookies } from "next/headers";
 import type { Session } from "@supabase/supabase-js";
 import { entry, batchProblem, eligible } from "../../../lib/publish";
-import { saveImage, imageLinks } from "../../../lib/images";
+import {
+  stageImage,
+  finishImage,
+  saveImage,
+  imageLinks,
+} from "../../../lib/images";
 import { parse, type Report } from "../../../lib/wxr";
 import { verify } from "../../../lib/check";
 import { db, settings, downloads, numberChoices } from "../../../lib/db";
@@ -470,6 +475,44 @@ export async function POST(req: Request) {
         action: "Skriven Drive izvor " + key + " " + id,
       });
       return reply({ ok: true });
+    }
+    if (action === "image-start" || action === "image-finish") {
+      if (!client || size > 2048) return fail("Provjeri zahtjev za prijenos.");
+      const input = await req.json();
+      const row = (await loadRows()).find((r) => r.key === input.key);
+      if (
+        !row ||
+        typeof input.slot !== "string" ||
+        typeof input.onlyMissing !== "boolean" ||
+        !Number.isSafeInteger(input.size) ||
+        input.size <= 4000000 ||
+        input.size > 50000000 ||
+        !["image/png", "image/jpeg", "image/webp"].includes(input.type)
+      )
+        return fail("Provjeri naslov, format i veličinu do 50 MB.");
+      try {
+        if (action === "image-start") {
+          const id = randomUUID();
+          return reply({ id, signedUrl: await stageImage(client, actor, id) });
+        }
+        if (typeof input.id !== "string" || !/^[a-f0-9-]{36}$/.test(input.id))
+          return fail("Neispravan prijenos.");
+        return await finishImage(
+          client,
+          actor,
+          input.id,
+          input.size,
+          input.type,
+          row,
+          input.slot,
+          input.onlyMissing,
+        );
+      } catch {
+        return fail(
+          "Prijenos nije uspio. Provjeri privatni spremnik mojfilm-image-uploads i ograničenje u Supabaseu.",
+          503,
+        );
+      }
     }
     if (action === "image") {
       if (!client) return fail("Potrebna je veza sa Supabaseom.");

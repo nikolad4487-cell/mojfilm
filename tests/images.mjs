@@ -166,3 +166,50 @@ test("ZIP postera ostaje lokalni, uklanja putanje i čuva obje istoimene slike",
   }
   await assert.rejects(readPosters(new File([zipSync({})], "prazno.zip")));
 });
+
+import { stageImage, finishImage } from "../lib/images.ts";
+test("Ograničenje 50 MB, privatni prijenos i čišćenje neispravne slike", async () => {
+  const row = { key: "c".repeat(64), title: "Test", images: [], videos: [] };
+  const sample = { name: "Test.jpg", type: "image/jpeg", size: 50000000 };
+  assert.equal(photoPlan([sample], [row], [], {})[0].selected, true);
+  assert.match(
+    photoPlan([{ ...sample, size: 50000001 }], [row], [], {})[0].status,
+    /50 MB/,
+  );
+  const id = "11111111-1111-4111-8111-111111111111";
+  let removed, limit;
+  const storage = {
+    getBucket: async () => ({ data: limit ? { public: false } : null }),
+    createBucket: async (name, options) => {
+      assert.equal(options.public, false);
+      limit = options.fileSizeLimit;
+    },
+    from: () => ({
+      createSignedUploadUrl: async (path) => ({ data: { signedUrl: path } }),
+      download: async () => ({
+        data: new Blob([new Uint8Array(4000001)], { type: sample.type }),
+      }),
+      remove: async (paths) => {
+        removed = paths;
+        return {};
+      },
+    }),
+  };
+  assert.equal(await stageImage({ storage }, "admin", id), "admin/" + id);
+  assert.equal(limit, 50000000);
+  const finish = (size) =>
+    finishImage(
+      { storage },
+      "admin",
+      id,
+      size,
+      sample.type,
+      row,
+      "poster",
+      true,
+    );
+  await assert.rejects(finish(50000001));
+  assert.equal(removed, undefined);
+  assert.equal((await finish(4000001)).status, 400);
+  assert.deepEqual(removed, ["admin/" + id]);
+});

@@ -65,7 +65,7 @@ const types: Record<string, string> = {
   webp: "image/webp",
 };
 export async function readPosters(zip: File) {
-  if (zip.size > 32000000) throw Error("ZIP smije imati do 32 MB.");
+  if (zip.size > 50000000) throw Error("ZIP smije imati do 50 MB.");
   const files: File[] = [];
   let total = 0,
     count = 0;
@@ -85,7 +85,7 @@ export async function readPosters(zip: File) {
       if (err) throw err;
       total += bytes.length;
       size += bytes.length;
-      if (total > 64000000 || size > 10000000)
+      if (total > 64000000 || size > 50000000)
         throw Error("Prevelike slike u arhivi.");
       parts.push(bytes.slice());
       if (last) files.push(new File(parts, name, { type: types[ext] }));
@@ -97,48 +97,38 @@ export async function readPosters(zip: File) {
   for (let i = 0; i < data.length; i += 16384)
     reader.push(data.subarray(i, i + 16384), i + 16384 >= data.length);
   if (!files.length) throw Error("ZIP nema podržanih slika.");
+  return preparePosters(files);
+}
+export async function preparePosters(files: File[]) {
   const prepared: File[] = [];
   for (const file of files) {
+    if (
+      !file.size ||
+      file.size > 50000000 ||
+      !Object.values(types).includes(file.type)
+    ) {
+      prepared.push(file);
+      continue;
+    }
     const digest = await crypto.subtle.digest(
       "SHA-256",
       await file.arrayBuffer(),
     );
-    const alias =
-      aliases[
-        Array.from(new Uint8Array(digest), (n) =>
-          n.toString(16).padStart(2, "0"),
-        ).join("")
-      ];
+    const alias = /s\d+\s*e\d+\.[^.]+$/i.test(file.name)
+      ? undefined
+      : aliases[
+          Array.from(new Uint8Array(digest), (n) =>
+            n.toString(16).padStart(2, "0"),
+          ).join("")
+        ];
     const base = alias || file.name.replace(/\.[^.]+$/, "");
-    if (alias && file.size > 4000000) {
-      const bitmap = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.round(bitmap.width * scale);
-      canvas.height = Math.round(bitmap.height * scale);
-      canvas
-        .getContext("2d")!
-        .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/webp", 0.94),
-      );
-      if (!blob) throw Error("Slika se ne može pripremiti.");
-      prepared.push(
-        new File(
-          [blob],
-          base + (blob.type === "image/png" ? ".png" : ".webp"),
-          { type: blob.type },
-        ),
-      );
-    } else
-      prepared.push(
-        alias
-          ? new File([file], base + "." + file.name.split(".").pop(), {
-              type: file.type,
-            })
-          : file,
-      );
+    prepared.push(
+      alias
+        ? new File([file], base + "." + file.name.split(".").pop(), {
+            type: file.type,
+          })
+        : file,
+    );
   }
   return prepared;
 }
