@@ -23,6 +23,7 @@ export default function Admin({
     [result, set] = useState<
       Partial<Report> & {
         offline?: string[];
+        automatic?: boolean | null;
         published?: string[];
         matches?: number;
         images?: Record<string, string>;
@@ -144,7 +145,13 @@ export default function Admin({
       if (local) remember(auth);
       login(true);
       say(json.message || "");
-      if (action !== "publish") {
+      if (action === "downloads") {
+        set((old) => ({
+          ...old,
+          offline: json.offline,
+          automatic: json.automatic,
+        }));
+      } else if (action !== "publish") {
         mark(new Set());
         set(json);
         ready(action === "preview");
@@ -154,6 +161,19 @@ export default function Admin({
     } finally {
       wait(false);
     }
+  }
+  function manage(operation: "all" | "existing" | "stop" | "enable" | "clear") {
+    const question = {
+      all: "Potvrđuješ li prava na preuzimanje svih podržanih postojećih i budućih Drive videa? Ovo ponovno uključuje i ručno isključene videe.",
+      existing:
+        "Potvrđuješ li prava na preuzimanje svih podržanih postojećih Drive videa, uključujući ručno isključene? Postavka za buduće ostaje ista.",
+      enable: "Potvrđuješ li prava na preuzimanje svih budućih Drive videa?",
+      stop: "Isključiti automatsko odobravanje za buduće videe? Postojeće dozvole ostaju.",
+      clear:
+        "Ukinuti sve Drive dozvole za preuzimanje, uključujući pojedinačna odobrenja, i isključiti automatiku?",
+    };
+    if (confirm(question[operation]))
+      run("downloads", localKey, { operation, confirmed: true });
   }
   return (
     <main className="admin">
@@ -226,6 +246,52 @@ export default function Admin({
           <button onClick={() => run("list")}>Spremljene skice</button>
           {!local && result.rows && !result.summary && (
             <Manual rows={result.rows} reload={() => run("list")} />
+          )}
+          {stored && (
+            <details className="my-4">
+              <summary>Preuzimanja s Google diska</summary>
+              {result.automatic == null ? (
+                <p>Za grupne postavke pokreni 005_offline.sql u Supabaseu.</p>
+              ) : (
+                <>
+                  <p>
+                    Automatski za nove videe ·{" "}
+                    {result.automatic ? "Uključeno" : "Isključeno"}
+                  </p>
+                  <p>
+                    Vrijedi i za skice nakon objave. Preskače ograničene,
+                    nedostupne i obrisane izvore. Googleove dozvole se ne
+                    mijenjaju.
+                  </p>
+                  <button
+                    disabled={busy}
+                    className="primary"
+                    onClick={() => manage("all")}
+                  >
+                    Dopusti za sve postojeće i buduće videe
+                  </button>
+                  <button disabled={busy} onClick={() => manage("existing")}>
+                    Dopusti za postojeće videe
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() => manage(result.automatic ? "stop" : "enable")}
+                  >
+                    {result.automatic
+                      ? "Isključi za buduće videe"
+                      : "Uključi za buduće videe"}
+                  </button>
+                  <button
+                    disabled={busy}
+                    className="text-red-400"
+                    onClick={() => manage("clear")}
+                  >
+                    Ukini sva preuzimanja
+                  </button>
+                </>
+              )}
+              <p role="status">{busy ? "Obrada je u tijeku…" : msg}</p>
+            </details>
           )}
           <h2>WordPress migracija</h2>
           <p>

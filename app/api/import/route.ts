@@ -7,7 +7,7 @@ import { entry, batchProblem, eligible } from "../../../lib/publish";
 import { saveImage, imageLinks } from "../../../lib/images";
 import { parse, type Report } from "../../../lib/wxr";
 import { verify } from "../../../lib/check";
-import { db, settings } from "../../../lib/db";
+import { db, settings, downloads } from "../../../lib/db";
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
@@ -156,6 +156,18 @@ export async function POST(req: Request) {
         throw e;
       }
     }
+    async function downloadState() {
+      if (!client) return {};
+      const setting = await client
+        .from("settings")
+        .select("value")
+        .eq("key", "drive_offline_auto")
+        .maybeSingle();
+      return {
+        offline: await downloads(client),
+        automatic: setting.data ? !!setting.data.value : null,
+      };
+    }
     if (action === "list") {
       const rows = await loadRows();
       const live = client
@@ -164,14 +176,7 @@ export async function POST(req: Request) {
       if (live?.error) throw live.error;
       return reply({
         rows,
-        offline: client
-          ? (
-              await client
-                .from("video_sources")
-                .select("variant,url,offline_permissions!inner(source_id)")
-                .eq("provider", "drive")
-            ).data?.map((v) => v.variant + ":" + v.url) || []
-          : [],
+        ...(client ? await downloadState() : {}),
         published: live?.data.map((t) => t.id) || [],
         images: client
           ? await imageLinks(
@@ -186,6 +191,35 @@ export async function POST(req: Request) {
       return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
     const migration =
       "U Supabase SQL Editoru prvo pokreni 002_delete_catalog.sql.";
+    if (action === "downloads" && client) {
+      const { operation, confirmed } = await req.json();
+      if (
+        !["existing", "all", "enable", "stop", "clear"].includes(operation) ||
+        confirmed !== true
+      )
+        return fail("Potvrdi odabir.");
+      const { data, error } = await client.rpc("manage_downloads", {
+        operation,
+        actor,
+        confirmed,
+      });
+      if (error)
+        return fail(
+          "Promjena nije uspjela. Provjeri je li pokrenut 005_offline.sql.",
+          409,
+        );
+      return reply({
+        ...(await downloadState()),
+        message:
+          operation === "clear"
+            ? "Ukinutih dozvola: " + data
+            : operation === "stop"
+              ? "Automatsko odobravanje je isključeno."
+              : operation === "enable"
+                ? "Automatsko odobravanje je uključeno."
+                : "Novih dozvola: " + data,
+      });
+    }
     if (action === "offline" && client) {
       const { key, url, approved } = await req.json();
       if (
@@ -210,17 +244,15 @@ export async function POST(req: Request) {
             data.map((v) => v.id),
           );
       if (error) return fail("Provjeri migraciju 004_community.sql.");
-      await client
-        .from("audit_logs")
-        .insert({
-          admin_id: actor,
-          action:
-            (approved ? "Dopušteno" : "Ukinuto") +
-            " preuzimanje " +
-            key +
-            " " +
-            url,
-        });
+      await client.from("audit_logs").insert({
+        admin_id: actor,
+        action:
+          (approved ? "Dopušteno" : "Ukinuto") +
+          " preuzimanje " +
+          key +
+          " " +
+          url,
+      });
       return reply({ ok: true });
     }
     if (action === "manual") {

@@ -68,3 +68,6 @@ Na podržanim preglednicima na Androidu player počinje u odvojenoj sesiji. Mogu
 
 ## Automatsko učitavanje Drive playera
 Uklonjen je izbor načina rada. Ugrađeni player odmah traži odvojenu sesiju na svim uređajima.
+
+## Grupna preuzimanja
+Dodana grupna odobrenja i automatsko odobravanje novih Drive izvora uz migraciju 005_offline.sql.

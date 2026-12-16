@@ -306,3 +306,67 @@ test("Zajednica – privatnost, jedan glas i uklanjanje odgovora", async () => {
     await pg.close();
   }
 });
+
+test("Grupno i automatsko odobravanje preuzimanja s Diska", async () => {
+  const pg = new PGlite();
+  try {
+    await pg.exec(
+      "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';",
+    );
+    for (const name of [
+      "001_catalog",
+      "004_community",
+      "005_offline",
+      "005_offline",
+    ])
+      await pg.exec(
+        readFileSync("supabase/migrations/" + name + ".sql", "utf8"),
+      );
+    const uid = "10000000-0000-0000-0000-000000000001";
+    await pg.exec(
+      "insert into auth.users values ('" + uid + "');set role service_role",
+    );
+    const manage = (op, confirm = true) =>
+      pg.query("select manage_downloads($1,$2,$3)", [op, uid, confirm]);
+    const add = (id, provider = "drive", status = "Dostupan") =>
+      pg.query(
+        "insert into video_sources(provider,external_id,url,status) values($1,$2,$3,$4)",
+        [
+          provider,
+          id,
+          "https://drive.google.com/file/d/" + id + "/preview",
+          status,
+        ],
+      );
+    const count = async () =>
+      (await pg.query("select * from offline_permissions")).rows.length;
+    await assert.rejects(manage("all"));
+    await pg.query("insert into roles values($1,'admin')", [uid]);
+    await assert.rejects(manage("all", false));
+    await add("examplefile1");
+    await add("examplefile2", "youtube");
+    await add("examplefile3", "drive", "Ograničen pristup");
+    assert.equal(await count(), 0);
+    await manage("all");
+    await manage("all");
+    assert.equal(await count(), 1);
+    await pg.exec(
+      "delete from offline_permissions;update video_sources set status='Dostupan' where external_id='examplefile1'",
+    );
+    assert.equal(await count(), 0);
+    await add("examplefile4", "drive", "Neprovjeren");
+    await add("examplefile5", "drive", "Nedostupan");
+    assert.equal(await count(), 1);
+    await manage("stop");
+    await add("examplefile6");
+    assert.equal(await count(), 1);
+    await manage("existing");
+    assert.equal(await count(), 3);
+    await manage("enable");
+    await manage("clear");
+    await add("examplefile7");
+    assert.equal(await count(), 0);
+  } finally {
+    await pg.close();
+  }
+});

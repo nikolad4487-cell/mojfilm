@@ -32,6 +32,7 @@ rows.push({
   },
 });
 const writes = [];
+let automatic = false;
 const hidden = [];
 let refreshes = 0,
   logouts = 0;
@@ -53,6 +54,17 @@ const server = http
         user,
       };
     if (path === "/auth/v1/user") data = user;
+    if (path === "/rest/v1/settings")
+      data = [{ value: automatic ? user.id : null }];
+    if (path === "/rest/v1/rpc/manage_downloads") {
+      let body = "";
+      for await (const part of req) body += part;
+      const request = JSON.parse(body);
+      assert.equal(request.actor, user.id);
+      assert.equal(request.confirmed, true);
+      automatic = request.operation === "all";
+      data = 1;
+    }
     if (path === "/rest/v1/roles") data = [{ role: "admin" }];
     if (path === "/rest/v1/migration_records") data = rows;
     if (path === "/rest/v1/titles")
@@ -113,6 +125,17 @@ try {
   await p.reload();
   await p.getByText("Odjava").waitFor();
   assert.equal(refreshes, 1);
+  await p.getByText("Preuzimanja s Google diska", { exact: true }).click();
+  p.once("dialog", (d) => d.accept());
+  await p.getByText("Dopusti za sve postojeće i buduće videe").click();
+  await p.getByText("Isključi za buduće videe").waitFor({ timeout: 8000 });
+  assert.equal(automatic, true);
+  p.once("dialog", (d) => d.accept());
+  await p.getByText("Isključi za buduće videe").click();
+  await p.getByText("Uključi za buduće videe").waitFor({ timeout: 8000 });
+  assert.equal(automatic, false);
+  await p.getByText("Preuzimanja s Google diska", { exact: true }).click();
+  console.log("Grupno preuzimanje i zaustavljanje automatike OK");
   await p.getByText("Potvrdi sve reprodukcije (4)", { exact: true }).click();
   assert.equal(await p.locator("input[name=id]:checked").count(), 4);
   await p.locator("summary").filter({ hasText: "Test 0" }).click();

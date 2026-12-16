@@ -60,3 +60,6 @@ Dodan je odvojeni okvir za Google Drive. Potrebna je potvrda reprodukcije na pog
 
 ## Prikaz bez Google prijave
 Automatski odvojeni okvir proširen je na sve podržane preglednike. Za privatne datoteke ostaje izravna poveznica na Disk.
+
+## Preuzimanja s Diska
+Implementirane grupne dozvole i automatika. Preostaje primjena 005_offline.sql i aktivacija u produkciji.
