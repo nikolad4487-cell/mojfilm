@@ -1,0 +1,126 @@
+import { createHash } from "node:crypto";
+import type { Row } from "./publish";
+import type { Film } from "./catalog";
+
+export function revision(row: Row, live: Film) {
+  return createHash("sha256")
+    .update(JSON.stringify([row, live]))
+    .digest("hex");
+}
+export function editTitle(
+  row: Row,
+  live: Film,
+  body: Record<string, unknown>,
+  canPublish: (v: Row["videos"][number]) => boolean,
+) {
+  const field = (s: unknown, max: number) => {
+    if (typeof s !== "string" || s.length > max || s.includes("\0"))
+      throw Error("Provjeri duljinu i sadržaj polja.");
+    return s.trim();
+  };
+  const title = field(body.title, 300),
+    description = field(body.description, 30000),
+    genre = field(body.genre, 180),
+    year = field(body.year, 4),
+    age = field(body.age, 20);
+  if (!title || (year && !/^[12]\d{3}$/.test(year)))
+    throw Error("Unesi naslov i provjeri godinu.");
+  const changes = body.episodes;
+  if (!Array.isArray(changes) || changes.length > row.videos.length)
+    throw Error("Provjeri epizode.");
+  const current = new Set(live.episodes.map((e) => e.url));
+  const playable = row.videos.filter((v) => !v.download);
+  const convert = body.convert === true;
+  if (
+    convert &&
+    (playable.length !== 1 ||
+      playable[0].number !== 0 ||
+      !current.has(playable[0].url))
+  )
+    throw Error("Pretvorba nije dostupna za ovaj naslov.");
+  const edits = new Map<
+    number,
+    { name: string; description: string; duration?: number; publish: boolean }
+  >();
+  for (const change of changes) {
+    const i = change?.index;
+    const v = row.videos[i];
+    if (!Number.isInteger(i) || !v || v.download || edits.has(i) || !v.number)
+      throw Error("Provjeri odabrane epizode.");
+    const name = field(change.name, 300),
+      description = field(change.description, 5000),
+      minutes = field(change.duration, 4);
+    if (minutes && !/^[1-9]\d{0,3}$/.test(minutes))
+      throw Error("Trajanje mora biti pozitivan broj minuta.");
+    const publish = change.publish === true;
+    if (
+      publish &&
+      (body.rights !== true || current.has(v.url) || !canPublish(v))
+    )
+      throw Error("Potvrdi prava i provjeri dostupnost novih epizoda.");
+    edits.set(i, {
+      name: name || "Epizoda " + v.number,
+      description,
+      duration: minutes ? Number(minutes) : undefined,
+      publish,
+    });
+  }
+  const videos = row.videos.map((v, i) => {
+    if (v.download) return v;
+    if (!v.number)
+      return convert
+        ? { ...v, season: 1, number: 1, name: "Epizoda 1" }
+        : { ...v, name: title };
+    const update = edits.get(i);
+    if (!update) return v;
+    const { publish, ...fields } = update;
+    return { ...v, ...fields, status: publish ? "Dostupan" : v.status };
+  });
+  const episodes = live.episodes.map((e) => {
+    const index = row.videos.findIndex(
+      (v) =>
+        !v.download &&
+        v.url === e.url &&
+        v.number === e.number &&
+        v.season === e.season,
+    );
+    if (index < 0)
+      throw Error("Objavljeni izvori razlikuju se od skice. Provjeri izvore.");
+    const v = videos[index];
+    if (!e.number)
+      return { ...e, name: v.name, season: v.season, number: v.number };
+    const update = edits.get(index);
+    return update
+      ? {
+          ...e,
+          name: update.name,
+          description: update.description,
+          duration: update.duration,
+        }
+      : e;
+  });
+  for (const [index, update] of edits) {
+    if (!update.publish) continue;
+    const { season, number, url } = videos[index];
+    if (
+      episodes.some(
+        (e) => e.url === url || (e.season === season && e.number === number),
+      )
+    )
+      throw Error("Izvor ili broj epizode već je objavljen.");
+    episodes.push({
+      season,
+      number,
+      url,
+      name: update.name,
+      description: update.description,
+      duration: update.duration,
+    });
+  }
+  episodes.sort((a, b) => a.season - b.season || a.number - b.number);
+  const meta = { title, description, genre, year, age };
+  return {
+    draft: { ...row, ...meta, videos, updated: new Date().toISOString() },
+    catalog: { ...live, ...meta, episodes },
+  };
+}

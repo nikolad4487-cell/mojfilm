@@ -1,3 +1,4 @@
+import { editTitle, revision } from "../../../lib/editor";
 import { numbering } from "../../../lib/numbering";
 import { automate } from "../../../lib/automatic";
 import { manualDraft } from "../../../lib/manual";
@@ -204,7 +205,27 @@ export async function POST(req: Request) {
         item.corrected = corrected;
         return reply({ review, message: "Prikaz brojeva je spremljen." });
       }
+      const byId = new Map(rows.map((row) => [row.key, row]));
+      const editing = Object.fromEntries(
+        (live?.data ?? []).flatMap(({ id, catalog }) => {
+          const row = byId.get(id);
+          if (!row || !catalog?.episodes) return [];
+          return [
+            [
+              id,
+              {
+                version: revision(row, catalog),
+                urls: catalog.episodes.map((e: { url: string }) => e.url),
+                year: catalog.year,
+                genre: catalog.genre,
+                age: catalog.age,
+              },
+            ],
+          ];
+        }),
+      );
       return reply({
+        editing,
         actor,
         review,
         rows,
@@ -285,6 +306,54 @@ export async function POST(req: Request) {
           " " +
           url,
       });
+      return reply({ ok: true });
+    }
+    if (action === "edit") {
+      if (!client) return fail("Potreban je Supabase.");
+      const body = await req.json();
+      if (typeof body?.key !== "string" || !/^([a-f0-9]{64})$/.test(body.key))
+        return fail("Provjeri naslov.");
+      const row = (await loadRows()).find((r) => r.key === body.key);
+      const { data, error } = await client
+        .from("titles")
+        .select("catalog")
+        .eq("id", body.key)
+        .eq("published", true)
+        .eq("rights", true)
+        .maybeSingle();
+      if (error) return fail("Dohvat objave nije uspio.", 503);
+      if (
+        !row ||
+        !data?.catalog ||
+        revision(row, data.catalog) !== body.version
+      )
+        return fail(
+          "Objava se promijenila. Osvježi popis i provjeri izmjene.",
+          409,
+        );
+      let update;
+      try {
+        update = editTitle(row, data.catalog, body, eligible);
+      } catch (e) {
+        return fail(e instanceof Error ? e.message : "Provjeri unos.");
+      }
+      const saved = await client.rpc("edit_published", {
+        k: row.key,
+        original: row,
+        previous: data.catalog,
+        draft: update.draft,
+        catalog_new: update.catalog,
+        actor,
+      });
+      if (saved.error)
+        return fail(
+          saved.error.code === "PGRST202"
+            ? "Prije prvog uređivanja pokreni 006_edit_published.sql u Supabase SQL Editoru."
+            : saved.error.code === "40001"
+              ? "Objava se promijenila. Osvježi popis."
+              : "Izmjene nisu spremljene. Provjeri brojeve, dostupnost izvora i status objave.",
+          409,
+        );
       return reply({ ok: true });
     }
     if (action === "manual") {

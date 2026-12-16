@@ -1,4 +1,5 @@
 "use client";
+import Editor, { type Published } from "./Editor";
 import Automatic from "./Automatic";
 import Photos from "./Photos";
 import type { Review } from "../../lib/numbering";
@@ -29,6 +30,7 @@ export default function Admin({
         actor?: string;
         offline?: string[];
         automatic?: boolean | null;
+        editing?: Record<string, Published>;
         published?: string[];
         matches?: number;
         images?: Record<string, string>;
@@ -251,6 +253,13 @@ export default function Admin({
             Odjava
           </button>
           <button onClick={() => run("list")}>Spremljene skice</button>
+          {stored && result.rows && result.editing && (
+            <Editor
+              rows={result.rows}
+              live={result.editing}
+              reload={() => run("list")}
+            />
+          )}
           {stored && !!result.review?.length && (
             <details className="my-5">
               <summary>

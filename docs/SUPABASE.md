@@ -59,3 +59,13 @@ U postavkama Storagea provjerite dopušta li projekt datoteke do 50 MB. Aplikaci
 Nakon provjere administratorske uloge aplikacija za slike veće od 4 MB izdaje potpisanu adresu za jednu privremenu putanju. Preglednik šalje sliku izravno u Storage. Poslužitelj provjerava sliku do 24 megapiksela i sprema optimizirani WebP u `mojfilm-images`. Uređivač šalje uređeni kadar. ZIP se raspakirava u pregledniku uz ograničenje od 64 MB za zbroj raspakiranih slika.
 
 Nakon obrade poslužitelj traži brisanje privremene kopije. Prekid veze prije završne potvrde može ostaviti datoteku u privremenom spremniku. Povremeno pregledajte i uklonite zaostale privremene datoteke nakon završetka prijenosa. Računajte na potrošnju prostora i prometa za preuzimanje izvorne slike radi obrade.
+
+## Uređivanje objavljenog naslova
+
+Na postojećem projektu s prethodnim migracijama u Supabase SQL Editoru otvorite New query, zalijepite cijeli sadržaj [006_edit_published.sql](../supabase/migrations/006_edit_published.sql) i kliknite Run. Skripta postavlja funkciju i ovlasti. Sama ne mijenja objave. Za dodavanje videa potrebna je i ranija migracija 003_manual.sql.
+
+1. Na /admin/ otvorite „Spremljene skice” pa „Uredi objavljene naslove”. Odaberite vrstu i naslov. Poveznica „Pogledaj objavu” otvara javnu stranicu.
+2. Promijenite naslov, opis, godinu, žanr ili dobnu oznaku. Otvorite sezonu za naziv, opis i trajanje epizode. „Spremi izmjene” odmah ažurira objavu i skicu uz zadržavanje stare adrese. Ako je drugi administrator u međuvremenu spremio izmjene, kopirajte svoj tekst i osvježite popis prije novog pokušaja.
+3. Za samostalni video prvo označite pretvorbu u prvu epizodu i spremite. Pretvorbu nije moguće poništiti iz uređivača.
+4. Odaberite „Dodaj epizodu ili novu sezonu”. Za početak sezone kliknite „Nova sezona”. Provjerite brojeve, zalijepite poveznicu ili iframe Google diska i kliknite „Spremi u skice”.
+5. Otvorite sezonu, provjerite reprodukciju i označite samo nove epizode koje želite objaviti. Potvrdite prava i kliknite „Spremi izmjene”. Ranije objavljene epizode ostaju dostupne bez ponovne potvrde.

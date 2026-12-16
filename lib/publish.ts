@@ -1,5 +1,9 @@
 import type { Report } from "./wxr";
-export type Row = Report["rows"][number];
+export type Row = Report["rows"][number] & {
+  genre?: string;
+  year?: string;
+  age?: string;
+};
 export function eligible(v: Row["videos"][number]) {
   return (
     !v.download &&
@@ -35,9 +39,9 @@ export function entry(row: Row, chosen: Row["videos"]) {
     kind: row.kind,
     language: row.language,
     translation: row.translation,
-    genre: "",
-    year: row.title.match(/\b(19|20)\d\d\b/)?.[0] || "",
-    age: "",
+    genre: row.genre ?? "",
+    year: row.year ?? row.title.match(/\b(19|20)\d\d\b/)?.[0] ?? "",
+    age: row.age ?? "",
     poster: row.images.find((i) =>
       ["www.mojfilm.hr", "mojfilm.hr", "image.tmdb.org"].includes(
         URL.parse(i)?.hostname || "",
@@ -46,7 +50,9 @@ export function entry(row: Row, chosen: Row["videos"]) {
     description: row.description,
     episodes: [...chosen]
       .sort((a, b) => a.season - b.season || a.number - b.number)
-      .map(({ season, number, name, url }) => ({
+      .map(({ season, number, name, url, description, duration }) => ({
+        ...(description ? { description } : {}),
+        ...(duration ? { duration } : {}),
         season,
         number,
         name,

@@ -56,7 +56,9 @@ export function manualDraft(input: Record<string, unknown>, rows: Row[]): Row {
   if (!prior && rows.some((r) => r.path === path))
     throw Error("Naslov već postoji. Odaberi ga s popisa.");
   const single =
-    kind === "filmovi" || (kind === "crtici" && field("single") === "on");
+    (kind === "filmovi" &&
+      !prior?.videos.some((v) => !v.download && v.number > 0)) ||
+    (kind === "crtici" && field("single") === "on");
   const season = single ? 1 : Number(field("season")),
     number = single ? 0 : Number(field("number"));
   if (

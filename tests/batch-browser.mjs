@@ -2,6 +2,7 @@ import sharp from "sharp";
 import http from "node:http";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+let editCatalog;
 const video = {
   id: "examplevideo123",
   url: "https://drive.google.com/file/d/examplevideo123/preview",
@@ -107,10 +108,26 @@ const server = http
       req.url.includes("id=in.")
     )
       data = [{ id: rows[0].payload.key, catalog: { episodes: [video] } }];
+    if (
+      editCatalog &&
+      path === "/rest/v1/titles" &&
+      req.url.includes("catalog")
+    )
+      data = [{ id: rows[0].payload.key, catalog: editCatalog }];
+    if (path === "/rest/v1/rpc/edit_published") {
+      let body = "";
+      for await (const part of req) body += part;
+      const change = JSON.parse(body);
+      assert.equal(change.k, rows[0].payload.key);
+      rows[0].payload = change.draft;
+      editCatalog = change.catalog_new;
+    }
     if (path === "/rest/v1/rpc/add_drive_video") {
       let body = "";
       for await (const part of req) body += part;
-      rows.push({ payload: JSON.parse(body).draft });
+      const { fresh, draft } = JSON.parse(body);
+      if (fresh) rows.push({ payload: draft });
+      else rows.find((r) => r.payload.key === draft.key).payload = draft;
     }
     if (path === "/rest/v1/rpc/apply_check") {
       let body = "";
@@ -245,13 +262,11 @@ try {
     .png({ compressionLevel: 0 })
     .toBuffer();
   assert.ok(large.length > 4000000 && large.length <= 10000000);
-  await photos
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "Test 1.png",
-      mimeType: "image/png",
-      buffer: large,
-    });
+  await photos.locator("input[type=file]").setInputFiles({
+    name: "Test 1.png",
+    mimeType: "image/png",
+    buffer: large,
+  });
   await photos.getByText(/Test 1.png → Test 1/).waitFor();
   await photos.getByText("Spremi odabrane slike (1)").waitFor();
   const buffer = await sharp("public/kino.png")
@@ -361,6 +376,47 @@ try {
   );
   await photos.getByText("Skice slika (0)").waitFor();
   console.log("Skica slike preživjela osvježavanje i ručno povezana OK");
+  editCatalog = {
+    title: rows[0].payload.title,
+    path: rows[0].payload.path,
+    language: "hrvatski",
+    episodes: [{ ...video }],
+  };
+  await p.reload();
+  const panel = p
+    .locator("details")
+    .filter({ hasText: "Uredi objavljene naslove" })
+    .first();
+  await panel.getByText(/Uredi objavljene naslove/).click();
+  await panel.getByLabel("Objavljeni naslov").selectOption(rows[0].payload.key);
+  await panel.locator("[name=editTitle]").fill("Novi naslov");
+  await panel.locator("[name=editDescription]").fill("Novi opis");
+  const save = panel.getByText("Spremi izmjene", { exact: true });
+  await save.click();
+  await panel.getByText(/Izmjene su spremljene/).waitFor({ timeout: 5000 });
+  assert.equal(editCatalog.title, "Novi naslov");
+  assert.equal(editCatalog.description, "Novi opis");
+  await panel.getByText("Dodaj epizodu ili novu sezonu").click();
+  await panel.getByText("Nova sezona", { exact: true }).click();
+  await panel
+    .locator("[name=video]")
+    .fill("https://drive.google.com/file/d/examplevideo998/view");
+  await panel.getByText("Spremi u skice", { exact: true }).click();
+  await panel.getByText(/Spremljeno u skice/).waitFor({ timeout: 5000 });
+  assert.equal(editCatalog.episodes.length, 1);
+  await panel.locator("summary").filter({ hasText: "2. sezona" }).click();
+  await panel.locator("[name=publish1]").check();
+  await panel.locator("[name=rightsEdit]").check();
+  await save.click();
+  await panel.getByText(/Izmjene su spremljene/).waitFor({ timeout: 5000 });
+  assert.deepEqual(
+    editCatalog.episodes.map((e) => [e.season, e.number]),
+    [
+      [1, 1],
+      [2, 1],
+    ],
+  );
+  console.log("Uređivanje objave i potvrda nove sezone OK");
   await p.getByText("Odjava").click();
   await p.locator("[name=email]").waitFor();
   assert.equal(logouts, 1);

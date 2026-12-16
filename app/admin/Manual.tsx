@@ -4,19 +4,26 @@ import type { Row } from "../../lib/publish";
 export default function Manual({
   rows,
   reload,
+  fixed,
 }: {
   rows: Row[];
+  fixed?: Row;
   reload: () => Promise<void>;
 }) {
-  const [key, select] = useState(""),
+  const [key, select] = useState(fixed?.key ?? ""),
     [category, choose] = useState("crtici"),
     [single, toggle] = useState(false),
-    [season, setSeason] = useState("1"),
+    [season, setSeason] = useState(
+      String(Math.max(1, ...(fixed?.videos.map((v) => v.season) ?? []))),
+    ),
     [busy, wait] = useState(false),
     [message, say] = useState("");
   const row = rows.find((r) => r.key === key);
   const kind = row?.kind || category;
-  const episodes = kind !== "filmovi" && !(kind === "crtici" && single);
+  const episodes =
+    (kind !== "filmovi" ||
+      !!row?.videos.some((v) => !v.download && v.number > 0)) &&
+    !(kind === "crtici" && single);
   const videos = row?.videos.filter((v) => !v.download) ?? [];
   const next =
     Math.max(
@@ -25,7 +32,11 @@ export default function Manual({
     ) + 1;
   return (
     <details className="my-5">
-      <summary>Dodaj crtić, seriju, film ili epizodu</summary>
+      <summary>
+        {fixed
+          ? "Dodaj epizodu ili novu sezonu"
+          : "Dodaj crtić, seriju, film ili epizodu"}
+      </summary>
       <form
         className="grid gap-3 mt-4"
         onSubmit={async (e) => {
@@ -47,7 +58,9 @@ export default function Manual({
             select(data.key);
             toggle(false);
             say(
-              "Spremljeno u skice. Za objavu ispod otvori naslov i potvrdi sve epizode koje želiš prikazati, uključujući prethodne.",
+              fixed
+                ? "Spremljeno u skice. Provjeri novu epizodu i označi je za objavu iznad."
+                : "Spremljeno u skice. Za objavu ispod otvori naslov i potvrdi sve epizode koje želiš prikazati, uključujući prethodne.",
             );
           } catch {
             say("Provjeri spremljene skice prije ponovnog pokušaja.");
@@ -56,39 +69,43 @@ export default function Manual({
           }
         }}
       >
-        <label>
-          Naslov
-          <select
-            className="block w-full"
-            name="key"
-            value={key}
-            onChange={(e) => {
-              const k = e.target.value;
-              select(k);
-              toggle(false);
-              say("");
-              setSeason(
-                String(
-                  Math.max(
-                    1,
-                    ...(rows
-                      .find((r) => r.key === k)
-                      ?.videos.map((v) => v.season) ?? []),
+        {fixed ? (
+          <input type="hidden" name="key" value={fixed.key} />
+        ) : (
+          <label>
+            Naslov
+            <select
+              className="block w-full"
+              name="key"
+              value={key}
+              onChange={(e) => {
+                const k = e.target.value;
+                select(k);
+                toggle(false);
+                say("");
+                setSeason(
+                  String(
+                    Math.max(
+                      1,
+                      ...(rows
+                        .find((r) => r.key === k)
+                        ?.videos.map((v) => v.season) ?? []),
+                    ),
                   ),
-                ),
-              );
-            }}
-          >
-            <option value="">+ Novi naslov</option>
-            {[...rows]
-              .sort((a, b) => a.title.localeCompare(b.title, "hr"))
-              .map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.title} · {r.language} · {r.translation} · {r.kind}
-                </option>
-              ))}
-          </select>
-        </label>
+                );
+              }}
+            >
+              <option value="">+ Novi naslov</option>
+              {[...rows]
+                .sort((a, b) => a.title.localeCompare(b.title, "hr"))
+                .map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.title} · {r.language} · {r.translation} · {r.kind}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         {!row && (
           <>
             <label>
@@ -153,8 +170,7 @@ export default function Manual({
             Samostalni crtić bez epizoda
           </label>
         )}
-        {videos.length > 0 &&
-        (kind === "filmovi" || videos.some((v) => !v.number)) ? (
+        {videos.length > 0 && videos.some((v) => !v.number) ? (
           <p>Ovaj naslov već ima samostalni video.</p>
         ) : (
           <>

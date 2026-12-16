@@ -91,3 +91,7 @@ U administraciji se može odabrati više JPG, PNG i WebP datoteka. Uparivanje ko
 
 ## Veći posteri
 Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno odabrane slike prepoznaju se kao u ZIP-u. Slike iznad 4 MB šalju se u privremeni privatni spremnik, provjeravaju na poslužitelju i spremaju kao optimizirani WebP.
+
+## Uređivanje objavljenih naslova
+- Dodano uređivanje naslova i epizoda za filmove, serije i crtiće. Promjena naziva čuva javnu adresu.
+- Dodano stvaranje sezone s prvom epizodom i zasebno odobravanje novih epizoda. Migracija 006 sprema skicu i objavu u jednoj transakciji i odbija zastarjelu izmjenu.

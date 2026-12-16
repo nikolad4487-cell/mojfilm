@@ -134,6 +134,8 @@ export function parse(files: string[]) {
       season: number;
       number: number;
       name: string;
+      description?: string;
+      duration?: number;
       status: string;
       download: boolean;
     }[] = [];

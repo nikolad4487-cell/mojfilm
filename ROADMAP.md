@@ -2,7 +2,7 @@
 
 | Faza | Dostupno sada | Preostali rad |
 |---|---|---|
-| V1.0 | Demo, kategorije, epizode, tražilica, osnovni SEO i SQL | Integracijski test na Supabaseu, stvarni playeri, popularnost, uređivanje metapodataka, stari URL-ovi i 301 |
+| V1.0 | Demo, kategorije, epizode, tražilica, osnovni SEO i SQL | Integracijski test na Supabaseu, stvarni playeri, popularnost, stari URL-ovi i 301 |
 | V1.1 | Administratorski uvoz, probni izvještaj, skice, osnovni Video Checker | Stvarna provjera prava i videa, korisničko sučelje koša, zamjena izvora, uređivanje i grupne radnje, red čekanja za velike uvoze |
 | V1.2 | FFmpeg za lokalnu datoteku | TMDB povezivanje, ručni odabir, automatski odabir slike i provjera Storagea |
 | V1.3 | Drive player i osnovno čitanje statusa uz ključ | OAuth za više računa, šifrirani tokeni, odabir mapa, radnik za sinkronizaciju i pravila objave |
@@ -81,3 +81,7 @@ Dodana obrada ZIP-a u pregledniku i preuzimanje obrađenih slika. Preostaje prov
 
 ## Veći posteri
 Ujednačena priprema pojedinačnih slika i ZIP-a. Ostaje provjera na produkcijskom spremniku.
+
+## Uređivanje objava
+- Dostupno nakon migracije 006. Administrator može mijenjati podatke objava i epizoda, dodavati sezone te odabrati nove epizode za objavu.
+- Lokalno provjereno u pregledniku sa simuliranim Supabase API-jem i zasebno u PGliteu. Preostaje provjera na stvarnom Supabase projektu nakon primjene SQL-a.

@@ -370,3 +370,63 @@ test("Grupno i automatsko odobravanje preuzimanja s Diska", async () => {
     await pg.close();
   }
 });
+
+import {editTitle} from "../lib/editor.ts";
+import {entry,eligible} from "../lib/publish.ts";
+test("Uređivanje objave čuva URL, slike i stare epizode uz odvojenu potvrdu novih",async()=>{
+ const pg=new PGlite();
+ const actor="00000000-0000-0000-0000-000000000001";
+ try{
+ await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';");
+ for(const n of ["001_catalog","003_manual","006_edit_published","006_edit_published"])await pg.exec(readFileSync("supabase/migrations/"+n+".sql","utf8"));
+ await pg.query("insert into auth.users values($1)",[actor]);
+ await pg.query("insert into roles values($1,'admin')",[actor]);
+ await pg.exec("set role service_role");
+ const get=async(k)=>(await pg.query("select payload,catalog from migration_records join titles using(id) where id=$1",[k])).rows[0];
+ const add=(r,fresh)=>pg.query("select add_drive_video($1,$2,$3)",[r,fresh,actor]);
+ for(const kind of ["filmovi","crtici","serije"]){
+ const first=manualDraft({kind,title:"Test",language:"hrvatski",translation:"Sinkronizirano",season:"1",number:"1",video:"https://drive.google.com/file/d/testvideo123"+kind+"/view"},[]);
+ await add(first,true);
+ const initial=entry(first,first.videos);
+ initial.episodes[0].thumbnail="/test.webp";
+ const k=first.key;
+ await pg.query("select publish_catalog($1,$2,$3)",[k,initial,actor]);
+ const apply=({payload,catalog},body,user=actor)=>{
+ const edit=editTitle(payload,catalog,body,eligible);
+ return pg.query("select edit_published($1,$2,$3,$4,$5,$6)",[k,payload,catalog,edit.draft,edit.catalog,user]);
+ };
+ const body={title:"Novo ime",year:"2020",genre:"Drama",age:"12",description:"Novi opis",episodes:[],convert:kind==="filmovi"};
+ const state=await get(k);
+ await assert.rejects(apply(state,body,"00000000-0000-0000-0000-000000000002"),/Zabranjeno/);
+ await apply(state,body);
+ await assert.rejects(apply(state,body),/promijenjen/);
+ const renamed=await get(k);
+ assert.equal(renamed.catalog.title,body.title);
+ assert.equal(renamed.catalog.description,body.description);
+ assert.equal(renamed.catalog.path,first.path);
+ assert.equal(renamed.catalog.episodes[0].number,1);
+ const next=manualDraft({key:k,season:"2",number:"1",video:"https://drive.google.com/file/d/testvideo456"+kind+"/preview"},[renamed.payload]);
+ await add(next,false);
+ const withDraft=await get(k);
+ const edits={...body,convert:false,episodes:[{index:1,name:"Nastavak",description:"Opis epizode",duration:"30",publish:false}]};
+ await apply(withDraft,edits);
+ const updated=await get(k);
+ assert.equal(updated.catalog.episodes.length,1);
+ assert.equal(updated.payload.videos[1].duration,30);
+ edits.episodes[0].publish=true;
+ assert.throws(()=>apply(updated,edits),/prava/);
+ edits.rights=true;
+ await pg.query("update video_sources set trashed_at=now() where variant=$1 and url=$2",[k,next.videos[1].url]);
+ await assert.rejects(apply(updated,edits),/Nedostupan/);
+ await pg.query("update video_sources set trashed_at=null where variant=$1",[k]);
+ await apply(updated,edits);
+ const saved=await get(k);
+ assert.deepEqual(saved.catalog.episodes.map(e=>e.url),next.videos.map(v=>v.url));
+ assert.equal(saved.catalog.episodes[0].thumbnail,"/test.webp");
+ assert.equal(saved.catalog.episodes[1].duration,30);
+ assert.equal(saved.catalog.episodes[1].description,"Opis epizode");
+ assert.equal(entry(saved.payload,saved.payload.videos).year,"2020");
+ assert.equal((await pg.query("select count(*)::int n from episodes e join seasons s on e.season=s.id where s.variant=$1 and e.name='Nastavak' and duration=30",[k])).rows[0].n,1);
+ }
+ }finally{await pg.close()}
+});
