@@ -150,12 +150,42 @@ function Row({ name, films }: { name: string; films: Film[] }) {
     </section>
   );
 }
+// Odaberi način prije prvog zahtjeva za Drive, uključujući otvaranje izravne poveznice.
+const driveKey = "mojfilm-drive-mode";
+function driveMode() {
+  if (!("credentialless" in HTMLIFrameElement.prototype)) return "unsupported";
+  try {
+    const saved = localStorage.getItem(driveKey);
+    if (saved === "isolated" || saved === "standard") return saved;
+  } catch {
+    /* Dostupno i kad je spremanje postavki isključeno. */
+  }
+  return /Android/i.test(navigator.userAgent) ? "isolated" : "standard";
+}
 function Player({ f, start }: { f: Film; start: boolean }) {
   const [index, set] = useState(0),
     [active, show] = useState(start);
   const [attempt, retry] = useState(0);
+  const preference = useSyncExternalStore(
+    subscribe,
+    driveMode,
+    () => "pending",
+  );
+  const [override, changeMode] = useState<string>();
+  const mode = override ?? preference;
   const ep = f.episodes[index];
   if (!ep) return <p>Nema dostupnog videa.</p>;
+  const drive = ep.url.startsWith("https://drive.google.com/");
+  const isolated = drive && mode === "isolated";
+  function switchMode() {
+    const next = isolated ? "standard" : "isolated";
+    try {
+      localStorage.setItem(driveKey, next);
+      window.dispatchEvent(new Event("storage"));
+    } catch {
+      changeMode(next);
+    }
+  }
   const seasons = [...new Set(f.episodes.map((e) => e.season))];
   const showSeasons = seasons.length > 1;
   const select = (i: number) => {
@@ -199,14 +229,40 @@ function Player({ f, start }: { f: Film; start: boolean }) {
         />
       ) : (
         <>
-          <iframe
-            key={ep.url + ":" + attempt}
-            referrerPolicy="strict-origin-when-cross-origin"
-            title={ep.name || f.title}
-            src={ep.url}
-            allow="fullscreen; encrypted-media; picture-in-picture"
-            allowFullScreen
-          />
+          {drive && mode === "pending" ? (
+            <div
+              className="aspect-video bg-black"
+              aria-label="Učitavanje playera"
+            />
+          ) : (
+            <iframe
+              key={ep.url + ":" + attempt + ":" + isolated}
+              {...(isolated ? { credentialless: true } : {})}
+              referrerPolicy="strict-origin-when-cross-origin"
+              title={ep.name || f.title}
+              src={ep.url}
+              allow="fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          )}
+          {drive && mode !== "pending" && mode !== "unsupported" && (
+            <div className="flex items-center flex-wrap gap-3">
+              <small>
+                {isolated
+                  ? "Player bez Google prijave"
+                  : "Standardni Google player"}
+              </small>
+              <button
+                type="button"
+                className="underline text-sm"
+                onClick={switchMode}
+              >
+                {isolated
+                  ? "Koristi standardni player"
+                  : "Pokreni bez Google prijave"}
+              </button>
+            </div>
+          )}
           <div className="flex items-center flex-wrap gap-3 mb-3">
             <button className="pill" onClick={() => retry((n) => n + 1)}>
               Ponovno učitaj player

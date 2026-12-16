@@ -62,3 +62,6 @@ Zupčanik otvara izbor veličine kartica, opisa, podataka ispod naslova i smanje
 
 ## Pouzdanost prikaza
 Ponovno učitavanje playera i otvaranje odabrane epizode na službenoj stranici. Manji upiti za slike, obnova isteklih poveznica javnih naslova i zamjenska slika pri pogrešci.
+
+## Google Drive na Androidu
+Na podržanim preglednicima na Androidu player počinje u odvojenoj sesiji. Moguće je prebaciti se na standardni način i zapamtiti odabir u pregledniku.

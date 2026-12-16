@@ -84,6 +84,36 @@ const browser = await chromium.launch({
 try {
   const p = await browser.newPage();
   const base = "http://127.0.0.1:3251";
+  const mobile = await browser.newPage({
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36",
+  });
+  mobile.setDefaultTimeout(10000);
+  const requests = [];
+  await mobile.route("https://images.invalid/**", (r) => r.abort());
+  await mobile.route("https://drive.google.com/**", async (r) => {
+    requests.push(r.request().url());
+    await r.fulfill({
+      contentType: "text/html",
+      body: '<body><script>document.body.textContent=window.credentialless?"Odvojeno":"Standardno"</script></body>',
+    });
+  });
+  const frame = mobile.frameLocator("iframe");
+  await mobile.goto(base + path);
+  await frame.getByText("Odvojeno").waitFor();
+  assert.deepEqual(requests, [url]);
+  await mobile.getByText("Koristi standardni player").click();
+  await frame.getByText("Standardno").waitFor();
+  await mobile.reload();
+  await frame.getByText("Standardno").waitFor();
+  await mobile.getByText("Pokreni bez Google prijave").click();
+  await frame.getByText("Odvojeno").waitFor();
+  await mobile.close();
+  console.log(
+    "Android – odvojeni okvir od prvog zahtjeva i trajna promjena načina OK",
+  );
   p.setDefaultTimeout(15000);
   await p.route("https://drive.google.com/**", (r) => r.abort());
   await p.route("https://images.invalid/**", (r) => r.fulfill({ status: 403 }));
@@ -96,6 +126,7 @@ try {
   await p.goto(base + path);
   await p.locator('.episode img[src="/kino.png"]').waitFor();
   assert.equal(refreshed, true);
+  assert.equal(await p.locator("iframe").getAttribute("credentialless"), null);
   assert.equal(
     await p.getByText(/Otvori na Google disku/).getAttribute("href"),
     url.replace("/preview", "/view"),

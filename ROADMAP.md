@@ -54,3 +54,6 @@ Dodane su lokalne postavke i prilagodba vodoravnim, okomitim i kvadratnim slikam
 
 ## Dijagnostika reprodukcije
 Dodane kontrole za ponovno učitavanje i provjeru izvora. Za utvrđivanje uzroka blokade potrebno je usporediti ugrađeni i izravni prikaz u zahvaćenom pregledniku.
+
+## Reprodukcija na mobitelu
+Dodan je odvojeni okvir za Google Drive. Potrebna je potvrda reprodukcije na pogođenom Android uređaju s pravim Googleovim playerom.
