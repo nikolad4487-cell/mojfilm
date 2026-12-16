@@ -57,3 +57,6 @@ Dodane kontrole za ponovno učitavanje i provjeru izvora. Za utvrđivanje uzroka
 
 ## Reprodukcija na mobitelu
 Dodan je odvojeni okvir za Google Drive. Potrebna je potvrda reprodukcije na pogođenom Android uređaju s pravim Googleovim playerom.
+
+## Prikaz bez Google prijave
+Automatski odvojeni okvir proširen je na sve podržane preglednike. Za privatne datoteke ostaje izravna poveznica na Disk.

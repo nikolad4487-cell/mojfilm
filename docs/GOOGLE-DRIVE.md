@@ -37,6 +37,6 @@ Ručna provjera popisa ne mijenja bazu. Gumb Sakrij video iz objave traži potvr
 
 Gumb „Provjeri i sakrij Googleove zabrane” traži potvrdu za cijeli popis. Poslužitelj ponovno čita Googleov prikaz i povlači samo objavljene izvore s izričitom porukom o kršenju uvjeta. Status 403, privatnost, preusmjeravanje i mrežna pogreška sami ne pokreću povlačenje. Ostavite karticu otvorenu do kraja. Ako se postupak prekine, već spremljene promjene ostaju i provjera se može ponoviti. Izvještaj prikazuje broj jedinstvenih zabrana i broj skrivenih kombinacija naslova i izvora. Ostale epizode ostaju dostupne. Ako nestane posljednji izvor, naslov prelazi u skicu.
 
-### Player na Androidu
+### Player bez Google prijave
 
-Na Androidu s podrškom za `iframe credentialless` prvi se zahtjev šalje u odvojenom kontekstu bez postojeće Googleove prijave. To pomaže kada javni pregled radi samo u anonimnoj kartici. Ne mijenjaju se dozvole datoteke ni prijava na MojFilm. Ako video zahtijeva Google račun, odaberite „Koristi standardni player”. Za povratak odaberite „Pokreni bez Google prijave”. Izbor se pamti za Drive videozapise u tom pregledniku. Na računalima je standardni način zadani, a preglednici bez podrške zadržavaju obični player. Otvaranje na Google disku i dalje koristi standardnu sesiju preglednika ili aplikaciju.
+MojFilm za sve Drive videozapise odmah postavlja `iframe credentialless`. Podržani preglednici učitavaju player bez postojeće Google prijave na mobitelu i računalu. Ostali preglednici zanemaruju atribut. Nema ručnog prebacivanja. Za datoteke koje zahtijevaju prijavu upotrijebite „Otvori na Google disku”. Dozvole datoteka i prijava na MojFilm ostaju iste.

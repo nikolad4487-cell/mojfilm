@@ -101,18 +101,23 @@ try {
     });
   });
   const frame = mobile.frameLocator("iframe");
+  await mobile.addInitScript(() =>
+    localStorage.setItem("mojfilm-drive-mode", "standard"),
+  );
   await mobile.goto(base + path);
   await frame.getByText("Odvojeno").waitFor();
   assert.deepEqual(requests, [url]);
-  await mobile.getByText("Koristi standardni player").click();
-  await frame.getByText("Standardno").waitFor();
+  assert.equal(
+    await mobile
+      .getByText(/Koristi standardni player|Pokreni bez Google prijave/)
+      .count(),
+    0,
+  );
   await mobile.reload();
-  await frame.getByText("Standardno").waitFor();
-  await mobile.getByText("Pokreni bez Google prijave").click();
   await frame.getByText("Odvojeno").waitFor();
   await mobile.close();
   console.log(
-    "Android – odvojeni okvir od prvog zahtjeva i trajna promjena načina OK",
+    "Android – odvojeni okvir od prvog zahtjeva i nakon osvježavanja OK",
   );
   p.setDefaultTimeout(15000);
   await p.route("https://drive.google.com/**", (r) => r.abort());
@@ -126,7 +131,7 @@ try {
   await p.goto(base + path);
   await p.locator('.episode img[src="/kino.png"]').waitFor();
   assert.equal(refreshed, true);
-  assert.equal(await p.locator("iframe").getAttribute("credentialless"), null);
+  assert.equal(await p.locator("iframe").getAttribute("credentialless"), "");
   assert.equal(
     await p.getByText(/Otvori na Google disku/).getAttribute("href"),
     url.replace("/preview", "/view"),

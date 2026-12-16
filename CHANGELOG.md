@@ -65,3 +65,6 @@ Ponovno učitavanje playera i otvaranje odabrane epizode na službenoj stranici.
 
 ## Google Drive na Androidu
 Na podržanim preglednicima na Androidu player počinje u odvojenoj sesiji. Moguće je prebaciti se na standardni način i zapamtiti odabir u pregledniku.
+
+## Automatsko učitavanje Drive playera
+Uklonjen je izbor načina rada. Ugrađeni player odmah traži odvojenu sesiju na svim uređajima.
