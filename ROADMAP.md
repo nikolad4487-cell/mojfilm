@@ -69,3 +69,6 @@ Grupna obrada implementirana. Potrebno pokrenuti na produkcijskom katalogu i pre
 
 ## Numeracija epizoda
 Dodan pregled uzastopnih nizova koji počinju nakon 1 i povratni ispravak prikaza. Preostaje provjera stvarnog produkcijskog kataloga. Nizovi s prazninama ili ponovljenim brojevima ostaju nepromijenjeni.
+
+## Slike s računala
+Dostupni su pregled parova i grupno spremanje u Supabase Storage. Potrebno je odabrati stvarne datoteke i provjeriti parove u produkciji. Dvosmislene nazive treba razriješiti pojedinačno.

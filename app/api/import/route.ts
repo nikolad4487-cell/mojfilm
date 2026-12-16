@@ -484,6 +484,7 @@ export async function POST(req: Request) {
           row,
           String(form.get("slot")),
           file,
+          form.get("onlyMissing") !== "1",
         );
       } catch {
         return fail(

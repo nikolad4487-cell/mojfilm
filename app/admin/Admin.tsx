@@ -1,5 +1,6 @@
 "use client";
 import Automatic from "./Automatic";
+import Photos from "./Photos";
 import type { Review } from "../../lib/numbering";
 import Manual from "./Manual";
 import { Delete, Cleanup } from "./Delete";
@@ -434,6 +435,15 @@ export default function Admin({
       )}
       {stored && activeRows && activeRows.length > 0 && (
         <>
+          <Photos
+            key={JSON.stringify(result.review)}
+            rows={activeRows}
+            reviews={result.review ?? []}
+            images={result.images ?? {}}
+            saved={(path, url) =>
+              set((old) => ({ ...old, images: { ...old.images, [path]: url } }))
+            }
+          />
           <Batch rows={activeRows} published={result.published || []} />
           <div className="my-4">
             <h2>Potvrde za sve naslove</h2>

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Film, Episode } from "./catalog";
 
 export type Review = {
+  id: string;
   key: string;
   title: string;
   season: number;
@@ -53,6 +54,7 @@ export function numbering(
       );
     const corrected = choices.get(key) ?? (reported || labelled);
     review.push({
+      id,
       key,
       title: [film.title, film.language].filter(Boolean).join(" · "),
       season,

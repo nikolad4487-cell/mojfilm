@@ -78,3 +78,6 @@ Jedna grupna potvrda za dostupne preglede videa, objavu skica i preuzimanje javn
 ## Numeracija epizoda
 - Engleski Sailor Moon Cosmos - Movie s dijelovima 2 i 3 u prvoj sezoni prikazuje 1 i 2. Za druge uzastopne nizove koji počinju nakon 1 automatski ispravak vrijedi kad nazivi svih dijelova potvrđuju niz od 1.
 - U administraciji pod „Provjera brojeva epizoda” moguće je promijeniti prikaz za pojedinu objavljenu sezonu i vratiti izvorne brojeve. Odluka u postojećoj tablici settings vrijedi za isti popis izvora i brojeva. Izvorni brojevi u administraciji ostaju sačuvani radi sličica i upravljanja videima.
+
+## Grupni prijenos slika
+U administraciji se može odabrati više JPG, PNG i WebP datoteka. Uparivanje koristi naziv naslova, slug ili ime prve WordPress slike za poster te oznaku S01E02 za epizodu. Prije prijenosa administrator može isključiti pojedine parove. Grupni prijenos ne prepisuje datoteke u spremniku.

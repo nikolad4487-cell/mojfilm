@@ -94,3 +94,42 @@ test("Veliki katalog dohvaća slike u manjim skupinama", async () => {
   };
   assert.equal(Object.keys(await imageLinks(client, keys)).length, 93);
 });
+
+import { photoPlan } from "../lib/photo-match.ts";
+test("Slike s računala prate ispravljene brojeve i preskaču dvojbene parove", () => {
+  const row = {
+    key: "a",
+    title: "Čarobni grad",
+    language: "hrvatski",
+    images: ["https://example.org/stari-poster.png"],
+    videos: [{ season: 1, number: 2 }],
+  };
+  const reviews = [{ id: "a", season: 1, numbers: [2, 3], corrected: true }];
+  const plan = (names, rows = [row], images = {}) =>
+    photoPlan(
+      names.map(
+        (name) => new File([file], name + ".png", { type: "image/png" }),
+      ),
+      rows,
+      reviews,
+      images,
+    );
+  const items = plan([
+    "carobni-grad S01E01",
+    "stari-poster",
+    "Čarobni grad S01E03",
+    "ostalo",
+  ]);
+  assert.deepEqual(
+    items.map((i) => i.selected),
+    [true, true, false, false],
+  );
+  assert.equal(items[0].path, "a/1-2.webp");
+  assert.equal(items[1].slot, "poster");
+  assert.ok(plan(["stari-poster", "Čarobni grad"]).every((i) => !i.selected));
+  assert.equal(plan(["Čarobni grad"], [row, row])[0].selected, false);
+  assert.equal(
+    plan(["Čarobni grad"], [row], { "a/poster.webp": "x" })[0].selected,
+    false,
+  );
+});

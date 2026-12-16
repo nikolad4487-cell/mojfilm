@@ -235,6 +235,31 @@ try {
   await p.getByText("Slika je spremljena.").waitFor();
   assert.ok(webp);
   assert.equal(await editor.count(), 0);
+  const photos = p
+    .locator("details")
+    .filter({ hasText: "Grupno dodaj slike s računala" })
+    .first();
+  await photos.locator("summary").first().click();
+  const buffer = await sharp("public/kino.png")
+    .resize(100, 100)
+    .png()
+    .toBuffer();
+  await photos
+    .locator("input[type=file]")
+    .setInputFiles(
+      ["Test 1 S01E01.png", "X.png"].map((name) => ({
+        name,
+        mimeType: "image/png",
+        buffer,
+      })),
+    );
+  await photos.getByText(/Nema podudaranja/).waitFor();
+  const upload = p.waitForRequest((req) => req.url().includes("action=image"));
+  await photos.getByText("Spremi odabrane slike (1)").click();
+  const sent = (await upload).postDataBuffer().toString("latin1");
+  assert.ok(sent.includes("onlyMissing") && sent.includes("1-1"));
+  await photos.getByText(/Spremljeno/).waitFor();
+  await photos.locator("summary").first().click();
   const group = p.locator("fieldset").first();
   assert.equal(await group.getByText(/Prazna skica/).count(), 0);
   assert.equal(
