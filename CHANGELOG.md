@@ -85,3 +85,6 @@ U administraciji se može odabrati više JPG, PNG i WebP datoteka. Uparivanje ko
 ## Skice slika
 - Grupni unos zadržava slike bez jasnog para i datoteke s prefiksom `SKICA -` u lokalnim skicama prijavljenog administratora. Slike istog sadržaja spremaju se jednom.
 - Skica ima pretpregled, ručni izbor naslova i mogućnost uklanjanja. Spremanje postera ne stvara naslov i ne prepisuje datoteku u spremniku.
+
+## ZIP s posterima
+- Administracija lokalno raspakirava izvorni ZIP, prepoznaje provjerene postere prema sadržaju i nudi izravno preuzimanje pripremljene arhive. Za spremanje odabranih slika nije potrebno preuzimati novi ZIP.

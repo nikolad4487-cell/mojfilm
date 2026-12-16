@@ -37,9 +37,38 @@ export default function Photos({
       active = false;
     };
   }, [actor]);
+  const [download, link] = useState("");
+  useEffect(
+    () => () => {
+      if (download) URL.revokeObjectURL(download);
+    },
+    [download],
+  );
   async function load(files: File[]) {
     wait(true);
     say("");
+    link("");
+    set([]);
+    if (files.some((f) => /\.zip$/i.test(f.name))) {
+      if (files.length !== 1) {
+        say("Odaberi samo jednu ZIP datoteku.");
+        wait(false);
+        return;
+      }
+      say("Pripremam slike…");
+      try {
+        const { readPosters, posterZip } = await import("./poster-archive");
+        files = await readPosters(files[0]);
+        link(await posterZip(files));
+        say("Pripremljeno slika: " + files.length);
+      } catch {
+        say(
+          "Provjeri ZIP. Podržane su nezaštićene arhive do 32 MB i do 64 MB raspakiranih slika.",
+        );
+        wait(false);
+        return;
+      }
+    }
     const list = photoPlan(files, rows, reviews, images);
     const unmatched = list.filter((x) => x.draft);
     try {
@@ -148,17 +177,26 @@ export default function Photos({
         Provjeri parove prije spremanja. Postojeće slike u spremniku ostaju
         sačuvane. Na objavljenim naslovima nove slike odmah su javne.
       </p>
+      <p>
+        Možeš odabrati i izvorni slike.zip (do 32 MB). Arhiva se obrađuje u
+        pregledniku. Pregledaj parove prije spremanja.
+      </p>
       <input
         type="file"
         multiple
         disabled={busy}
-        accept="image/png,image/jpeg,image/webp"
+        accept=".zip,application/zip,image/png,image/jpeg,image/webp"
         onChange={(e) => {
           void load(Array.from(e.target.files ?? []));
           e.target.value = "";
         }}
       />
       <p role="status">{message}</p>
+      {download && (
+        <a className="pill my-3" href={download} download="MojFilm-posteri.zip">
+          Preuzmi pripremljeni ZIP
+        </a>
+      )}
       {plan.map((item, i) => (
         <label className="block my-2 break-words" key={i}>
           <input

@@ -75,3 +75,6 @@ Dostupni su pregled parova i grupno spremanje u Supabase Storage. Potrebno je od
 
 ## Ručno povezivanje postera
 Skice slika dostupne su u pregledniku u kojem je obavljen odabir datoteka. Preostaju provjera s produkcijskim katalogom i, po potrebi, sinkronizacija skica među uređajima.
+
+## Arhive slika
+Dodana obrada ZIP-a u pregledniku i preuzimanje obrađenih slika. Preostaje provjera s produkcijskim naslovima i spremnikom.

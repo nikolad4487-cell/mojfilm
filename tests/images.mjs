@@ -133,3 +133,36 @@ test("Slike s računala prate ispravljene brojeve i preskaču dvojbene parove", 
     false,
   );
 });
+
+import { zipSync, unzipSync } from "fflate";
+import { readPosters, posterZip } from "../app/admin/poster-archive.ts";
+
+test("ZIP postera ostaje lokalni, uklanja putanje i čuva obje istoimene slike", async () => {
+  const png = new Uint8Array(await file.arrayBuffer());
+  const zip = new File(
+    [
+      zipSync({
+        "a/test.png": png,
+        "b/test.png": png,
+        "a/upute.txt": new Uint8Array([0]),
+      }),
+    ],
+    "slike.zip",
+  );
+  const files = await readPosters(zip);
+  assert.deepEqual(
+    files.map((f) => f.name),
+    ["test.png", "test.png"],
+  );
+  const link = await posterZip(files);
+  try {
+    const result = unzipSync(
+      new Uint8Array(await (await fetch(link)).arrayBuffer()),
+    );
+    assert.deepEqual(Object.keys(result), ["test.png", "1-test.png"]);
+    assert.deepEqual(result["1-test.png"], png);
+  } finally {
+    URL.revokeObjectURL(link);
+  }
+  await assert.rejects(readPosters(new File([zipSync({})], "prazno.zip")));
+});
