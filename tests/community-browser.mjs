@@ -204,6 +204,34 @@ try {
   console.log(
     "Račun, glas, komentar, lista, poveznica za preuzimanje i forum OK",
   );
+  Object.assign(tables.titles[0].catalog, {
+    title: "Sailor Moon Cosmos - Movie",
+    language: "engleski",
+    episodes: [2, 3].map((number) => ({
+      number,
+      season: 1,
+      name: "Epizoda " + number,
+      url: number === 2 ? url : url.replace("123", "456"),
+    })),
+  });
+  await p.goto(base + path);
+  await p.locator(".episode").filter({ hasText: "1. Epizoda 1" }).waitFor();
+  await p.locator("header .account").getByText("Ana").waitFor();
+  await p.getByText(/Preuzmi.*S1 E1/).waitFor();
+  await p
+    .locator(".episode")
+    .last()
+    .evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+  await p.waitForLoadState("networkidle");
+  await p.locator(".episode").filter({ hasText: "2. Epizoda 2" }).click();
+  await p.locator('iframe[title="Epizoda 2"]').waitFor();
+  assert.equal(
+    await p.locator("iframe").getAttribute("src"),
+    url.replace("123", "456"),
+  );
+  console.log("Numeracija i odabir drugog dijela OK");
 } finally {
   await browser.close();
   server.close();

@@ -1,3 +1,4 @@
+import { numbering } from "./numbering";
 import { imageLinks } from "./images";
 import { createClient } from "@supabase/supabase-js";
 import { demo, type Film } from "./catalog";
@@ -31,7 +32,11 @@ export async function catalog(): Promise<Film[]> {
     .eq("rights", true)
     .order("updated_at", { ascending: false });
   if (error) throw Error("Katalog nije dostupan");
-  const approved = new Set(await downloads(client));
+  const [choices, offline] = await Promise.all([
+    numberChoices(client),
+    downloads(client),
+  ]);
+  const approved = new Set(offline);
   const images = await imageLinks(
     client,
     data.map((r) => r.id),
@@ -69,6 +74,7 @@ export async function catalog(): Promise<Film[]> {
         ),
       ),
     }))
+    .map((f) => ({ ...f, episodes: numbering(f.id, f, choices).episodes }))
     .filter(
       (f) => f.episodes.length && /^\/[\w-]+\/[\w-]+\/[\w-]+\/$/.test(f.path),
     );
@@ -88,4 +94,19 @@ export async function downloads(client: NonNullable<ReturnType<typeof db>>) {
     keys.push(...data.map((x) => x.variant + ":" + x.url));
     if (data.length < 500) return keys;
   }
+}
+
+export async function numberChoices(
+  client: NonNullable<ReturnType<typeof db>>,
+) {
+  const choices = new Map<string, boolean>();
+  const { data, error } = await client
+    .from("settings")
+    .select("key,value")
+    .like("key", "numbering:%");
+  if (error) throw error;
+  for (const item of data ?? [])
+    if (typeof item.value?.corrected === "boolean")
+      choices.set(item.key, item.value.corrected);
+  return choices;
 }

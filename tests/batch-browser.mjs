@@ -32,7 +32,8 @@ rows.push({
   },
 });
 const writes = [];
-let automatic = false;
+let automatic = false,
+  numbering;
 const hidden = [];
 let refreshes = 0,
   logouts = 0;
@@ -56,6 +57,14 @@ const server = http
     if (path === "/auth/v1/user") data = user;
     if (path === "/rest/v1/settings")
       data = [{ value: automatic ? user.id : null }];
+    if (path === "/rest/v1/settings" && req.method === "POST") {
+      let body = "";
+      for await (const part of req) body += part;
+      numbering = JSON.parse(body);
+      data = [];
+    }
+    if (path === "/rest/v1/settings" && req.url.includes("numbering"))
+      data = numbering ? [numbering] : [];
     if (path === "/rest/v1/rpc/manage_downloads") {
       let body = "";
       for await (const part of req) body += part;
@@ -73,6 +82,25 @@ const server = http
         : req.url.includes("catalog")
           ? []
           : [{ id: rows[0].payload.key }];
+    if (
+      path === "/rest/v1/titles" &&
+      req.url.includes("catalog") &&
+      req.url.includes("published=eq.true")
+    )
+      data = [
+        {
+          id: rows[0].payload.key,
+          catalog: {
+            title: "Serija",
+            language: "engleski",
+            episodes: [2, 3].map((number) => ({
+              ...video,
+              number,
+              url: video.url + number,
+            })),
+          },
+        },
+      ];
     if (
       path === "/rest/v1/titles" &&
       req.url.includes("catalog") &&
@@ -121,10 +149,18 @@ try {
   await p.reload();
   await p.getByText("Odjava").waitFor();
   assert.equal(refreshes, 0);
+  await p.getByText(/Provjera brojeva epizoda/).click();
+  await p.getByText("Prikaži od 1", { exact: true }).click();
+  await p.getByText(/Na stranici 1, 2/).waitFor();
+  assert.equal(numbering.value.corrected, true);
   await p.context().clearCookies({ name: "mf-access" });
   await p.reload();
   await p.getByText("Odjava").waitFor();
   assert.equal(refreshes, 1);
+  await p.getByText(/Provjera brojeva epizoda/).click();
+  await p.getByText("Vrati izvorne brojeve").click();
+  await p.getByText(/Na stranici 2, 3/).waitFor();
+  assert.equal(numbering.value.corrected, false);
   await p.getByText("Preuzimanja s Google diska", { exact: true }).click();
   p.once("dialog", (d) => d.accept());
   await p.getByText("Dopusti za sve postojeće i buduće videe").click();

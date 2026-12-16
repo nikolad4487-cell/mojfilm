@@ -66,3 +66,6 @@ Implementirane grupne dozvole i automatika. Preostaje primjena 005_offline.sql i
 
 ## Obrada kataloga
 Grupna obrada implementirana. Potrebno pokrenuti na produkcijskom katalogu i pregledati izvještaj o nedostupnim slikama.
+
+## Numeracija epizoda
+Dodan pregled uzastopnih nizova koji počinju nakon 1 i povratni ispravak prikaza. Preostaje provjera stvarnog produkcijskog kataloga. Nizovi s prazninama ili ponovljenim brojevima ostaju nepromijenjeni.

@@ -1,5 +1,6 @@
 "use client";
 import Automatic from "./Automatic";
+import type { Review } from "../../lib/numbering";
 import Manual from "./Manual";
 import { Delete, Cleanup } from "./Delete";
 import { eligible, type Row } from "../../lib/publish";
@@ -23,6 +24,7 @@ export default function Admin({
     [msg, say] = useState(""),
     [result, set] = useState<
       Partial<Report> & {
+        review?: Review[];
         offline?: string[];
         automatic?: boolean | null;
         published?: string[];
@@ -146,7 +148,9 @@ export default function Admin({
       if (local) remember(auth);
       login(true);
       say(json.message || "");
-      if (action === "downloads") {
+      if (action === "numbering") {
+        set((old) => ({ ...old, review: json.review }));
+      } else if (action === "downloads") {
         set((old) => ({
           ...old,
           offline: json.offline,
@@ -245,6 +249,43 @@ export default function Admin({
             Odjava
           </button>
           <button onClick={() => run("list")}>Spremljene skice</button>
+          {stored && !!result.review?.length && (
+            <details className="my-5">
+              <summary>
+                Provjera brojeva epizoda ({result.review.length})
+              </summary>
+              <p>
+                Ove objavljene sezone počinju nakon broja 1. Ako prva epizoda
+                zaista nedostaje, zadrži izvorne brojeve. Odluka vrijedi za
+                trenutačni popis videa.
+              </p>
+              {result.review.map((item) => (
+                <div key={item.key} className="my-4">
+                  <strong>
+                    {item.title} · {item.season}. sezona
+                  </strong>
+                  <p>
+                    Izvorno {item.numbers.join(", ")} · Na stranici{" "}
+                    {item.corrected
+                      ? item.numbers.map((_, i) => i + 1).join(", ")
+                      : item.numbers.join(", ")}
+                  </p>
+                  <button
+                    disabled={busy}
+                    type="button"
+                    onClick={() =>
+                      run("numbering", localKey, {
+                        key: item.key,
+                        corrected: !item.corrected,
+                      })
+                    }
+                  >
+                    {item.corrected ? "Vrati izvorne brojeve" : "Prikaži od 1"}
+                  </button>
+                </div>
+              ))}
+            </details>
+          )}
           {stored && activeRows && (
             <Automatic
               rows={activeRows}

@@ -215,3 +215,61 @@ test("Jedna obrada čuva poster, dodaje sliku epizode i dopušta samo javni Driv
   assert.equal(posts, 1);
   assert.equal(fetcher.mock.calls.length, 1);
 });
+
+import { numbering } from "../lib/numbering.ts";
+test("Numeriranje po sezoni čuva izvore, slike i ručne odluke", () => {
+  const film = {
+    title: "Sailor Moon Cosmos - Movie",
+    language: "engleski",
+    episodes: [2, 3].map((number) => ({
+      ...video,
+      number,
+      name: "Epizoda " + number,
+      url: "video" + number,
+      thumbnail: "slika" + number,
+    })),
+  };
+  const show = (f, choices = new Map()) => numbering("a", f, choices);
+  const fixed = show(film);
+  assert.deepEqual(
+    fixed.episodes.map((e) => [e.number, e.name, e.thumbnail, e.url]),
+    [
+      [1, "Epizoda 1", "slika2", "video2"],
+      [2, "Epizoda 2", "slika3", "video3"],
+    ],
+  );
+  assert.deepEqual(
+    show(film, new Map([[fixed.review[0].key, false]])).episodes,
+    film.episodes,
+  );
+  const other = { ...film, title: "Serija" };
+  assert.deepEqual(show(other).episodes, film.episodes);
+  const saved = new Map([[show(other).review[0].key, true]]);
+  assert.deepEqual(show(other, saved).episodes, fixed.episodes);
+  const changed = { ...other, episodes: other.episodes.slice(1) };
+  assert.deepEqual(show(changed, saved).episodes, changed.episodes);
+  const seasons = {
+    ...other,
+    episodes: [
+      ...film.episodes,
+      ...film.episodes.map((e, i) => ({
+        ...e,
+        season: 2,
+        name: "Dio " + (i + 1),
+      })),
+    ],
+  };
+  assert.deepEqual(
+    show(seasons).episodes.map((e) => e.number),
+    [2, 3, 1, 2],
+  );
+  for (const numbers of [[0], [1, 2], [2, 4], [2, 2]]) {
+    assert.equal(
+      show({
+        ...film,
+        episodes: numbers.map((number) => ({ ...video, number })),
+      }).review.length,
+      0,
+    );
+  }
+});

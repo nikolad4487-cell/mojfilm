@@ -1,3 +1,4 @@
+import { numbering } from "../../../lib/numbering";
 import { automate } from "../../../lib/automatic";
 import { manualDraft } from "../../../lib/manual";
 import { purgeHidden, removeItem } from "../../../lib/delete";
@@ -8,7 +9,7 @@ import { entry, batchProblem, eligible } from "../../../lib/publish";
 import { saveImage, imageLinks } from "../../../lib/images";
 import { parse, type Report } from "../../../lib/wxr";
 import { verify } from "../../../lib/check";
-import { db, settings, downloads } from "../../../lib/db";
+import { db, settings, downloads, numberChoices } from "../../../lib/db";
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
@@ -171,13 +172,35 @@ export async function POST(req: Request) {
         automatic: setting.data ? !!setting.data.value : null,
       };
     }
-    if (action === "list") {
+    if (action === "list" || (action === "numbering" && client)) {
       const rows = await loadRows();
       const live = client
-        ? await client.from("titles").select("id").eq("published", true)
+        ? await client.from("titles").select("id,catalog").eq("published", true)
         : null;
       if (live?.error) throw live.error;
+      const choices = client
+        ? await numberChoices(client)
+        : new Map<string, boolean>();
+      const review =
+        live?.data.flatMap((t) =>
+          t.catalog?.episodes ? numbering(t.id, t.catalog, choices).review : [],
+        ) ?? [];
+      if (action === "numbering" && client) {
+        if (Number(req.headers.get("content-length")) > 1024)
+          return fail("Prevelik zahtjev.");
+        const { key, corrected } = await req.json();
+        const item = review.find((r) => r.key === key);
+        if (!item || typeof corrected !== "boolean")
+          return fail("Osvježi popis epizoda.", 409);
+        const { error } = await client
+          .from("settings")
+          .upsert({ key, value: { corrected, actor } });
+        if (error) throw error;
+        item.corrected = corrected;
+        return reply({ review, message: "Prikaz brojeva je spremljen." });
+      }
       return reply({
+        review,
         rows,
         ...(client ? await downloadState() : {}),
         published: live?.data.map((t) => t.id) || [],
