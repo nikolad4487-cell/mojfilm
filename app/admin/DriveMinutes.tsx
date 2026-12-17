@@ -15,7 +15,7 @@ export default function DriveMinutes({
 }) {
   const [overwrite, replace] = useState(false),
     [busy, wait] = useState(false),
-    [report, set] = useState<string[]>([]),
+    [report, set] = useState<{ line: string; url?: string }[]>([]),
     [message, say] = useState("");
   const stop = useRef(false);
   const items = rows.flatMap((row) =>
@@ -73,7 +73,7 @@ export default function DriveMinutes({
         const lines = batch.map((item, j) => {
           const r: Result = data.results[j];
           if (!r.error) saved++;
-          return (
+          const line =
             item.label +
             " · " +
             (r.error ||
@@ -82,8 +82,11 @@ export default function DriveMinutes({
                 (r.seconds! % 60) +
                 " s → " +
                 r.minutes +
-                " min")
-          );
+                " min");
+          return {
+            line,
+            url: r.error ? item.url.replace(/\/preview$/, "/view") : undefined,
+          };
         });
         done += lines.length;
         set((old) => [...old, ...lines]);
@@ -155,8 +158,20 @@ export default function DriveMinutes({
         </a>
       )}
       <div className="max-h-80 overflow-auto">
-        {report.map((line, i) => (
-          <div key={i}>{line}</div>
+        {report.map(({ line, url }, i) => (
+          <div key={i}>
+            {line}{" "}
+            {url && (
+              <a
+                className="underline"
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Otvori na Disku ↗
+              </a>
+            )}
+          </div>
         ))}
       </div>
     </details>

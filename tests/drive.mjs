@@ -117,3 +117,36 @@ test("Minute s Diska zaokružuju se tek od 30 sekundi", async () => {
   for(const result of [await check({}),await check({videoMediaMetadata,trashed:true}),await check({},403),await check({},429)])
     assert.ok(result.error && !result.minutes);
 });
+
+import { durationReader } from "../lib/drive-duration.ts";
+test("Tri odgovora 404 koriste samo jednu obnovu OAuth prijave u grupi", async () => {
+  const env = {
+    GOOGLE_DRIVE_API_KEY:"public-key", GOOGLE_CLIENT_ID:"mock",
+    GOOGLE_CLIENT_SECRET:"secret", GOOGLE_DRIVE_REFRESH_TOKEN:"refresh"
+  };
+  let refresh=0, publicReads=0, privateReads=0;
+  const read=durationReader(env,async(url,options)=>{
+    if(url==="https://oauth2.googleapis.com/token"){
+      refresh++;
+      assert.equal(options.body.get("refresh_token"),"refresh");
+      return Response.json({access_token:"new-token"});
+    }
+    if(options.headers.get("X-Goog-Api-Key")){
+      publicReads++;
+      assert.equal(options.headers.has("Authorization"),false);
+      return Response.json({},{status:404});
+    }
+    privateReads++;
+    assert.equal(options.headers.get("Authorization"),"Bearer new-token");
+    return Response.json({mimeType:"video/mp4",videoMediaMetadata:{durationMillis:"2854000"}});
+  });
+  const result=await Promise.all([1,2,3].map(i=>read("examplevideo"+i)));
+  assert.deepEqual(result.map(r=>r.minutes),[48,48,48]);
+  assert.deepEqual([refresh,publicReads,privateReads],[1,3,3]);
+});
+test("Sam API ključ ne potvrđuje brisanje nakon 404",async()=>{
+  const read=durationReader({GOOGLE_DRIVE_API_KEY:"mock"},async()=>Response.json({},{status:404}));
+  const result=await read("examplevideo123");
+  assert.match(result.error,/404.*Brisanje nije potvrđeno/);
+  assert.equal(result.minutes,undefined);
+});

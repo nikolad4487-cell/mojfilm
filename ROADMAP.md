@@ -101,3 +101,6 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 ## Google Drive i trajanja
 - Dodan je ručno pokrenut skupni dohvat trajanja iz metapodataka Drivea uz migraciju 008. Lokalno su provjereni odgovori simuliranog API-ja i spremanje u PGliteu.
 - Preostaje provjera sa stvarnim Google računom i produkcijskim Supabaseom. Gumb ne obrađuje YouTube niti pokreće pozadinsku sinkronizaciju.
+
+## Ovlasti za trajanje na Disku
+- Obnova pristupa testirana je simulacijom triju odgovora 404. Preostaje provjera stvarnim ovlaštenim računom. Postavke OAuth klijenta unose se na poslužitelju.

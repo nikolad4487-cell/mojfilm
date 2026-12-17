@@ -1,4 +1,4 @@
-import { driveMinutes } from "../../../lib/drive-duration";
+import { durationReader } from "../../../lib/drive-duration";
 import { editTitle, revision } from "../../../lib/editor";
 import { numbering } from "../../../lib/numbering";
 import { automate } from "../../../lib/automatic";
@@ -247,10 +247,8 @@ export async function POST(req: Request) {
       "U Supabase SQL Editoru prvo pokreni 002_delete_catalog.sql.";
     if (action === "minutes" && client) {
       if (size > 16000) return fail("Prevelik zahtjev.");
-      if (
-        !process.env.GOOGLE_DRIVE_API_KEY &&
-        !process.env.GOOGLE_DRIVE_ACCESS_TOKEN
-      )
+      const driveMinutes = durationReader();
+      if (!driveMinutes)
         return fail(
           "Na Vercelu postavi GOOGLE_DRIVE_API_KEY za Google Drive API i ponovno objavi aplikaciju.",
         );
@@ -284,7 +282,10 @@ export async function POST(req: Request) {
       const rows = new Map<string, Row>(
         data.map((x) => [x.payload.key, x.payload]),
       );
-      const requests = new Map<string, ReturnType<typeof driveMinutes>>();
+      const requests = new Map<
+        string,
+        ReturnType<NonNullable<typeof driveMinutes>>
+      >();
       const results = await Promise.all(
         items.map(async ({ key, index, url, duration }) => {
           const video = rows.get(key)?.videos[index];

@@ -113,3 +113,6 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 ## Skupno spremanje trajanja s Google diska
 - Administrator može dohvatiti trajanja filmova, crtića i epizoda u grupama i vidjeti izvorne sekunde te zaokružene minute. Postojeće vrijednosti zamjenjuju se samo uz potvrdu.
 - Migracija 008 sprema minute u skice, epizode i postojeće javne prikaze u jednoj transakciji po grupi.
+
+## Pristup trajanju preko Google računa
+- Nakon greške pristupa omogućen je ponovni dohvat uz konfiguriranu OAuth obnovu. Izvještaj nudi otvaranje problematičnog videa na Disku i pojašnjava HTTP 404.
