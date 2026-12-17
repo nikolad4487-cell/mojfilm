@@ -111,3 +111,7 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 ## Numeracija Cosmosa
 - Puni engleski naslov povezan je s ispravkom za prvu sezonu. Administracija koristi iste prikazane brojeve kao javni katalog, dok „Provjera brojeva epizoda” i dalje prikazuje i izvorne vrijednosti za usporedbu.
 - Preostaje provjera nad stvarnom objavom nakon implementacije.
+
+## Pregled poveznice
+- Slika za dijeljenje i ikone generiraju se naredbom `node scripts/brand.mjs` iz vektorskog znaka. Lokalna provjera obuhvaća HTML za Facebook i dostupnost slika.
+- Facebook samostalno osvježava ranije spremljene preglede. Za ručnu provjeru unesite https://mojfilm.hr/ u Facebook Sharing Debugger i odaberite „Scrape Again”.

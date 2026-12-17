@@ -1,3 +1,4 @@
+import { pageMetadata } from "../../lib/metadata";
 import { cookies } from "next/headers";
 import Catalog from "../catalog";
 import { catalog, redirectedPath } from "../../lib/db";
@@ -8,15 +9,12 @@ export async function generateMetadata({ params }: Props) {
   const page = (await params).path.join("/");
   const f = (await catalog()).find((t) => t.path === "/" + page + "/");
   const title = (f?.title || sections[page] || "Katalog") + " | MojFilm";
-  return {
+  return pageMetadata(
+    "/" + page + "/",
     title,
-    description: f?.description,
-    openGraph: {
-      title,
-      description: f?.description,
-      images: f?.poster ? [f.poster] : [],
-    },
-  };
+    f?.description || undefined,
+    f?.poster,
+  );
 }
 export default async function Page({ params }: Props) {
   const page = (await params).path.join("/");

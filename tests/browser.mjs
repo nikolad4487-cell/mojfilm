@@ -14,6 +14,46 @@ try {
   const origin = "http://127.0.0.1:3000";
   await page.goto(origin);
   await page.waitForLoadState("networkidle");
+  const share = "https://mojfilm.hr/mojfilm-share.png";
+  for (const [selector, expected] of [
+    ['meta[property="og:image"]', share],
+    ['meta[name="twitter:image"]', share],
+    ['meta[property="og:image:width"]', "1200"],
+    ['meta[property="og:image:height"]', "630"],
+    ['meta[property="og:url"]', "https://mojfilm.hr/"],
+  ])
+    assert.equal(
+      await page.locator(selector).getAttribute("content"),
+      expected,
+    );
+  const crawler = await page.request.get(origin, {
+    headers: { "user-agent": "facebookexternalhit/1.1" },
+  });
+  assert.ok(
+    (await crawler.text())
+      .split("</head>")[0]
+      .includes('property="og:image" content="' + share + '"'),
+  );
+  for (const [selector, type] of [
+    ['link[rel="icon"][href*="favicon.ico"]', "image/x-icon"],
+    ['link[rel="icon"][type="image/png"]', "image/png"],
+    ['link[rel="apple-touch-icon"]', "image/png"],
+  ]) {
+    const href = await page.locator(selector).getAttribute("href");
+    const icon = await page.request.get(new URL(href, origin).href);
+    assert.ok(icon.ok());
+    assert.ok(icon.headers()["content-type"].startsWith(type));
+  }
+  assert.deepEqual(
+    await page.evaluate(async () => {
+      const logo = new Image();
+      logo.src = "/mojfilm-share.png";
+      await logo.decode();
+      return [logo.naturalWidth, logo.naturalHeight];
+    }),
+    [1200, 630],
+  );
+  console.log("Facebook, Open Graph, Twitter i ikone OK");
   await page.screenshot({ path: "/tmp/mojfilm.png" });
   const card = page.locator(".card").first();
   const before = await card.boundingBox();
