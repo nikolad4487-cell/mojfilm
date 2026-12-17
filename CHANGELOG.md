@@ -116,3 +116,6 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 
 ## Pristup trajanju preko Google računa
 - Nakon greške pristupa omogućen je ponovni dohvat uz konfiguriranu OAuth obnovu. Izvještaj nudi otvaranje problematičnog videa na Disku i pojašnjava HTTP 404.
+
+## Google prijava u playeru
+- Uz automatski odvojeni prikaz dodan je izbor standardnog Google okvira. Preglednik pamti odabir, a gledatelj ga može poništiti iznad videa.

@@ -206,7 +206,29 @@ function Screen({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-function Player({ f, start }: { f: Film; start: boolean }) {
+function Player({
+  f,
+  start,
+  useDriveSession,
+}: {
+  f: Film;
+  start: boolean;
+  useDriveSession: boolean;
+}) {
+  const [standard, setStandard] = useState(useDriveSession);
+  const supported = useSyncExternalStore(
+    subscribe,
+    () => "credentialless" in HTMLIFrameElement.prototype,
+    () => false,
+  );
+  function switchDrive() {
+    const next = !standard;
+    setStandard(next);
+    document.cookie =
+      "mf-drive-mode=standard; Path=/; SameSite=Lax; Max-Age=" +
+      (next ? 31536000 : 0) +
+      (location.protocol === "https:" ? "; Secure" : "");
+  }
   const [index, set] = useState(0),
     [active, show] = useState(start);
   const [attempt, retry] = useState(0);
@@ -263,10 +285,34 @@ function Player({ f, start }: { f: Film; start: boolean }) {
         </Screen>
       ) : (
         <>
+          {drive && supported && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-300">
+              <span>
+                {standard
+                  ? "Google disk koristi postavke prijave i kolačića preglednika."
+                  : "Google traži prijavu ili kolačiće?"}
+              </span>
+              <button type="button" className="pill" onClick={switchDrive}>
+                {standard
+                  ? "Vrati prikaz bez Google prijave"
+                  : "Pokušaj s Google računom"}
+              </button>
+              {standard && (
+                <a
+                  className="underline"
+                  href={ep.url.replace(/\/preview$/, "/view")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Ako prijava ne radi, otvori video na Disku ↗
+                </a>
+              )}
+            </div>
+          )}
           <Screen>
             <iframe
-              key={ep.url + ":" + attempt}
-              {...(drive ? { credentialless: true } : {})}
+              key={ep.url + ":" + attempt + ":" + standard}
+              {...(drive && !standard ? { credentialless: true } : {})}
               referrerPolicy="strict-origin-when-cross-origin"
               title={ep.name || f.title}
               src={ep.url}
@@ -398,11 +444,13 @@ function Player({ f, start }: { f: Film; start: boolean }) {
 export default function Catalog({
   films,
   page = "",
+  useDriveSession = false,
   detail,
 }: {
   films: Film[];
   page?: string;
   detail?: Film;
+  useDriveSession?: boolean;
 }) {
   const [search, open] = useState(false),
     [q, query] = useState(""),
@@ -594,7 +642,12 @@ export default function Catalog({
           </>
         ) : detail && !search ? (
           <main>
-            <Player key={detail.path} f={detail} start={true} />
+            <Player
+              key={detail.path}
+              f={detail}
+              start={true}
+              useDriveSession={useDriveSession}
+            />
             <button
               className="secondary"
               disabled={busy}

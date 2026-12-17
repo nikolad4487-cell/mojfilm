@@ -104,3 +104,6 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 
 ## Ovlasti za trajanje na Disku
 - Obnova pristupa testirana je simulacijom triju odgovora 404. Preostaje provjera stvarnim ovlaštenim računom. Postavke OAuth klijenta unose se na poslužitelju.
+
+## Prijava u ugrađenom prikazu
+- Gledatelj može promijeniti način učitavanja Google diska bez promjene videopoveznice. Potrebna je provjera s pravim Google računom i pravilima kolačića gledatelja.

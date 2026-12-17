@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Catalog from "../catalog";
 import { catalog, redirectedPath } from "../../lib/db";
 import { sections } from "../../lib/catalog";
@@ -27,5 +28,14 @@ export default async function Page({ params }: Props) {
       permanentRedirect(destination);
     notFound();
   }
-  return <Catalog films={films} detail={detail} page={page} />;
+  const useDriveSession =
+    !!detail && (await cookies()).get("mf-drive-mode")?.value === "standard";
+  return (
+    <Catalog
+      films={films}
+      detail={detail}
+      page={page}
+      useDriveSession={useDriveSession}
+    />
+  );
 }

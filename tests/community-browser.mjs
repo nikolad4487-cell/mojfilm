@@ -115,9 +115,28 @@ try {
   );
   await mobile.reload();
   await frame.getByText("Odvojeno").waitFor();
+  await mobile
+    .getByRole("button", { name: "Pokušaj s Google računom" })
+    .click();
+  await frame.getByText("Standardno").waitFor();
+  assert.equal(
+    await mobile.locator("iframe").getAttribute("credentialless"),
+    null,
+  );
+  const count = requests.length;
+  await mobile.reload();
+  await frame.getByText("Standardno").waitFor();
+  assert.equal(requests.length, count + 1);
+  await mobile
+    .getByRole("button", { name: "Vrati prikaz bez Google prijave" })
+    .click();
+  await frame.getByText("Odvojeno").waitFor();
+  await mobile.reload();
+  await frame.getByText("Odvojeno").waitFor();
+  assert.ok(requests.every((link) => link === url));
   await mobile.close();
   console.log(
-    "Android – odvojeni okvir od prvog zahtjeva i nakon osvježavanja OK",
+    "Android – promjena Google prijave u playeru i pamćenje načina rada OK",
   );
   p.setDefaultTimeout(15000);
   await p.route("https://drive.google.com/**", (r) => r.abort());
@@ -141,6 +160,12 @@ try {
   await retried;
   assert.equal(await p.evaluate(() => document.body.scrollWidth), 390);
   await p.setViewportSize({ width: 1280, height: 800 });
+  await p.getByRole("button", { name: "Pokušaj s Google računom" }).click();
+  assert.equal(await p.locator("iframe").getAttribute("credentialless"), null);
+  assert.equal(await p.locator("iframe").getAttribute("src"), url);
+  await p
+    .getByRole("button", { name: "Vrati prikaz bez Google prijave" })
+    .click();
   assert.equal(
     (await p.request.get(base + "/api/art/?path=unknown")).status(),
     404,

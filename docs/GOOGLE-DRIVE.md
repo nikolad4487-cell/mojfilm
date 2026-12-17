@@ -37,9 +37,11 @@ Ručna provjera popisa ne mijenja bazu. Gumb Sakrij video iz objave traži potvr
 
 Gumb „Provjeri i sakrij Googleove zabrane” traži potvrdu za cijeli popis. Poslužitelj ponovno čita Googleov prikaz i povlači samo objavljene izvore s izričitom porukom o kršenju uvjeta. Status 403, privatnost, preusmjeravanje i mrežna pogreška sami ne pokreću povlačenje. Ostavite karticu otvorenu do kraja. Ako se postupak prekine, već spremljene promjene ostaju i provjera se može ponoviti. Izvještaj prikazuje broj jedinstvenih zabrana i broj skrivenih kombinacija naslova i izvora. Ostale epizode ostaju dostupne. Ako nestane posljednji izvor, naslov prelazi u skicu.
 
-### Player bez Google prijave
+### Ako Google u playeru traži prijavu ili kolačiće
 
-MojFilm za sve Drive videozapise odmah postavlja `iframe credentialless`. Podržani preglednici učitavaju player bez postojeće Google prijave na mobitelu i računalu. Ostali preglednici zanemaruju atribut. Nema ručnog prebacivanja. Za datoteke koje zahtijevaju prijavu upotrijebite „Otvori na Google disku”. Dozvole datoteka i prijava na MojFilm ostaju iste.
+MojFilm prvo otvara Drive video u odvojenom okviru bez postojeće Google prijave u preglednicima koji podržavaju `credentialless`. Ako Google zatraži pristup računu, odaberite „Pokušaj s Google računom” iznad videa. Player se ponovno učitava na istoj adresi uz uobičajena pravila preglednika. Reprodukcija se može vratiti na početak. Kolačić MojFilma `mf-drive-mode` pamti samo izbor standardnog prikaza na tom pregledniku do godinu dana. „Vrati prikaz bez Google prijave” uklanja taj izbor. Preglednici bez podrške za odvojeni okvir uvijek koriste standardni prikaz.
+
+Ako se poruka nastavi, otvorite video na Google disku u novoj kartici. Provjerite možete li ga tamo gledati, posebno u anonimnom prozoru. Ako ga vidi samo prijavljeni račun, provjerite s vlasnikom postavke dijeljenja i izvornu poveznicu. Ako radi samo u zasebnoj kartici, moguće je ograničenje kolačića u ugrađenom prikazu. Ne morate mijenjati globalne postavke preglednika. MojFilm ne može potvrditi reprodukciju čitanjem sadržaja Googleova okvira.
 
 ## Skupni dohvat trajanja
 
