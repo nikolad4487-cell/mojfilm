@@ -476,3 +476,32 @@ test("Prazan naslov ostaje skica, zatim prima prvi video", async () => {
     assert.equal((await pg.query("select published from titles where id=$1",[draft.key])).rows[0].published,false);
   } finally { await pg.close(); }
 });
+
+test("Minute samostalnih filmova i crtića te njihovih epizoda", () => {
+  for (const kind of ["filmovi", "crtici"]) {
+    const input = {
+      kind, title: "Test", language: "hrvatski", translation: "Sinkronizirano",
+      video: "https://drive.google.com/file/d/examplevideo123/view",
+      single: "on", duration: "94",
+    };
+    const row = manualDraft(input, []);
+    const live = entry(row, row.videos);
+    assert.equal(live.episodes[0].number, 0);
+    assert.equal(live.episodes[0].duration, 94);
+    const body = { title: "Test", description: "", genre: "", year: "", age: "", episodes: [] };
+    const edit = (duration, convert=false) =>
+      editTitle(row, live, { ...body, duration, convert }, eligible);
+    assert.equal(edit("90").catalog.episodes[0].duration, 90);
+    assert.equal(edit("90").draft.videos[0].duration, 90);
+    assert.equal(edit("").catalog.episodes[0].duration, undefined);
+    assert.equal(edit(undefined, true).catalog.episodes[0].duration, 94);
+    assert.equal(edit(undefined, true).catalog.episodes[0].number, 1);
+    const episodic = manualDraft({ ...input, single: "", episodic: "on", season: "1", number: "2", duration: "24" }, []);
+    assert.equal(episodic.videos[0].number, 2);
+    assert.equal(entry(episodic, episodic.videos).episodes[0].duration, 24);
+    for (const duration of ["-1", "0", "1.5", "10000", "abc"]) {
+      assert.throws(() => manualDraft({...input, duration}, []), /Trajanje/);
+      assert.throws(() => edit(duration), /Trajanje/);
+    }
+  }
+});

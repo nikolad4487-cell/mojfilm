@@ -1,3 +1,4 @@
+import Duration from "./Duration";
 import { useState } from "react";
 import type { Row } from "../../lib/publish";
 import { titleSlug } from "../../lib/slug.mjs";
@@ -13,6 +14,7 @@ export default function Manual({
 }) {
   const [key, select] = useState(fixed?.key ?? ""),
     [category, choose] = useState("crtici"),
+    [episodic, setEpisodic] = useState(false),
     [single, toggle] = useState(fixed?.single ?? false),
     [draftOnly, setDraftOnly] = useState(false),
     [title, setTitle] = useState(""),
@@ -26,6 +28,7 @@ export default function Manual({
   const kind = row?.kind || category;
   const episodes =
     (kind !== "filmovi" ||
+      episodic ||
       !!row?.videos.some((v) => !v.download && v.number > 0)) &&
     !(kind === "crtici" && single);
   const videos = row?.videos.filter((v) => !v.download) ?? [];
@@ -60,6 +63,7 @@ export default function Manual({
             form.reset();
             await reload();
             select(data.key);
+            setEpisodic(!body.video && body.episodic === "on");
             toggle(!body.video && body.single === "on");
             setDraftOnly(false);
             setTitle("");
@@ -90,6 +94,10 @@ export default function Manual({
               onChange={(e) => {
                 const k = e.target.value;
                 select(k);
+                const selected = rows.find((r) => r.key === k);
+                setEpisodic(
+                  selected?.kind === "filmovi" && selected.single === false,
+                );
                 toggle(rows.find((r) => r.key === k)?.single ?? false);
                 setDraftOnly(false);
                 setTitle("");
@@ -127,6 +135,7 @@ export default function Manual({
                 value={category}
                 onChange={(e) => {
                   choose(e.target.value);
+                  setEpisodic(false);
                   toggle(false);
                 }}
               >
@@ -189,6 +198,17 @@ export default function Manual({
               </label>
             </div>
           </>
+        )}
+        {kind === "filmovi" && !videos.length && (
+          <label>
+            <input
+              type="checkbox"
+              name="episodic"
+              checked={episodic}
+              onChange={(e) => setEpisodic(e.target.checked)}
+            />{" "}
+            Film u epizodama
+          </label>
         )}
         {kind === "crtici" && !videos.length && (
           <label>
@@ -261,6 +281,7 @@ export default function Manual({
                 />
               </>
             )}
+            {!draftOnly && <Duration key={key + ":" + season + ":" + next} />}
             {!draftOnly && (
               <label>
                 Google disk

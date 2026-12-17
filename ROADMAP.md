@@ -93,3 +93,7 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 ## Prilagodba playera
 - Lokalni Chromium pokriva dodir, promjenu orijentacije, povećavanje i smanjivanje na širinama od 320 do 1440 px sa simuliranim ugrađenim sadržajem.
 - Preostaje provjera stvarnih kontrola Google diska i YouTubea na fizičkim uređajima s Androidom i iOS-om.
+
+## Trajanje videa
+- Ručni unos minuta za samostalne naslove i epizode koristi postojeće podatke kataloga. Za skicu bez videa minute se unose pri dodavanju poveznice.
+- Preostaje provjera na produkcijskom katalogu. Automatsko mjerenje trajanja nije dio ovog unosa.

@@ -105,3 +105,7 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 ## Player na telefonu, tabletu i računalu
 - Dodani gumbi „Cijeli zaslon” i „Smanji prikaz” izvan ugrađenih kontrola. Preglednici koji ne dopuštaju cijeli zaslon mogu povećati prikaz do veličine prozora.
 - Na uskim zaslonima video koristi punu širinu, a opis slijedi nakon playera. Promjena prikaza zadržava isti ugrađeni video.
+
+## Trajanje filmova i crtića
+- Pri dodavanju videa i uređivanju objave moguće je upisati minute za samostalni video ili pojedinu epizodu. Novi film može se odmah dodati u epizodama.
+- Gledatelji vide trajanje odabranog videa iznad playera. Prazno polje uklanja prikaz trajanja.

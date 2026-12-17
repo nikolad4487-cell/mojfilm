@@ -1,3 +1,4 @@
+import { durationMinutes } from "./duration.mjs";
 import { createHash } from "node:crypto";
 import type { Row } from "./publish";
 import type { Film } from "./catalog";
@@ -64,9 +65,7 @@ export function editTitle(
       throw Error("Provjeri odabrane epizode.");
     const name = field(change.name, 300),
       description = field(change.description, 5000),
-      minutes = field(change.duration, 4);
-    if (minutes && !/^[1-9]\d{0,3}$/.test(minutes))
-      throw Error("Trajanje mora biti pozitivan broj minuta.");
+      duration = durationMinutes(change.duration);
     const publish = change.publish === true;
     if (
       publish &&
@@ -76,16 +75,21 @@ export function editTitle(
     edits.set(i, {
       name: name || "Epizoda " + v.number,
       description,
-      duration: minutes ? Number(minutes) : undefined,
+      duration,
       publish,
     });
   }
   const videos = row.videos.map((v, i) => {
     if (v.download) return v;
-    if (!v.number)
+    if (!v.number) {
+      const duration =
+        body.duration === undefined
+          ? v.duration
+          : durationMinutes(body.duration);
       return convert
-        ? { ...v, season: 1, number: 1, name: "Epizoda 1" }
-        : { ...v, name: title };
+        ? { ...v, duration, season: 1, number: 1, name: "Epizoda 1" }
+        : { ...v, duration, name: title };
+    }
     const update = edits.get(i);
     if (!update) return v;
     const { publish, ...fields } = update;
@@ -103,7 +107,13 @@ export function editTitle(
       throw Error("Objavljeni izvori razlikuju se od skice. Provjeri izvore.");
     const v = videos[index];
     if (!e.number)
-      return { ...e, name: v.name, season: v.season, number: v.number };
+      return {
+        ...e,
+        duration: v.duration,
+        name: v.name,
+        season: v.season,
+        number: v.number,
+      };
     const update = edits.get(index);
     return update
       ? {
@@ -137,6 +147,7 @@ export function editTitle(
   return {
     draft: {
       ...row,
+      ...(convert ? { single: false } : {}),
       ...meta,
       path,
       slug,

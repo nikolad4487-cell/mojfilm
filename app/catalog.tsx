@@ -229,6 +229,12 @@ function Player({ f, start }: { f: Film; start: boolean }) {
         {ep.number && showSeasons ? " – " + ep.season + ". sezona" : ""} (
         {[f.language, f.translation].filter(Boolean).join(" – ")})
       </h2>
+      {ep.duration && (
+        <div className="mt-2 text-sm text-zinc-300">
+          {ep.number ? ep.number + ". epizoda · " : ""}Trajanje: {ep.duration}{" "}
+          min
+        </div>
+      )}
       {!active ? (
         <button className="primary" onClick={() => show(true)}>
           <Play /> Gledaj

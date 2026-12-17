@@ -1,3 +1,4 @@
+import Duration from "./Duration";
 import { useState } from "react";
 import { eligible, type Row } from "../../lib/publish";
 import Manual from "./Manual";
@@ -124,6 +125,7 @@ export default function Editor({
                     year: text("year"),
                     episodes,
                     rights: form.has("rightsEdit"),
+                    duration: form.get("duration") ?? undefined,
                     convert: form.has("convert"),
                   }),
                 });
@@ -308,11 +310,14 @@ function Episodes({ row, live }: { row: Row; live: Published }) {
     .sort((a, b) => a.season - b.season || a.number - b.number);
   if (videos.length === 1 && !videos[0].number)
     return (
-      <label>
-        <input type="checkbox" name="convert" /> Pretvori samostalni video u
-        prvu epizodu 1. sezone. Nakon spremanja možeš dodavati nastavke. Ovu
-        promjenu nije moguće poništiti iz uređivača.
-      </label>
+      <>
+        <Duration minutes={videos[0].duration} />
+        <label>
+          <input type="checkbox" name="convert" /> Pretvori samostalni video u
+          prvu epizodu 1. sezone. Nakon spremanja možeš dodavati nastavke. Ovu
+          promjenu nije moguće poništiti iz uređivača.
+        </label>
+      </>
     );
   const pending = videos.some(
     (v) => v.number && eligible(v) && !live.urls.includes(v.url),
@@ -357,16 +362,7 @@ function Episodes({ row, live }: { row: Row; live: Published }) {
                       defaultValue={v.description}
                     />
                   </label>
-                  <label>
-                    Trajanje u minutama{" "}
-                    <input
-                      type="number"
-                      min={1}
-                      max={9999}
-                      name={"minutes" + i}
-                      defaultValue={v.duration}
-                    />
-                  </label>
+                  <Duration name={"minutes" + i} minutes={v.duration} />
                   {!published &&
                     (eligible(v) ? (
                       <>

@@ -1,3 +1,4 @@
+import { durationMinutes } from "./duration.mjs";
 import { createHash } from "node:crypto";
 import { load } from "cheerio";
 import type { Row } from "./publish";
@@ -39,6 +40,7 @@ export function manualDraft(input: Record<string, unknown>, rows: Row[]): Row {
     throw Error("Naslov već postoji. Odaberi ga s popisa.");
   const single =
     (kind === "filmovi" &&
+      field("episodic") !== "on" &&
       !prior?.videos.some((v) => !v.download && v.number > 0)) ||
     (kind === "crtici" && field("single") === "on");
   const updated = new Date().toISOString();
@@ -62,7 +64,9 @@ export function manualDraft(input: Record<string, unknown>, rows: Row[]): Row {
     single,
     videos: [],
   };
+  const duration = durationMinutes(input.duration);
   if (!raw) {
+    if (duration) throw Error("Za unos trajanja dodaj i poveznicu videa.");
     if (prior) throw Error("Dodaj poveznicu za novi video.");
     return fresh;
   }
@@ -102,6 +106,7 @@ export function manualDraft(input: Record<string, unknown>, rows: Row[]): Row {
     url: "https://drive.google.com/file/d/" + id + "/preview",
     season,
     number,
+    duration,
     name: single ? title : field("name").slice(0, 160) || "Epizoda " + number,
     status: "Neprovjeren",
     download: false,

@@ -114,7 +114,12 @@ const server = http
       req.url.includes("catalog")
     )
       data = [{ id: rows[0].payload.key, catalog: editCatalog }];
-    if (path === "/rest/v1/rpc/edit_published") {
+    if (
+      [
+        "/rest/v1/rpc/edit_published",
+        "/rest/v1/rpc/edit_published_slug",
+      ].includes(path)
+    ) {
       let body = "";
       for await (const part of req) body += part;
       const change = JSON.parse(body);
@@ -287,7 +292,7 @@ try {
   assert.ok(sent.includes("onlyMissing") && sent.includes("1-1"));
   await photos.getByText(/Spremljeno/).waitFor();
   await photos.locator("summary").first().click();
-  const group = p.locator("fieldset").first();
+  const group = p.locator("fieldset").filter({ hasText: "Grupna objava" });
   assert.equal(await group.getByText(/Prazna skica/).count(), 0);
   assert.equal(
     await p.locator("summary").filter({ hasText: "Prazna skica" }).count(),
@@ -346,16 +351,25 @@ try {
     console.log("Uklonjen samo objavljeni izvor s potvrđenom zabranom");
   }
   await p.getByText("Dodaj crtić, seriju, film ili epizodu").click();
-  await p.locator("[name=title]").fill("Test ručnog unosa");
-  await p
+  const manual = p
+    .locator("details")
+    .filter({ hasText: "Dodaj crtić, seriju, film ili epizodu" });
+  await manual.locator("[name=title]").fill("Test ručnog unosa");
+  await manual.locator("[name=kind]").selectOption("filmovi");
+  await manual.getByLabel("Film u epizodama").check();
+  await manual.locator("[name=number]").waitFor();
+  await manual.locator("[name=kind]").selectOption("crtici");
+  await manual.getByLabel("Trajanje u minutama").fill("27");
+  await manual
     .locator("[name=video]")
     .fill("https://drive.google.com/file/d/examplevideo999/view");
-  await p.getByText("Spremi u skice", { exact: true }).click();
-  await p.getByText(/Spremljeno u skice/).waitFor({ timeout: 5000 });
-  assert.equal(await p.locator("[name=number]").inputValue(), "2");
-  await p.getByText("Nova sezona", { exact: true }).click();
-  assert.equal(await p.locator("[name=season]").inputValue(), "2");
-  assert.equal(await p.locator("[name=number]").inputValue(), "1");
+  await manual.getByText("Spremi u skice", { exact: true }).click();
+  await manual.getByText(/Spremljeno u skice/).waitFor({ timeout: 5000 });
+  assert.equal(rows.at(-1).payload.videos[0].duration, 27);
+  assert.equal(await manual.locator("[name=number]").inputValue(), "2");
+  await manual.getByText("Nova sezona", { exact: true }).click();
+  assert.equal(await manual.locator("[name=season]").inputValue(), "2");
+  assert.equal(await manual.locator("[name=number]").inputValue(), "1");
   console.log("Ručni unos i nova sezona OK");
   await p.reload();
   await photos.locator("summary").first().click();
@@ -417,6 +431,19 @@ try {
     ],
   );
   console.log("Uređivanje objave i potvrda nove sezone OK");
+  await p.setExtraHTTPHeaders({ "x-real-ip": "192.0.2.12" });
+  rows[0].payload.videos = [{ ...video, number: 0, duration: 87 }];
+  rows[0].payload.kind = "filmovi";
+  editCatalog.episodes = rows[0].payload.videos;
+  await p.reload();
+  await panel.getByText(/Uredi objavljene naslove/).click();
+  await panel.getByLabel("Objavljeni naslov").selectOption(rows[0].payload.key);
+  const minutes = panel.getByLabel("Trajanje u minutama");
+  assert.equal(await minutes.inputValue(), "87");
+  await minutes.fill("93");
+  await save.click();
+  await panel.getByText(/Izmjene su spremljene/).waitFor({ timeout: 5000 });
+  assert.equal(editCatalog.episodes[0].duration, 93);
   await p.getByText("Odjava").click();
   await p.locator("[name=email]").waitFor();
   assert.equal(logouts, 1);
