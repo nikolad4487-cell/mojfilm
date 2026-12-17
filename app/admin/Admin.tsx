@@ -1,4 +1,5 @@
 "use client";
+import DriveMinutes from "./DriveMinutes";
 import Editor, { type Published } from "./Editor";
 import Automatic from "./Automatic";
 import Photos from "./Photos";
@@ -296,6 +297,9 @@ export default function Admin({
                 </div>
               ))}
             </details>
+          )}
+          {stored && activeRows && (
+            <DriveMinutes rows={activeRows} reload={() => run("list")} />
           )}
           {stored && activeRows && (
             <Automatic

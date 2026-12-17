@@ -505,3 +505,33 @@ test("Minute samostalnih filmova i crtića te njihovih epizoda", () => {
     }
   }
 });
+
+test("Drive trajanje čuva skice, objave i ručno unesene vrijednosti",async()=>{
+ const pg=new PGlite(), actor="00000000-0000-0000-0000-000000000001";
+ try{
+ await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';");
+ for(const n of ["001_catalog","003_manual","008_drive_minutes"])await pg.exec(readFileSync("supabase/migrations/"+n+".sql","utf8"));
+ await pg.query("insert into auth.users values($1)",[actor]);
+ await pg.query("insert into roles values($1,'admin')",[actor]);
+ await pg.exec("set role service_role");
+ for(const kind of ["filmovi","crtici","serije"]){
+ const row=manualDraft({kind,title:"Test",language:"hrvatski",translation:"Sinkronizirano",season:"1",number:"1",video:"https://drive.google.com/file/d/testvideo123"+kind+"/view"},[]);
+ await pg.query("select add_drive_video($1,true,$2)",[row,actor]);
+ if(kind!=="serije")await pg.query("select publish_catalog($1,$2,$3)",[row.key,entry(row,row.videos),actor]);
+ const save=async(video,overwrite=false,user=actor)=>(await pg.query("select save_drive_minutes($1,$2,$3) as ids",[JSON.stringify([{key:row.key,index:0,video,minutes:video.duration?49:48}]),user,overwrite])).rows[0].ids;
+ const read=async()=>(await pg.query("select payload,catalog,published from migration_records join titles using(id) where id=$1",[row.key])).rows[0];
+ const v=row.videos[0];
+ await assert.rejects(save(v,false,"00000000-0000-0000-0000-000000000002"),/Zabranjeno/);
+ assert.deepEqual(await save(v),[row.key+":0"]);
+ const after=await read();
+ assert.equal(after.payload.videos[0].duration,48);
+ assert.equal(after.published,kind!=="serije");
+ if(after.published)assert.equal(after.catalog.episodes[0].duration,48);
+ assert.deepEqual(await save(v,true),[]);
+ assert.deepEqual(await save(after.payload.videos[0]),[]);
+ assert.deepEqual(await save(after.payload.videos[0],true),[row.key+":0"]);
+ assert.equal((await read()).payload.videos[0].duration,49);
+ if(kind!=="filmovi")assert.equal((await pg.query("select duration from episodes e join seasons s on e.season=s.id where s.variant=$1",[row.key])).rows[0].duration,49);
+ }
+ }finally{await pg.close()}
+});

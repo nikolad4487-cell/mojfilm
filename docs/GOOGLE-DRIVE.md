@@ -40,3 +40,13 @@ Gumb „Provjeri i sakrij Googleove zabrane” traži potvrdu za cijeli popis. P
 ### Player bez Google prijave
 
 MojFilm za sve Drive videozapise odmah postavlja `iframe credentialless`. Podržani preglednici učitavaju player bez postojeće Google prijave na mobitelu i računalu. Ostali preglednici zanemaruju atribut. Nema ručnog prebacivanja. Za datoteke koje zahtijevaju prijavu upotrijebite „Otvori na Google disku”. Dozvole datoteka i prijava na MojFilm ostaju iste.
+
+## Skupni dohvat trajanja
+
+1. U Supabase SQL Editoru jednom pokrenite [008_drive_minutes.sql](../supabase/migrations/008_drive_minutes.sql) nakon osnovnih migracija. Skripta dodaje poslužiteljsku funkciju i ovlasti. Pri instalaciji ne mijenja katalog.
+2. U Google Cloud Console odaberite projekt, otvorite APIs & Services → Library i omogućite Google Drive API. Pod Credentials stvorite API ključ ograničen na Google Drive API. Provjerite kvote. U Vercelu otvorite projekt MojFilm → Settings → Environment Variables. Dodajte GOOGLE_DRIVE_API_KEY za Production i ponovno pokrenite deployment. Ako je ključ već aktivan, taj korak preskočite. Ne unosite ključ u preglednik aplikacije ni u javne varijable.
+3. Za privatne datoteke poslužitelj može koristiti važeći GOOGLE_DRIVE_ACCESS_TOKEN s pravom čitanja metapodataka. Taj token ima prednost pred ključem. Ovaj gumb ne obnavlja token i ne mijenja dozvole. Kod pogreške 401 provjerite istek tokena. Kod 403 ili 404 provjerite ovlasti i postavke API-ja.
+4. U administraciji otvorite Spremljene skice → Trajanje videa s Google diska → Automatski dohvati trajanje svih videa. Prije toga spremite otvorene izmjene. Obrada se odvija u grupama do deset videa. Ostavite karticu otvorenu do kraja. Gumb Zaustavi završava obradu nakon trenutačne grupe.
+5. Prema zadanim postavkama popunjavaju se prazna trajanja dostupnih ili još neprovjerenih Drive izvora. Za novu provjeru već unesenih minuta označite „Zamijeni i postojeća trajanja” i potvrdite zamjenu. Ako nema podatka, trajanje ostaje nepromijenjeno. Nakon prekida osvježite popis i ponovite dohvat praznih trajanja.
+
+Izvor je Google Drive API v3 files.get, polje videoMediaMetadata.durationMillis. Aplikacija čita metapodatke bez preuzimanja videa. Izvještaj prikazuje cijele minute i sekunde te spremljenu vrijednost. Račun se izvodi iz milisekundi. Od 30 sekundi zaokružuje se naviše, primjerice 47 min 34 s daje 48 min. Najmanja vrijednost za video pozitivnog trajanja je jedna minuta. Postupak ne objavljuje skice i ne mijenja redoslijed naslova.

@@ -109,3 +109,7 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 ## Trajanje filmova i crtića
 - Pri dodavanju videa i uređivanju objave moguće je upisati minute za samostalni video ili pojedinu epizodu. Novi film može se odmah dodati u epizodama.
 - Gledatelji vide trajanje odabranog videa iznad playera. Prazno polje uklanja prikaz trajanja.
+
+## Skupno spremanje trajanja s Google diska
+- Administrator može dohvatiti trajanja filmova, crtića i epizoda u grupama i vidjeti izvorne sekunde te zaokružene minute. Postojeće vrijednosti zamjenjuju se samo uz potvrdu.
+- Migracija 008 sprema minute u skice, epizode i postojeće javne prikaze u jednoj transakciji po grupi.

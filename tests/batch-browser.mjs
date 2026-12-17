@@ -444,6 +444,35 @@ try {
   await save.click();
   await panel.getByText(/Izmjene su spremljene/).waitFor({ timeout: 5000 });
   assert.equal(editCatalog.episodes[0].duration, 93);
+  await p.route("**/api/import/?action=minutes", async (route) => {
+    const { items, overwrite } = route.request().postDataJSON();
+    assert.equal(overwrite, false);
+    assert.ok(
+      items.length > 0 &&
+        items.every((i) => !i.duration && i.key !== rows[0].payload.key),
+    );
+    await route.fulfill({
+      json: {
+        results: items.map((i) => ({
+          id: i.key + ":" + i.index,
+          seconds: 2854,
+          minutes: 48,
+        })),
+      },
+    });
+  });
+  await p.getByText("Trajanje videa s Google diska", { exact: true }).click();
+  await p
+    .getByRole("button", { name: /Automatski dohvati trajanje svih videa/ })
+    .click();
+  await p
+    .getByText(/47 min 34 s → 48 min/)
+    .first()
+    .waitFor();
+  await p.getByText(/Završeno · Spremljeno/).waitFor();
+  console.log(
+    "Skupni dohvat preskače postojeće minute i prikazuje zaokruživanje OK",
+  );
   await p.getByText("Odjava").click();
   await p.locator("[name=email]").waitFor();
   assert.equal(logouts, 1);

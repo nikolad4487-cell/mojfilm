@@ -101,3 +101,19 @@ test("Brisanje potvrđene zabrane u skici bez ranijeg skrivanja", async () => {
     "delete_catalog_item",
   ]);
 });
+
+import { driveMinutes, roundedMinutes } from "../lib/drive-duration.ts";
+test("Minute s Diska zaokružuju se tek od 30 sekundi", async () => {
+  for (const [ms, expected] of [["2854000",48],["2849999",47],["2850000",48],["60000",1],["4500",1],["0",null],[undefined,null],["abc",null]])
+    assert.equal(roundedMinutes(ms), expected);
+  const check = (meta,status=200)=>driveMinutes("examplevideo123","mock","",async (url,options)=>{
+    assert.match(url,/files\/examplevideo123\?.*durationMillis/);
+    assert.ok(!url.includes("alt=media"));
+    assert.equal(options.headers.get("X-Goog-Api-Key"),"mock");
+    return Response.json({mimeType:"video/mp4",...meta},{status});
+  });
+  const videoMediaMetadata={durationMillis:"2854000"};
+  assert.deepEqual(await check({videoMediaMetadata}),{minutes:48,seconds:2854});
+  for(const result of [await check({}),await check({videoMediaMetadata,trashed:true}),await check({},403),await check({},429)])
+    assert.ok(result.error && !result.minutes);
+});

@@ -1,3 +1,4 @@
+import { driveMinutes } from "../../../lib/drive-duration";
 import { editTitle, revision } from "../../../lib/editor";
 import { numbering } from "../../../lib/numbering";
 import { automate } from "../../../lib/automatic";
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
     return reply({ ok: true });
   }
   const ip =
-    (action === "automate" ? "auto:" : "") +
+    (action === "automate" ? "auto:" : action === "minutes" ? "minutes:" : "") +
     (req.headers.get("x-real-ip") || "local");
   const now = Date.now(),
     recent = (logins.get(ip) || []).filter((n) => now - n < 60000);
@@ -244,6 +245,93 @@ export async function POST(req: Request) {
       return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
     const migration =
       "U Supabase SQL Editoru prvo pokreni 002_delete_catalog.sql.";
+    if (action === "minutes" && client) {
+      if (size > 16000) return fail("Prevelik zahtjev.");
+      if (
+        !process.env.GOOGLE_DRIVE_API_KEY &&
+        !process.env.GOOGLE_DRIVE_ACCESS_TOKEN
+      )
+        return fail(
+          "Na Vercelu postavi GOOGLE_DRIVE_API_KEY za Google Drive API i ponovno objavi aplikaciju.",
+        );
+      const { items, overwrite } = (await req.json()) as {
+        items: { key: string; index: number; url: string; duration?: number }[];
+        overwrite: boolean;
+      };
+      if (
+        !Array.isArray(items) ||
+        !items.length ||
+        items.length > 10 ||
+        typeof overwrite !== "boolean" ||
+        items.some(
+          (x) =>
+            !x ||
+            typeof x.key !== "string" ||
+            !/^[a-f0-9]{64}$/.test(x.key) ||
+            !Number.isInteger(x.index) ||
+            x.index < 0,
+        )
+      )
+        return fail("Provjeri popis videa.");
+      const { data, error } = await client
+        .from("migration_records")
+        .select("payload")
+        .in(
+          "id",
+          items.map((x) => x.key),
+        );
+      if (error) return fail("Dohvat naslova nije uspio.");
+      const rows = new Map<string, Row>(
+        data.map((x) => [x.payload.key, x.payload]),
+      );
+      const requests = new Map<string, ReturnType<typeof driveMinutes>>();
+      const results = await Promise.all(
+        items.map(async ({ key, index, url, duration }) => {
+          const video = rows.get(key)?.videos[index];
+          const id = key + ":" + index;
+          if (
+            !video ||
+            video.provider !== "drive" ||
+            !eligible(video) ||
+            video.url !== url ||
+            video.duration !== duration ||
+            (!overwrite && video.duration)
+          )
+            return { id, error: "Izvor je promijenjen ili nedostupan." };
+          const file = url.split("/")[5];
+          if (!requests.has(file)) requests.set(file, driveMinutes(file));
+          const meta = await requests.get(file)!;
+          if (!meta.minutes) return { id, error: meta.error };
+          return { id, key, index, video, ...meta };
+        }),
+      );
+      const changes = results.filter((r) => "minutes" in r);
+      const saved = changes.length
+        ? await client.rpc("save_drive_minutes", {
+            items: changes,
+            actor,
+            overwrite,
+          })
+        : { data: [], error: null };
+      if (saved.error)
+        return fail(
+          saved.error.code === "PGRST202"
+            ? "U Supabase SQL Editoru pokreni 008_drive_minutes.sql."
+            : "Spremanje trajanja nije uspjelo.",
+        );
+      return reply({
+        results: results.map((r) => ({
+          id: r.id,
+          minutes: "minutes" in r ? r.minutes : undefined,
+          seconds: "seconds" in r ? r.seconds : undefined,
+          error:
+            r.error ||
+            (!saved.data.includes(r.id)
+              ? "Preskočeno zbog postojećeg trajanja ili promjene izvora."
+              : undefined),
+        })),
+      });
+    }
     if (action === "downloads" && client) {
       const { operation, confirmed } = await req.json();
       if (

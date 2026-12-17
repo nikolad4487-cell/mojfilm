@@ -97,3 +97,7 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 ## Trajanje videa
 - Ručni unos minuta za samostalne naslove i epizode koristi postojeće podatke kataloga. Za skicu bez videa minute se unose pri dodavanju poveznice.
 - Preostaje provjera na produkcijskom katalogu. Automatsko mjerenje trajanja nije dio ovog unosa.
+
+## Google Drive i trajanja
+- Dodan je ručno pokrenut skupni dohvat trajanja iz metapodataka Drivea uz migraciju 008. Lokalno su provjereni odgovori simuliranog API-ja i spremanje u PGliteu.
+- Preostaje provjera sa stvarnim Google računom i produkcijskim Supabaseom. Gumb ne obrađuje YouTube niti pokreće pozadinsku sinkronizaciju.
