@@ -432,6 +432,33 @@ try {
   );
   console.log("Uređivanje objave i potvrda nove sezone OK");
   await p.setExtraHTTPHeaders({ "x-real-ip": "192.0.2.12" });
+  const cosmos = {
+    title: "Pretty Guardian Sailor Moon Cosmos - The Movie",
+    language: "engleski",
+    kind: "crtici",
+    videos: [2, 3].map((number) => ({
+      ...video,
+      number,
+      name: "Part " + (number - 1),
+      url: video.url + number,
+    })),
+  };
+  Object.assign(rows[0].payload, cosmos);
+  Object.assign(editCatalog, cosmos, { episodes: cosmos.videos });
+  await p.reload();
+  await panel.getByText(/Uredi objavljene naslove/).click();
+  await panel.getByLabel("Objavljeni naslov").selectOption(rows[0].payload.key);
+  await panel.locator("summary").filter({ hasText: "1. sezona" }).click();
+  for (const n of [1, 2]) {
+    const block = panel
+      .getByText(n + ". epizoda · Objavljeno", { exact: true })
+      .locator("..");
+    assert.equal(
+      await block.getByLabel("Naziv epizode").inputValue(),
+      "Part " + n,
+    );
+  }
+  console.log("Cosmos – uređivač prikazuje 1. Part 1 i 2. Part 2");
   rows[0].payload.videos = [{ ...video, number: 0, duration: 87 }];
   rows[0].payload.kind = "filmovi";
   editCatalog.episodes = rows[0].payload.videos;

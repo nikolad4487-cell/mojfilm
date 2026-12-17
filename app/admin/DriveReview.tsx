@@ -2,7 +2,7 @@
 import { Cleanup } from "./Delete";
 import { useState } from "react";
 import type { DriveResult } from "../../lib/drive-review";
-import type { Row } from "../../lib/publish";
+import { episodeNumber, type Row } from "../../lib/publish";
 type Result = DriveResult & { id: string };
 async function request(action: string, body: object) {
   const response = await fetch("/api/import/?action=" + action, {
@@ -164,7 +164,12 @@ export default function DriveReview({
               <b>
                 {row.title}{" "}
                 {v.number > 0 &&
-                  " · S" + v.season + " E" + v.number + " · " + v.name}
+                  " · S" +
+                    v.season +
+                    " E" +
+                    episodeNumber(row, v) +
+                    " · " +
+                    v.name}
               </b>
               <div className="text-sm">
                 {r?.name} · ID {v.id} {r?.owner && " · Vlasnik " + r.owner}{" "}

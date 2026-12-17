@@ -1,10 +1,20 @@
 import type { Report } from "./wxr";
 export type Row = Report["rows"][number] & {
+  displayNumbers?: Record<string, number>;
   genre?: string;
   year?: string;
   age?: string;
   single?: boolean;
 };
+// Only for labels. Editing, images and player URLs retain their original keys.
+export function episodeNumber(
+  row: Row,
+  video: Pick<Row["videos"][number], "season" | "number">,
+) {
+  return (
+    row.displayNumbers?.[video.season + "-" + video.number] ?? video.number
+  );
+}
 export function eligible(v: Row["videos"][number]) {
   return (
     !v.download &&

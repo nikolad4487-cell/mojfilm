@@ -1,12 +1,12 @@
 "use client";
 import { uploadImage } from "./upload-image";
 import { useState, useRef, useEffect } from "react";
-import type { Report } from "../../lib/wxr";
+import { episodeNumber, type Row } from "../../lib/publish";
 export default function Images({
   row,
   images,
 }: {
-  row: Report["rows"][number];
+  row: Row;
   images: Record<string, string>;
 }) {
   const [slot, select] = useState("poster"),
@@ -32,14 +32,14 @@ export default function Images({
         <option value="poster">Poster · izvorni omjer</option>
         <option value="banner">Pozadina · izvorni omjer</option>
         {Array.from(
-          new Set(
+          new Map(
             row.videos
               .filter((v) => !v.download && v.number > 0)
-              .map((v) => v.season + "-" + v.number),
+              .map((v) => [v.season + "-" + v.number, v]),
           ),
-        ).map((id) => (
+        ).map(([id, v]) => (
           <option key={id} value={id}>
-            Sezona {id.split("-")[0]} · Epizoda {id.split("-")[1]}
+            Sezona {v.season} · Epizoda {episodeNumber(row, v)}
           </option>
         ))}
       </select>

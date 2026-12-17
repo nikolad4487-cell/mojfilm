@@ -27,22 +27,28 @@ export function numbering(
     const numbers = episodes.map((e) => e.number);
     if (numbers[0] <= 1 || numbers.some((n, i) => n !== numbers[0] + i))
       continue;
+    const cosmos =
+      season === 1 &&
+      numbers.length === 2 &&
+      numbers[0] === 2 &&
+      /^(?:pretty guardian\s+)?sailor moon cosmos\s*[-–—]\s*(?:the\s+)?movie(?:\s*\(|$)/i.test(
+        film.title.trim(),
+      ) &&
+      /^(engleski|eng|en)$/i.test(film.language.trim());
+    // The full title now has an explicit correction independent of earlier decisions.
+    const fullCosmos = cosmos && /^pretty guardian\s/i.test(film.title.trim());
     // Invalidate a decision when the published selection changes.
     const key =
       "numbering:" +
       createHash("sha256")
         .update(
-          JSON.stringify([id, season, episodes.map((e) => [e.number, e.url])]),
+          JSON.stringify([
+            fullCosmos ? "cosmos-parts:" + id : id,
+            season,
+            episodes.map((e) => [e.number, e.url]),
+          ]),
         )
         .digest("hex");
-    const reported =
-      season === 1 &&
-      numbers.length === 2 &&
-      numbers[0] === 2 &&
-      /^sailor moon cosmos\s*[-–—]\s*movie(?:\s*\(|$)/i.test(
-        film.title.trim(),
-      ) &&
-      /^(engleski|eng|en)$/i.test(film.language);
     const labelled =
       episodes.length > 1 &&
       episodes.every(
@@ -52,7 +58,7 @@ export function numbering(
           ) ===
           i + 1,
       );
-    const corrected = choices.get(key) ?? (reported || labelled);
+    const corrected = choices.get(key) ?? (cosmos || labelled);
     review.push({
       id,
       key,

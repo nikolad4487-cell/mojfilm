@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { eligible, type Row } from "../../lib/publish";
+import { eligible, episodeNumber, type Row } from "../../lib/publish";
 type Result = {
   id: string;
   error?: string;
@@ -29,7 +29,9 @@ export default function DriveMinutes({
               duration: v.duration,
               label:
                 row.title +
-                (v.number ? " · S" + v.season + " E" + v.number : ""),
+                (v.number
+                  ? " · S" + v.season + " E" + episodeNumber(row, v)
+                  : ""),
             },
           ]
         : [],

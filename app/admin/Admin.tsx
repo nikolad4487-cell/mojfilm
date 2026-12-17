@@ -6,12 +6,12 @@ import Photos from "./Photos";
 import type { Review } from "../../lib/numbering";
 import Manual from "./Manual";
 import { Delete, Cleanup } from "./Delete";
-import { eligible, type Row } from "../../lib/publish";
+import { eligible, episodeNumber, type Row } from "../../lib/publish";
 import DriveReview from "./DriveReview";
 import Batch from "./Batch";
 import Images from "./Images";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 
 import type { Report } from "../../lib/wxr";
 export default function Admin({
@@ -42,10 +42,25 @@ export default function Admin({
     [preview, ready] = useState(false);
   const [confirmed, mark] = useState<Set<string>>(new Set());
   // Prazne skice ostaju dostupne za dodavanje novog izvora.
-  const stored = !local && signedIn && result.rows && !result.summary;
+  const displayRows = useMemo(() => {
+    const labels = new Map<string, Record<string, number>>();
+    for (const review of result.review ?? []) {
+      if (!review.corrected) continue;
+      const numbers = labels.get(review.id) ?? {};
+      review.numbers.forEach((n, i) => {
+        numbers[review.season + "-" + n] = i + 1;
+      });
+      labels.set(review.id, numbers);
+    }
+    return result.rows?.map((row) => ({
+      ...row,
+      displayNumbers: labels.get(row.key),
+    }));
+  }, [result.rows, result.review]);
+  const stored = !local && signedIn && displayRows && !result.summary;
   const inactive = new Set(
     stored
-      ? result.rows?.filter(
+      ? displayRows?.filter(
           (row) =>
             !row.videos.some(
               (v) =>
@@ -57,7 +72,7 @@ export default function Admin({
         )
       : [],
   );
-  const activeRows = result.rows?.filter((row) => !inactive.has(row));
+  const activeRows = displayRows?.filter((row) => !inactive.has(row));
   function bulk(rows: Row[]) {
     const ids = rows.flatMap((row) => {
       const valid = row.videos.filter(eligible);
@@ -254,9 +269,9 @@ export default function Admin({
             Odjava
           </button>
           <button onClick={() => run("list")}>Spremljene skice</button>
-          {stored && result.rows && result.editing && (
+          {stored && displayRows && result.editing && (
             <Editor
-              rows={result.rows}
+              rows={displayRows}
               live={result.editing}
               reload={() => run("list")}
             />
@@ -308,8 +323,8 @@ export default function Admin({
               reload={() => run("list")}
             />
           )}
-          {!local && result.rows && !result.summary && (
-            <Manual rows={result.rows} reload={() => run("list")} />
+          {!local && displayRows && !result.summary && (
+            <Manual rows={displayRows} reload={() => run("list")} />
           )}
           {stored && (
             <details className="my-4">
@@ -405,9 +420,9 @@ export default function Admin({
           )}
         </>
       )}
-      {!local && signedIn && result.rows && !result.summary && (
+      {!local && signedIn && displayRows && !result.summary && (
         <DriveReview
-          rows={result.rows}
+          rows={displayRows}
           block={(id, status, key) => {
             set((prev) => ({
               ...prev,
@@ -427,8 +442,8 @@ export default function Admin({
           }}
         />
       )}
-      {!local && signedIn && result.rows && !result.summary && (
-        <Cleanup rows={result.rows} />
+      {!local && signedIn && displayRows && !result.summary && (
+        <Cleanup rows={displayRows} />
       )}
       <p role="status">{busy ? "Obrada je u tijeku…" : msg}</p>
       {inactive.size > 0 && (
@@ -510,7 +525,7 @@ export default function Admin({
                 {v.download
                   ? "Preuzimanje"
                   : v.number
-                    ? "S" + v.season + " E" + v.number + " " + v.name
+                    ? "S" + v.season + " E" + episodeNumber(p, v) + " " + v.name
                     : "Film"}{" "}
                 · {v.provider} · {v.status}
                 {!local && !result.summary && <Delete row={p} video={v} />}

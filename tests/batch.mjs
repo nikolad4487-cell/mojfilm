@@ -273,3 +273,50 @@ test("Numeriranje po sezoni čuva izvore, slike i ručne odluke", () => {
     );
   }
 });
+
+test("Puni engleski naslov Cosmosa ima dva dijela čak i nakon stare odluke", () => {
+  const film = {
+    title: "Pretty Guardian Sailor Moon Cosmos - The Movie",
+    language: "engleski",
+    episodes: [2, 3].map((n) => ({
+      ...video,
+      season: 1,
+      number: n,
+      url: "video" + n,
+      name: "Part " + (n - 1),
+    })),
+  };
+  const show = (f, choices = new Map()) => numbering("cosmos", f, choices);
+  const old = show({ ...film, title: "Sailor Moon Cosmos - Movie" }).review[0];
+  const fixed = show(film, new Map([[old.key, false]]));
+  assert.deepEqual(
+    fixed.episodes.map((e) => [e.number, e.name, e.url]),
+    [
+      [1, "Part 1", "video2"],
+      [2, "Part 2", "video3"],
+    ],
+  );
+  assert.deepEqual(
+    show(film, new Map([[fixed.review[0].key, false]])).episodes,
+    film.episodes,
+  );
+  const unnamed = {
+    ...film,
+    episodes: film.episodes.map((e) => ({ ...e, name: "Film" })),
+  };
+  assert.deepEqual(
+    show(unnamed).episodes.map((e) => e.number),
+    [1, 2],
+  );
+  assert.deepEqual(
+    show({ ...unnamed, language: "japanski" }).episodes,
+    unnamed.episodes,
+  );
+  assert.deepEqual(
+    show({
+      ...unnamed,
+      title: "Pretty Guardian Sailor Moon Eternal - The Movie",
+    }).episodes,
+    unnamed.episodes,
+  );
+});

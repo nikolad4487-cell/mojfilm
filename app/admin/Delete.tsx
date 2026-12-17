@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { Row } from "../../lib/publish";
+import { episodeNumber, type Row } from "../../lib/publish";
 async function request(action: string, data: object) {
   const res = await fetch("/api/import/?action=" + action, {
     method: "POST",
@@ -24,7 +24,12 @@ export function Delete({
       ? (video.download
           ? "poveznicu za preuzimanje"
           : video.number
-            ? "S" + video.season + " E" + video.number + " " + video.name
+            ? "S" +
+              video.season +
+              " E" +
+              episodeNumber(row, video) +
+              " " +
+              video.name
             : "video filma") +
         " · " +
         video.provider +

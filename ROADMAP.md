@@ -107,3 +107,7 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 
 ## Prijava u ugrađenom prikazu
 - Gledatelj može promijeniti način učitavanja Google diska bez promjene videopoveznice. Potrebna je provjera s pravim Google računom i pravilima kolačića gledatelja.
+
+## Numeracija Cosmosa
+- Puni engleski naslov povezan je s ispravkom za prvu sezonu. Administracija koristi iste prikazane brojeve kao javni katalog, dok „Provjera brojeva epizoda” i dalje prikazuje i izvorne vrijednosti za usporedbu.
+- Preostaje provjera nad stvarnom objavom nakon implementacije.

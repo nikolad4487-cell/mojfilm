@@ -119,3 +119,7 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 
 ## Google prijava u playeru
 - Uz automatski odvojeni prikaz dodan je izbor standardnog Google okvira. Preglednik pamti odabir, a gledatelj ga može poništiti iznad videa.
+
+## Numeracija za Pretty Guardian Sailor Moon Cosmos – The Movie
+- U prvoj sezoni engleske verzije Part 1 i Part 2 prikazuju se kao epizode 1 i 2. Puni naslov dobio je vlastitu postavku kako ga stara odluka za kraći naziv ne bi vratila na 2 i 3.
+- Uređivač objave, slike, provjere i trajanja prikazuju ispravljene brojeve. Datoteke i pohranjeni identifikatori ostaju isti.

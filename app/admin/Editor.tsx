@@ -1,6 +1,6 @@
 import Duration from "./Duration";
 import { useState } from "react";
-import { eligible, type Row } from "../../lib/publish";
+import { eligible, episodeNumber, type Row } from "../../lib/publish";
 import Manual from "./Manual";
 import { titleSlug } from "../../lib/slug.mjs";
 
@@ -342,7 +342,8 @@ function Episodes({ row, live }: { row: Row; live: Published }) {
                   className="grid gap-2 border-t border-zinc-700 py-3 mt-3"
                 >
                   <strong>
-                    {v.number}. epizoda · {published ? "Objavljeno" : "Skica"}
+                    {episodeNumber(row, v)}. epizoda ·{" "}
+                    {published ? "Objavljeno" : "Skica"}
                   </strong>
                   <label>
                     Naziv epizode

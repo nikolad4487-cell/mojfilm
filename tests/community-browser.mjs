@@ -230,17 +230,18 @@ try {
     "Račun, glas, komentar, lista, poveznica za preuzimanje i forum OK",
   );
   Object.assign(tables.titles[0].catalog, {
-    title: "Sailor Moon Cosmos - Movie",
+    title: "Pretty Guardian Sailor Moon Cosmos - The Movie",
     language: "engleski",
     episodes: [2, 3].map((number) => ({
       number,
       season: 1,
-      name: "Epizoda " + number,
+      name: "Part " + (number - 1),
+      duration: 70 + number,
       url: number === 2 ? url : url.replace("123", "456"),
     })),
   });
   await p.goto(base + path);
-  await p.locator(".episode").filter({ hasText: "1. Epizoda 1" }).waitFor();
+  await p.locator(".episode").filter({ hasText: "1. Part 1" }).waitFor();
   await p.locator("header .account").getByText("Ana").waitFor();
   await p.getByText(/Preuzmi.*S1 E1/).waitFor();
   await p
@@ -250,12 +251,13 @@ try {
       el.scrollIntoView({ block: "center", behavior: "instant" }),
     );
   await p.waitForLoadState("networkidle");
-  await p.locator(".episode").filter({ hasText: "2. Epizoda 2" }).click();
-  await p.locator('iframe[title="Epizoda 2"]').waitFor();
+  await p.locator(".episode").filter({ hasText: "2. Part 2" }).click();
+  await p.locator('iframe[title="Part 2"]').waitFor();
   assert.equal(
     await p.locator("iframe").getAttribute("src"),
     url.replace("123", "456"),
   );
+  await p.getByText("2. epizoda · Trajanje: 73 min").waitFor();
   console.log("Numeracija i odabir drugog dijela OK");
 } finally {
   await browser.close();
