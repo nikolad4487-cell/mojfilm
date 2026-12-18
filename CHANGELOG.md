@@ -130,3 +130,6 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 
 ## Blagdanska čestitka
 - Iznad navigacije javnih stranica dodani su božićni i uskrsni banneri. Administratori mogu zasebno uključiti čestitke i zakazati njihovo trajanje prema hrvatskom vremenu.
+
+## Godišnji božićni raspored
+- Božićna čestitka automatski se prikazuje od početka 1. prosinca do kraja 1. siječnja po hrvatskom vremenu. Uskrs ostaje ručni. Oba prekidača ostaju dostupna.

@@ -507,6 +507,8 @@ try {
   await p.getByText("Blagdanski banneri", { exact: true }).click();
   const christmas = p.getByRole("group", { name: "Božić i Nova godina" });
   const easter = p.getByRole("group", { name: "Uskrs" });
+  await christmas.getByText(/Svake godine od 1. prosinca/).waitFor();
+  assert.equal(await christmas.locator('input[type="date"]').count(), 0);
   await christmas.getByLabel("Uključi banner").uncheck();
   await easter.getByLabel("Uključi banner").check();
   await easter.getByLabel("Od datuma").fill("2020-04-01");

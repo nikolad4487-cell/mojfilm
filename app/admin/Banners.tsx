@@ -24,9 +24,8 @@ export default function Banners({
     <details className="my-5">
       <summary>Blagdanski banneri</summary>
       <p className="my-3">
-        Datumi vrijede po hrvatskom vremenu, uključujući završni dan. Prazan
-        datum ne ograničava prikaz. Ako se razdoblja preklapaju, prikazuju se
-        obje čestitke.
+        Raspored vrijedi po hrvatskom vremenu. Uskrsne datume postavi ručno za
+        svaku godinu. Završni dan uključen je u cijelosti.
       </p>
       <form
         onSubmit={async (e) => {
@@ -74,30 +73,39 @@ export default function Banners({
                   />{" "}
                   Uključi banner
                 </label>
-                <label>
-                  Od datuma{" "}
-                  <input
-                    type="date"
-                    value={period.from}
-                    onChange={(e) => change({ from: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Do datuma{" "}
-                  <input
-                    type="date"
-                    min={period.from || undefined}
-                    value={period.to}
-                    onChange={(e) => change({ to: e.target.value })}
-                  />
-                </label>
+                {id === "christmas" ? (
+                  <span>
+                    Svake godine od 1. prosinca u 00:00:00 do 1. siječnja u
+                    23:59:59.
+                  </span>
+                ) : (
+                  <>
+                    <label>
+                      Od datuma (00:00:00){" "}
+                      <input
+                        type="date"
+                        value={period.from}
+                        onChange={(e) => change({ from: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Do datuma (23:59:59){" "}
+                      <input
+                        type="date"
+                        min={period.from || undefined}
+                        value={period.to}
+                        onChange={(e) => change({ to: e.target.value })}
+                      />
+                    </label>
+                  </>
+                )}
               </div>
               <small>
-                {visible(period, day)
+                {visible(id, period, day)
                   ? "Vidljiv danas"
                   : !period.enabled
                     ? "Isključen"
-                    : period.from > day
+                    : id === "christmas" || period.from > day
                       ? "Zakazan"
                       : "Razdoblje je završilo"}
               </small>

@@ -5,6 +5,23 @@ const browser = await chromium.launch({
   args: ["--disable-dev-shm-usage"],
 });
 try {
+  const winter = await browser.newPage({ timezoneId: "America/New_York" });
+  winter.setDefaultTimeout(7500);
+  await winter.clock.install({ time: new Date("2027-11-30T22:58:00Z") });
+  await winter.clock.pauseAt(new Date("2027-11-30T22:59:59Z"));
+  await winter.goto("http://127.0.0.1:3000/filmovi/", {
+    waitUntil: "networkidle",
+  });
+  const christmas = winter.locator(".holiday-banner.christmas");
+  await christmas.waitFor({ state: "detached" });
+  await winter.clock.fastForward(1000);
+  await christmas.waitFor({ state: "visible" });
+  await winter.clock.fastForward(32 * 86400000 - 1);
+  assert.ok(await christmas.isVisible());
+  await winter.clock.fastForward(1);
+  await christmas.waitFor({ state: "detached" });
+  await winter.close();
+  console.log("Božić – zagrebačka ponoć bez osvježavanja stranice OK");
   const page = await browser.newPage({
     viewport: { width: 1440, height: 940 },
   });
@@ -12,6 +29,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const origin = "http://127.0.0.1:3000";
+  await page.clock.setFixedTime(new Date("2027-12-01T10:00:00Z"));
   await page.goto(origin);
   await page.waitForLoadState("networkidle");
   const banner = page.locator(".holiday-banner");

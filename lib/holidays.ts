@@ -19,7 +19,11 @@ export function todayHR(now = new Date()) {
     day: "2-digit",
   }).format(now);
 }
-export function visible(period: Period, day: string) {
+export function visible(id: Holiday, period: Period, day: string) {
+  if (id === "christmas") {
+    const monthDay = day.slice(5);
+    return period.enabled && (monthDay >= "12-01" || monthDay === "01-01");
+  }
   return (
     period.enabled &&
     (!period.from || day >= period.from) &&

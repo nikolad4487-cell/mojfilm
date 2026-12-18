@@ -117,4 +117,4 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 - Facebook samostalno osvježava ranije spremljene preglede. Za ručnu provjeru unesite https://mojfilm.hr/ u Facebook Sharing Debugger i odaberite „Scrape Again”.
 
 ## Blagdanski banner
-- Božić i Uskrs imaju neovisne prekidače, pretpregled i neobavezne datume. Javna stranica provjerava raspored pri učitavanju. Preostaje provjera spremanja na produkcijskom Supabaseu.
+- Božić ima godišnji raspored, Uskrs ručne datume. Obje čestitke imaju vlastiti prekidač. Javna stranica provjerava promjenu dana i u otvorenoj kartici.

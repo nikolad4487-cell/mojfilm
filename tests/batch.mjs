@@ -324,17 +324,17 @@ test("Puni engleski naslov Cosmosa ima dva dijela čak i nakon stare odluke", ()
 import { defaults, todayHR, visible, parseSchedule } from "../lib/holidays.ts";
 test("Blagdani uključuju oba rubna datuma prema zagrebačkom vremenu", () => {
   const easter = { enabled: true, from: "2027-03-28", to: "2027-03-29" };
-  assert.equal(visible(defaults.christmas, "2026-12-25"), true);
-  assert.equal(visible(defaults.easter, easter.from), false);
+  assert.equal(visible("christmas", defaults.christmas, "2026-12-25"), true);
+  assert.equal(visible("easter", defaults.easter, easter.from), false);
   for (const [stamp, expected] of [
     ["2027-03-27T22:59:59Z", false],
     ["2027-03-27T23:00:00Z", true],
-    ["2027-03-29T21:59:59Z", true],
+    ["2027-03-29T21:59:59.999Z", true],
     ["2027-03-29T22:00:00Z", false],
   ])
-    assert.equal(visible(easter, todayHR(new Date(stamp))), expected);
-  assert.equal(visible({ ...easter, from: "" }, "2027-03-01"), true);
-  assert.equal(visible({ ...easter, to: "" }, "2027-04-01"), true);
+    assert.equal(visible("easter", easter, todayHR(new Date(stamp))), expected);
+  assert.equal(visible("easter", { ...easter, from: "" }, "2027-03-01"), true);
+  assert.equal(visible("easter", { ...easter, to: "" }, "2027-04-01"), true);
   assert.deepEqual(parseSchedule({ ...defaults, easter }), {
     ...defaults,
     easter,
@@ -349,4 +349,24 @@ test("Blagdani uključuju oba rubna datuma prema zagrebačkom vremenu", () => {
       parseSchedule({ ...defaults, easter: { ...easter, ...invalid } }),
       null,
     );
+});
+
+test("Božić se ponavlja svake godine neovisno o starim datumima", () => {
+  const period = { enabled: true, from: "2025-12-24", to: "2025-12-26" };
+  for (const year of [2026, 2027, 2028]) {
+    for (const [stamp, expected] of [
+      [year + "-11-30T22:59:59.999Z", false],
+      [year + "-11-30T23:00:00Z", true],
+      [year + "-12-31T23:00:00Z", true],
+      [year + 1 + "-01-01T22:59:59.999Z", true],
+      [year + 1 + "-01-01T23:00:00Z", false],
+    ]) {
+      const day = todayHR(new Date(stamp));
+      assert.equal(visible("christmas", period, day), expected);
+      assert.equal(
+        visible("christmas", { ...period, enabled: false }, day),
+        false,
+      );
+    }
+  }
 });
