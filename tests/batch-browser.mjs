@@ -2,7 +2,7 @@ import sharp from "sharp";
 import http from "node:http";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-let editCatalog;
+let editCatalog, banners;
 const video = {
   id: "examplevideo123",
   url: "https://drive.google.com/file/d/examplevideo123/preview",
@@ -61,9 +61,13 @@ const server = http
     if (path === "/rest/v1/settings" && req.method === "POST") {
       let body = "";
       for await (const part of req) body += part;
-      numbering = JSON.parse(body);
+      const setting = JSON.parse(body);
+      if (setting.key === "holiday_banners") banners = setting;
+      else numbering = setting;
       data = [];
     }
+    if (path === "/rest/v1/settings" && req.url.includes("holiday_banners"))
+      data = banners ? [banners] : [];
     if (path === "/rest/v1/settings" && req.url.includes("numbering"))
       data = numbering ? [numbering] : [];
     if (path === "/rest/v1/rpc/manage_downloads") {
@@ -500,6 +504,29 @@ try {
   console.log(
     "Skupni dohvat preskače postojeće minute i prikazuje zaokruživanje OK",
   );
+  await p.getByText("Blagdanski banneri", { exact: true }).click();
+  const christmas = p.getByRole("group", { name: "Božić i Nova godina" });
+  const easter = p.getByRole("group", { name: "Uskrs" });
+  await christmas.getByLabel("Uključi banner").uncheck();
+  await easter.getByLabel("Uključi banner").check();
+  await easter.getByLabel("Od datuma").fill("2020-04-01");
+  await easter.getByLabel("Do datuma").fill("2099-04-30");
+  await p.getByText("Spremi bannere").click();
+  await p.getByText(/Postavke su spremljene/).waitFor();
+  assert.equal(banners.value.christmas.enabled, false);
+  const viewer = await browser.newPage({
+    viewport: { width: 320, height: 680 },
+  });
+  await viewer.goto("http://127.0.0.1:3251/filmovi/");
+  assert.deepEqual(await viewer.locator(".holiday-banner").allTextContents(), [
+    "Sretan i blagoslovljen Uskrs želi Vam MojFilm.hr!",
+  ]);
+  await viewer.close();
+  await p.reload();
+  await p.getByText("Blagdanski banneri", { exact: true }).click();
+  assert.equal(await easter.getByLabel("Do datuma").inputValue(), "2099-04-30");
+  assert.ok(await easter.getByLabel("Uključi banner").isChecked());
+  console.log("Božić i Uskrs – zasebni prekidači, datumi i javni prikaz OK");
   await p.getByText("Odjava").click();
   await p.locator("[name=email]").waitFor();
   assert.equal(logouts, 1);

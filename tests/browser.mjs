@@ -14,6 +14,20 @@ try {
   const origin = "http://127.0.0.1:3000";
   await page.goto(origin);
   await page.waitForLoadState("networkidle");
+  const banner = page.locator(".holiday-banner");
+  assert.equal(
+    await banner.innerText(),
+    "Sretan i blagoslovljen Božić i sretnu Novu godinu želi Vam MojFilm.hr!",
+  );
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 940 });
+    const box = await banner.boundingBox();
+    const header = await page.locator("header").boundingBox();
+    assert.equal(box.y, 0);
+    assert.ok(header.y >= box.height);
+    assert.equal(await banner.evaluate((el) => el.scrollWidth), width);
+  }
+  console.log("Blagdanska čestitka iznad navigacije OK");
   const share = "https://mojfilm.hr/mojfilm-share.png";
   for (const [selector, expected] of [
     ['meta[property="og:image"]', share],

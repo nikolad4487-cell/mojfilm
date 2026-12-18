@@ -1,3 +1,4 @@
+import { parseSchedule, holidayKey } from "../../../lib/holidays";
 import { durationReader } from "../../../lib/drive-duration";
 import { editTitle, revision } from "../../../lib/editor";
 import { numbering } from "../../../lib/numbering";
@@ -16,7 +17,13 @@ import {
 } from "../../../lib/images";
 import { parse, type Report } from "../../../lib/wxr";
 import { verify } from "../../../lib/check";
-import { db, settings, downloads, numberChoices } from "../../../lib/db";
+import {
+  holidaySettings,
+  db,
+  settings,
+  downloads,
+  numberChoices,
+} from "../../../lib/db";
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
@@ -226,6 +233,7 @@ export async function POST(req: Request) {
         }),
       );
       return reply({
+        banners: client ? await holidaySettings(client) : undefined,
         editing,
         actor,
         review,
@@ -245,6 +253,23 @@ export async function POST(req: Request) {
       return fail("Dopušteno je ukupno 4 MB XML podataka.", 413);
     const migration =
       "U Supabase SQL Editoru prvo pokreni 002_delete_catalog.sql.";
+    if (action === "banners" && client) {
+      if (size > 1024) return fail("Prevelik zahtjev.");
+      const value = parseSchedule(await req.json().catch(() => null));
+      if (!value)
+        return fail("Provjeri datume. Završetak ne smije biti prije početka.");
+      const { error } = await client
+        .from("settings")
+        .upsert({ key: holidayKey, value });
+      if (error) return fail("Spremanje čestitki nije uspjelo.", 503);
+      await client
+        .from("audit_logs")
+        .insert({
+          admin_id: actor,
+          action: "Promjena blagdanskih čestitki " + JSON.stringify(value),
+        });
+      return reply({ ok: true });
+    }
     if (action === "minutes" && client) {
       if (size > 16000) return fail("Prevelik zahtjev.");
       const driveMinutes = durationReader();

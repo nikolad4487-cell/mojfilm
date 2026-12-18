@@ -1,3 +1,4 @@
+import { defaults, holidayKey, parseSchedule } from "./holidays";
 import { numbering } from "./numbering";
 import { imageLinks } from "./images";
 import { createClient } from "@supabase/supabase-js";
@@ -128,4 +129,15 @@ export async function redirectedPath(
     /^\/[\w-]+\/[\w-]+\/[\w-]+\/$/.test(data.destination)
   )
     return data.destination;
+}
+
+export async function holidaySettings(client = db()) {
+  if (!client) return defaults;
+  const { data, error } = await client
+    .from("settings")
+    .select("value")
+    .eq("key", holidayKey)
+    .maybeSingle();
+  if (error) return null;
+  return data ? parseSchedule(data.value) : defaults;
 }

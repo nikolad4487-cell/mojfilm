@@ -127,3 +127,6 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 ## Logotip za dijeljenje i kartice
 - Početna stranica i kategorije sada imaju sliku MojFilma 1200 × 630 za Facebook i druge društvene mreže. Pojedinačni naslov zadržava svoj poster ako postoji.
 - Dodane su kanonske adrese, hrvatske Open Graph oznake i ikone crvene filmske klape za kartice i početni zaslon.
+
+## Blagdanska čestitka
+- Iznad navigacije javnih stranica dodani su božićni i uskrsni banneri. Administratori mogu zasebno uključiti čestitke i zakazati njihovo trajanje prema hrvatskom vremenu.

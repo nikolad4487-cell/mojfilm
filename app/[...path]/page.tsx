@@ -1,3 +1,4 @@
+import HolidayBanners from "../HolidayBanners";
 import { pageMetadata } from "../../lib/metadata";
 import { cookies } from "next/headers";
 import Catalog from "../catalog";
@@ -29,11 +30,14 @@ export default async function Page({ params }: Props) {
   const useDriveSession =
     !!detail && (await cookies()).get("mf-drive-mode")?.value === "standard";
   return (
-    <Catalog
-      films={films}
-      detail={detail}
-      page={page}
-      useDriveSession={useDriveSession}
-    />
+    <>
+      <HolidayBanners />
+      <Catalog
+        films={films}
+        detail={detail}
+        page={page}
+        useDriveSession={useDriveSession}
+      />
+    </>
   );
 }

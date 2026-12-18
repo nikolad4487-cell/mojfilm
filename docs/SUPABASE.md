@@ -75,3 +75,9 @@ Na postojećem projektu s prethodnim migracijama u Supabase SQL Editoru otvorite
 Nakon migracije 006 pokrenite [007_title_links.sql](../supabase/migrations/007_title_links.sql) u SQL Editoru MojFilm projekta. U uređivaču naziv automatski predlaže završni dio poveznice; završetak „- The Movie” izostavlja se iz prijedloga. Završni dio možete ručno promijeniti ili ponovno generirati za ranije preimenovane objave. Kategorija, jezik, ID naslova, epizode i slike ostaju isti; stara adresa preusmjerava na novu. Poveznice drugih naslova nisu dostupne za preuzimanje.
 
 U obrascu za novi naslov označite „Spremi naslov bez videa” ili ostavite Google Drive polje prazno. Skica se ne objavljuje. U „Skice bez aktivnog izvora” otvorite naslov, dodajte slike po želji i kasnije dodajte Drive video. Tek nakon provjere izvora i potvrde prava objavite naslov.
+
+## Blagdanski banneri
+
+U administraciji otvorite „Blagdanski banneri”. Za svaku čestitku odaberite „Uključi banner” i po želji upišite početni i završni datum. Kliknite „Spremi bannere” i osvježite javnu stranicu. Božićna čestitka je zadano uključena, a uskrsna isključena. Obje se mogu prikazati istovremeno.
+
+Datum završetka uključuje cijeli dan prema vremenskoj zoni Europe/Zagreb. Prazni datumi ne ograničavaju razdoblje. Datumi se ne ponavljaju automatski iz godine u godinu. Isključivanje zadržava unesene datume. Postavke se spremaju u postojeću tablicu settings pod ključem holiday_banners.

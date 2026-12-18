@@ -320,3 +320,33 @@ test("Puni engleski naslov Cosmosa ima dva dijela čak i nakon stare odluke", ()
     unnamed.episodes,
   );
 });
+
+import { defaults, todayHR, visible, parseSchedule } from "../lib/holidays.ts";
+test("Blagdani uključuju oba rubna datuma prema zagrebačkom vremenu", () => {
+  const easter = { enabled: true, from: "2027-03-28", to: "2027-03-29" };
+  assert.equal(visible(defaults.christmas, "2026-12-25"), true);
+  assert.equal(visible(defaults.easter, easter.from), false);
+  for (const [stamp, expected] of [
+    ["2027-03-27T22:59:59Z", false],
+    ["2027-03-27T23:00:00Z", true],
+    ["2027-03-29T21:59:59Z", true],
+    ["2027-03-29T22:00:00Z", false],
+  ])
+    assert.equal(visible(easter, todayHR(new Date(stamp))), expected);
+  assert.equal(visible({ ...easter, from: "" }, "2027-03-01"), true);
+  assert.equal(visible({ ...easter, to: "" }, "2027-04-01"), true);
+  assert.deepEqual(parseSchedule({ ...defaults, easter }), {
+    ...defaults,
+    easter,
+  });
+  for (const invalid of [
+    { from: "2027-02-29" },
+    { to: "2027-03-27" },
+    { enabled: "true" },
+    { from: "x" },
+  ])
+    assert.equal(
+      parseSchedule({ ...defaults, easter: { ...easter, ...invalid } }),
+      null,
+    );
+});

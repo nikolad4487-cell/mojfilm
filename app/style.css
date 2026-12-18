@@ -11,6 +11,30 @@ body {
     16px/1.5 Arial,
     sans-serif;
 }
+.holiday-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 22px);
+  padding: 11px 3vw;
+  background: linear-gradient(105deg, #650723, #bc122d 48%, #650723);
+  border-bottom: 1px solid #ffdc9140;
+  color: #fff;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(14px, 1.6vw, 16px);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.holiday-banner.easter {
+  background: linear-gradient(105deg, #123f39, #146654 48%, #123f39);
+}
+.holiday-banner svg,
+.holiday-banner span {
+  color: #ffe4a8;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 header,
 nav,
 .logo,
@@ -581,6 +605,7 @@ dialog::backdrop {
   }
 }
 .viewer {
+  position: relative;
   --card-width: calc(var(--base-width, 13.91vw) * var(--scale, 1));
 }
 .viewer[data-size="small"] {

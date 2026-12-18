@@ -1,4 +1,6 @@
 "use client";
+import Banners from "./Banners";
+import type { Schedule } from "../../lib/holidays";
 import DriveMinutes from "./DriveMinutes";
 import Editor, { type Published } from "./Editor";
 import Automatic from "./Automatic";
@@ -27,6 +29,7 @@ export default function Admin({
     [msg, say] = useState(""),
     [result, set] = useState<
       Partial<Report> & {
+        banners?: Schedule | null;
         review?: Review[];
         actor?: string;
         offline?: string[];
@@ -269,6 +272,15 @@ export default function Admin({
             Odjava
           </button>
           <button onClick={() => run("list")}>Spremljene skice</button>
+          {stored &&
+            (result.banners ? (
+              <Banners
+                initial={result.banners}
+                onSave={(banners) => set((old) => ({ ...old, banners }))}
+              />
+            ) : (
+              <p>Ne mogu učitati postavke blagdanskih bannera.</p>
+            ))}
           {stored && displayRows && result.editing && (
             <Editor
               rows={displayRows}

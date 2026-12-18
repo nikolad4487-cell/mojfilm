@@ -115,3 +115,6 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 ## Pregled poveznice
 - Slika za dijeljenje i ikone generiraju se naredbom `node scripts/brand.mjs` iz vektorskog znaka. Lokalna provjera obuhvaća HTML za Facebook i dostupnost slika.
 - Facebook samostalno osvježava ranije spremljene preglede. Za ručnu provjeru unesite https://mojfilm.hr/ u Facebook Sharing Debugger i odaberite „Scrape Again”.
+
+## Blagdanski banner
+- Božić i Uskrs imaju neovisne prekidače, pretpregled i neobavezne datume. Javna stranica provjerava raspored pri učitavanju. Preostaje provjera spremanja na produkcijskom Supabaseu.
