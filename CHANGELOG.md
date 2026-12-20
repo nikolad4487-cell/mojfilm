@@ -140,3 +140,8 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 ## Društvene mreže
 
 U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone u podnožju javnih stranica prikazuju se samo za unesene valjane poveznice; brisanjem poveznice skriva se ikona. Postojeća tablica postavki dovoljna je, bez dodatne SQL migracije.
+
+## Forum MojFilm
+- Postojeći forum proširen je na pregled devet kategorija, javne stranice kategorija i tema, pretraživanje naslova, sortiranje, broj odgovora i pregleda te posljednju aktivnost.
+- Registrirani članovi odmah otvaraju teme i odgovaraju bez odobrenja administratora. Autor može uređivati i brisati vlastite objave. Administrator može prikvačiti, zaključati, premjestiti i moderirati teme.
+- Migracija 009_forum.sql čuva stare teme i komentare. Stare teme dobivaju kategoriju „Slobodne rasprave”. Do primjene migracije ostaje dostupan stari popis tema.

@@ -87,3 +87,9 @@ Uskrsna čestitka zadano je isključena. Datume unesite ručno za svaku godinu. 
 ## Društvene mreže
 
 U administraciji (/admin/) otvorite „Društvene mreže”, unesite HTTPS poveznice na Facebook, Instagram ili TikTok i kliknite „Spremi društvene mreže”. Za skrivanje pojedine ikone obrišite poveznicu iz pripadajućeg polja i ponovno spremite. Ikone se prikazuju u podnožju javnih stranica i otvaraju profile u novoj kartici. Postavke se spremaju u postojeću tablicu settings pod ključem social_links. Nije potreban novi SQL.
+
+## Nadogradnja foruma
+
+U SQL Editoru projektnog Supabase računa jednom pokrenite `supabase/migrations/009_forum.sql` (nakon 004_community.sql). Skripta dodaje kategoriju, status i preglede temama te sigurne poslužiteljske upite za statistiku; čuva sve prijašnje teme i komentare. Stare teme ostaju u „Slobodnim raspravama”. Ne dodjeljuje izravan pristup tablicama gostima ili članovima. Do primjene migracije na početnoj stranici foruma prikazuje se postojeći popis tema.
+
+Na `/forum/` članovi otvaraju teme u devet kategorija, odgovaraju i uređuju ili brišu svoje objave. Objave ne idu na administratorsko odobrenje. Gosti mogu čitati javne rasprave. U Authentication → Providers provjerite da je e-mail registracija uključena (Allow new users to sign up); potvrda e-pošte može ostati uključena, ne zahtijeva intervenciju administratora. U javnom sučelju prijavite se administratorskim računom za prikvačivanje, zaključavanje, premještanje, uređivanje i brisanje tema. Zaključana tema ne prima nove odgovore dok je administrator ponovno ne otključa.

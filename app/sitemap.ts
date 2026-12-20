@@ -1,4 +1,5 @@
 import { catalog } from "../lib/db";
+import { forumCategories } from "../lib/forum";
 export const dynamic = "force-dynamic";
 export default async function sitemap() {
   return [
@@ -7,6 +8,7 @@ export default async function sitemap() {
     "/filmovi/",
     "/serije/",
     "/forum/",
+    ...forumCategories.map((c) => "/forum/" + c.id + "/"),
     ...(await catalog()).map((f) => f.path),
   ].map((path) => ({
     url: (process.env.SITE_URL || "http://localhost:3000") + path,

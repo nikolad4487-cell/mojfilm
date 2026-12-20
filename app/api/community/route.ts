@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { db } from "../../../lib/db";
 import type { Session } from "@supabase/supabase-js";
+import { forumApi } from "../../../lib/forum-server";
 
 const limits = new Map<string, number[]>();
 function allow(key: string, max: number) {
@@ -35,6 +36,8 @@ export async function POST(req: Request) {
     return fail("Za korisničke račune i rasprave potreban je Supabase.", 503);
   try {
     const b = await req.json();
+    if (!b || typeof b !== "object" || Array.isArray(b))
+      return fail("Neispravan zahtjev.");
     const { action, title, topic } = b;
     const ip = req.headers.get("x-real-ip") || "local";
     const jar = await cookies();
@@ -129,6 +132,8 @@ export async function POST(req: Request) {
         : "Gledatelj";
     if (!allow("api" + (uid || ip), 120))
       return fail("Previše zahtjeva. Pričekaj minutu.", 429);
+    if (typeof action === "string" && action.startsWith("forum-"))
+      return forumApi(client, b, { uid, author, ip, allow });
     if (action === "session") {
       if (!uid) return reply({ name: null });
       const { data } = await client

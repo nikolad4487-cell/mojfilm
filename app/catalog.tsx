@@ -1,6 +1,8 @@
 "use client";
 import { PreferencesButton, usePreferences } from "./preferences";
 import { Account, Discussion, api } from "./community";
+import Forum from "./Forum";
+import { forumPath } from "../lib/forum";
 import Link from "next/link";
 import {
   useEffect,
@@ -596,7 +598,11 @@ export default function Catalog({
           <nav>
             {Object.entries(sections).map(([k, v]) => (
               <Link
-                className={!detail && k === page ? "current" : ""}
+                className={
+                  !detail && (k === page || (k === "forum" && forumPath(page)))
+                    ? "current"
+                    : ""
+                }
                 key={k}
                 href={k ? "/" + k + "/" : "/"}
               >
@@ -719,10 +725,8 @@ export default function Catalog({
               />
             )}
           </main>
-        ) : page === "forum" && !search ? (
-          <main>
-            <Discussion name={account?.name} />
-          </main>
+        ) : forumPath(page) && !search ? (
+          <Forum name={account?.name} page={page} />
         ) : (
           <main>
             {search && (

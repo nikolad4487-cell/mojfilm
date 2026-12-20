@@ -195,6 +195,80 @@ try {
   await page.goto(origin + "/lista/");
   await page.locator(".rail a").first().waitFor();
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
+  // Korisnički tijek foruma u lokalnom demu (izolirani odgovori API-ja).
+  const forumTopic = {
+    id: "10000000-0000-0000-0000-000000000001",
+    category: "filmovi",
+    author: "Test",
+    subject: "Primjer teme",
+    body: "Testna javna rasprava.",
+    created_at: "2027-12-01T10:00:00Z",
+    pinned: false,
+    locked: false,
+    views: 3,
+    reply_count: 0,
+    last_activity: "2027-12-01T10:00:00Z",
+    last_author: "Test",
+    canDelete: true,
+    canEdit: true,
+  };
+  let postedReply = false;
+  await page.route("**/api/community/", async (route) => {
+    const b = route.request().postDataJSON();
+    let data;
+    if (b.action === "session") data = { name: "Test", list: [] };
+    else if (b.action === "forum-index")
+      data = { stats: [], recent: [forumTopic], admin: false };
+    else if (b.action === "forum-list")
+      data = { rows: [forumTopic], total: 1, admin: false };
+    else if (b.action === "forum-topic")
+      data = {
+        topic: { ...forumTopic, reply_count: postedReply ? 1 : 0 },
+        rows: postedReply
+          ? [
+              {
+                id: "10000000-0000-0000-0000-000000000002",
+                author: "Test",
+                body: "Moj testni odgovor",
+                created_at: forumTopic.created_at,
+                canDelete: true,
+                canEdit: true,
+              },
+            ]
+          : [],
+        total: postedReply ? 1 : 0,
+        admin: false,
+      };
+    else if (b.action === "forum-reply") {
+      assert.equal(b.body, "Moj testni odgovor");
+      postedReply = true;
+      data = { ok: true };
+    } else if (b.action === "forum-create") {
+      assert.equal(b.category, "filmovi");
+      data = { id: forumTopic.id };
+    } else data = { ok: true };
+    await route.fulfill({ json: data });
+  });
+  await page.goto(origin + "/forum/");
+  await page.getByRole("heading", { name: "MojFilm forum" }).waitFor();
+  assert.equal(await page.locator(".forum-category-row").count(), 9);
+  await page.getByRole("link", { name: /^Filmovi Rasprave/ }).click();
+  await page.getByRole("link", { name: /Primjer teme/ }).click();
+  await page.getByRole("heading", { name: "Primjer teme" }).waitFor();
+  await page.getByLabel("Tvoj odgovor").fill("Moj testni odgovor");
+  await page.getByRole("button", { name: "Objavi odgovor" }).click();
+  await page.getByText("Moj testni odgovor", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
+  await page.goto(origin + "/forum/filmovi/");
+  await page.getByRole("button", { name: "Nova tema" }).click();
+  await page.getByLabel("Naslov", { exact: true }).fill("Izravna objava");
+  await page
+    .getByLabel("Tekst teme", { exact: true })
+    .fill("Objava bez odobrenja.");
+  await page.getByRole("button", { name: "Objavi temu" }).click();
+  await page.waitForURL("**/forum/tema/" + forumTopic.id + "/");
+  await page.unroute("**/api/community/");
+  console.log("Forum – kategorije, stranice, izravna tema i odgovor OK");
   await page.goto(origin + "/admin/");
   if (process.env.LOCAL_ADMIN_TOKEN) {
     const unauthorized = await page.request.post(

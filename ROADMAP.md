@@ -126,3 +126,9 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 
 - [x] Administratorski unos Facebook, Instagram i TikTok profila.
 - [x] Automatsko prikazivanje i skrivanje ikona u javnom podnožju, na računalu i mobitelu.
+
+## Forum
+- [x] Odvojene kategorije, teme i odgovori, pretraživanje, statistike i posljednje aktivnosti.
+- [x] Samostalna registracija i izravno objavljivanje kroz postojeće račune.
+- [x] Administratorsko prikvačivanje, zaključavanje, premještanje i moderiranje.
+- [ ] Primijeniti migraciju 009_forum.sql u produkciji i provjeriti registraciju te pisanje s pravim računom.

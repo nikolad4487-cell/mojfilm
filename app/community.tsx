@@ -42,6 +42,12 @@ export function Account({ name }: { name?: string }) {
           <X />
         </button>
         <h2>{name || (register ? "Registracija" : "Prijava")}</h2>
+        {!name && register && (
+          <p>
+            Nakon registracije i eventualne potvrde e-pošte možeš odmah
+            sudjelovati na forumu, bez odobrenja administratora.
+          </p>
+        )}
         <form
           onSubmit={async (e) => {
             e.preventDefault();
