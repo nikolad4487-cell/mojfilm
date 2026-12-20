@@ -1,5 +1,7 @@
 "use client";
 import Banners from "./Banners";
+import SocialProfiles from "./SocialProfiles";
+import type { SocialLinks } from "../../lib/social-links";
 import type { Schedule } from "../../lib/holidays";
 import DriveMinutes from "./DriveMinutes";
 import Editor, { type Published } from "./Editor";
@@ -30,6 +32,7 @@ export default function Admin({
     [result, set] = useState<
       Partial<Report> & {
         banners?: Schedule | null;
+        social?: SocialLinks | null;
         review?: Review[];
         actor?: string;
         offline?: string[];
@@ -272,6 +275,17 @@ export default function Admin({
             Odjava
           </button>
           <button onClick={() => run("list")}>Spremljene skice</button>
+          {displayRows &&
+            !result.summary &&
+            (result.social ? (
+              <SocialProfiles
+                initial={result.social}
+                localKey={local ? localKey : undefined}
+                onSave={(social) => set((old) => ({ ...old, social }))}
+              />
+            ) : (
+              <p>Ne mogu učitati postavke društvenih mreža.</p>
+            ))}
           {stored &&
             (result.banners ? (
               <Banners

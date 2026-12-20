@@ -196,6 +196,80 @@ try {
   await page.locator(".rail a").first().waitFor();
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
   await page.goto(origin + "/admin/");
+  if (process.env.LOCAL_ADMIN_TOKEN) {
+    const unauthorized = await page.request.post(
+      origin + "/api/import/?action=social-links",
+      {
+        headers: { Origin: origin },
+        data: { facebook: "", instagram: "", tiktok: "" },
+      },
+    );
+    assert.equal(unauthorized.status(), 401);
+    async function signIn() {
+      await page.goto(origin + "/admin/");
+      await page
+        .locator("input[type=password]")
+        .fill(process.env.LOCAL_ADMIN_TOKEN);
+      await page.getByText("Prijava", { exact: true }).click();
+      await page.getByText("Društvene mreže", { exact: true }).click();
+    }
+    await signIn();
+    await page
+      .getByLabel("Facebook", { exact: true })
+      .fill("facebook.com/mojfilm");
+    await page
+      .getByLabel("Instagram", { exact: true })
+      .fill("https://www.instagram.com/mojfilm/");
+    await page
+      .getByLabel("TikTok", { exact: true })
+      .fill("https://www.tiktok.com/@mojfilm");
+    await page.getByRole("button", { name: "Spremi društvene mreže" }).click();
+    await page
+      .getByText("Poveznice su spremljene.", { exact: false })
+      .waitFor();
+    for (const path of ["/", "/crtici/"]) {
+      await page.goto(origin + path);
+      const group = page.getByRole("group", { name: "Društvene mreže" });
+      assert.equal(await group.getByRole("link").count(), 3);
+      assert.equal(
+        await group
+          .getByRole("link", { name: "Facebook" })
+          .getAttribute("href"),
+        "https://facebook.com/mojfilm",
+      );
+      assert.equal(
+        await group
+          .getByRole("link", { name: "Instagram" })
+          .getAttribute("target"),
+        "_blank",
+      );
+      assert.equal(
+        await group.getByRole("link", { name: "TikTok" }).getAttribute("rel"),
+        "noopener noreferrer",
+      );
+      assert.equal(await page.evaluate(() => document.body.scrollWidth), 390);
+    }
+    await signIn();
+    assert.equal(
+      await page.getByLabel("TikTok", { exact: true }).inputValue(),
+      "https://www.tiktok.com/@mojfilm",
+    );
+    for (const name of ["Facebook", "Instagram", "TikTok"])
+      await page.getByLabel(name, { exact: true }).fill("");
+    await page.getByRole("button", { name: "Spremi društvene mreže" }).click();
+    await page
+      .getByText("Poveznice su spremljene.", { exact: false })
+      .waitFor();
+    await page.goto(origin);
+    assert.equal(
+      await page.getByRole("group", { name: "Društvene mreže" }).count(),
+      0,
+    );
+    console.log(
+      "Društvene mreže – spremanje, prikaz, skrivanje i zaštita API-ja OK",
+    );
+    await page.goto(origin + "/admin/");
+  }
   if (process.env.LOCAL_ADMIN_TOKEN && process.env.MOJ_TEST_WXR) {
     await page
       .locator("input[type=password]")

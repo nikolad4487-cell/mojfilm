@@ -83,3 +83,7 @@ U administraciji otvorite „Blagdanski banneri”. Prekidačem „Uključi bann
 Božićna čestitka zadano je uključena. Prikazuje se svake godine od 1. prosinca u 00:00:00 do kraja 1. siječnja prema vremenskoj zoni Europe/Zagreb. Stari jednokratni datumi za Božić više ne utječu na prikaz. Ako ste prethodno isključili banner, ponovno uključite prekidač.
 
 Uskrsna čestitka zadano je isključena. Datume unesite ručno za svaku godinu. Prikaz počinje u 00:00:00 početnog datuma i traje do 23:59:59 završnog datuma po hrvatskom vremenu. Prazan datum ne ograničava prikaz. Isključivanje zadržava unesene datume.
+
+## Društvene mreže
+
+U administraciji (/admin/) otvorite „Društvene mreže”, unesite HTTPS poveznice na Facebook, Instagram ili TikTok i kliknite „Spremi društvene mreže”. Za skrivanje pojedine ikone obrišite poveznicu iz pripadajućeg polja i ponovno spremite. Ikone se prikazuju u podnožju javnih stranica i otvaraju profile u novoj kartici. Postavke se spremaju u postojeću tablicu settings pod ključem social_links. Nije potreban novi SQL.

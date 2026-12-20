@@ -6,7 +6,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint app lib",
-    "test": "node --experimental-strip-types --test tests/migration.mjs tests/images.mjs tests/batch.mjs tests/drive.mjs",
+    "test": "node --experimental-strip-types --test tests/migration.mjs tests/images.mjs tests/batch.mjs tests/drive.mjs tests/social-links.mjs",
     "typecheck": "tsc --noEmit",
     "local": "node scripts/local.mjs",
     "report": "node --env-file=.env.local scripts/report.mjs",

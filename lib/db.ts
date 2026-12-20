@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { emptySocialLinks, parseSocialLinks, socialKey } from "./social-links";
 import { defaults, holidayKey, parseSchedule } from "./holidays";
 import { numbering } from "./numbering";
 import { imageLinks } from "./images";
@@ -140,4 +143,31 @@ export async function holidaySettings(client = db()) {
     .maybeSingle();
   if (error) return null;
   return data ? parseSchedule(data.value) : defaults;
+}
+
+export async function socialSettings(client = db()) {
+  if (!client) {
+    if (!settings().local) return emptySocialLinks;
+    try {
+      return parseSocialLinks(
+        JSON.parse(
+          await readFile(
+            join(process.env.PRIVATE_DIR!, "social-links.json"),
+            "utf8",
+          ),
+        ),
+      );
+    } catch (e) {
+      return (e as NodeJS.ErrnoException).code === "ENOENT"
+        ? emptySocialLinks
+        : null;
+    }
+  }
+  const { data, error } = await client
+    .from("settings")
+    .select("value")
+    .eq("key", socialKey)
+    .maybeSingle();
+  if (error) return null;
+  return data ? parseSocialLinks(data.value) : emptySocialLinks;
 }

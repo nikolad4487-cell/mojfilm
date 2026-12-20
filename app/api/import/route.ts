@@ -1,3 +1,4 @@
+import { parseSocialLinks, socialKey } from "../../../lib/social-links";
 import { parseSchedule, holidayKey } from "../../../lib/holidays";
 import { durationReader } from "../../../lib/drive-duration";
 import { editTitle, revision } from "../../../lib/editor";
@@ -19,6 +20,7 @@ import { parse, type Report } from "../../../lib/wxr";
 import { verify } from "../../../lib/check";
 import {
   holidaySettings,
+  socialSettings,
   db,
   settings,
   downloads,
@@ -234,6 +236,7 @@ export async function POST(req: Request) {
       );
       return reply({
         banners: client ? await holidaySettings(client) : undefined,
+        social: await socialSettings(client),
         editing,
         actor,
         review,
@@ -247,6 +250,42 @@ export async function POST(req: Request) {
             )
           : {},
       });
+    }
+    if (action === "social-links") {
+      if (
+        !req.headers.get("content-type")?.startsWith("application/json") ||
+        Number(req.headers.get("content-length")) > 8192
+      )
+        return fail("Neispravan zahtjev.");
+      const body = await req.text();
+      if (Buffer.byteLength(body) > 8192) return fail("Prevelik zahtjev.", 413);
+      let value;
+      try {
+        value = parseSocialLinks(JSON.parse(body));
+      } catch {
+        return fail("Neispravne poveznice.");
+      }
+      if (!value)
+        return fail(
+          "Provjeri HTTPS poveznice za Facebook, Instagram i TikTok.",
+        );
+      if (client) {
+        const { error } = await client
+          .from("settings")
+          .upsert({ key: socialKey, value });
+        if (error) return fail("Spremanje društvenih mreža nije uspjelo.", 503);
+        await client.from("audit_logs").insert({
+          admin_id: actor,
+          action: "Promjena poveznica društvenih mreža",
+        });
+      } else {
+        await mkdir(dir!, { recursive: true, mode: 0o700 });
+        const target = join(dir!, "social-links.json");
+        const tmp = target + randomUUID();
+        await writeFile(tmp, JSON.stringify(value), { mode: 0o600 });
+        await rename(tmp, target);
+      }
+      return reply({ social: value });
     }
     const size = Number(req.headers.get("content-length"));
     if (!size || size > 4100000)
@@ -262,12 +301,10 @@ export async function POST(req: Request) {
         .from("settings")
         .upsert({ key: holidayKey, value });
       if (error) return fail("Spremanje čestitki nije uspjelo.", 503);
-      await client
-        .from("audit_logs")
-        .insert({
-          admin_id: actor,
-          action: "Promjena blagdanskih čestitki " + JSON.stringify(value),
-        });
+      await client.from("audit_logs").insert({
+        admin_id: actor,
+        action: "Promjena blagdanskih čestitki " + JSON.stringify(value),
+      });
       return reply({ ok: true });
     }
     if (action === "minutes" && client) {

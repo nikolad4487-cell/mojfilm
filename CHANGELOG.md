@@ -136,3 +136,7 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 
 ## Opis iznad playera
 - Opis naslova prikazuje se ispod godine, žanra, trajanja i jezika. Na mobitelu se prikazuju do dva retka, a na širim zaslonima do tri. Duži opisi imaju gumbe „Prikaži više” i „Prikaži manje”.
+
+## Društvene mreže
+
+U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone u podnožju javnih stranica prikazuju se samo za unesene valjane poveznice; brisanjem poveznice skriva se ikona. Postojeća tablica postavki dovoljna je, bez dodatne SQL migracije.

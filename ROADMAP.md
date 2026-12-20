@@ -121,3 +121,8 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 
 ## Prikaz opisa
 - Opis je iznad videa. Otvaranje cijelog teksta zadržava učitani player, a sezone i epizode ostaju ispod njega. Preostaje provjera stvarnih naslova u produkciji.
+
+## Društvene mreže
+
+- [x] Administratorski unos Facebook, Instagram i TikTok profila.
+- [x] Automatsko prikazivanje i skrivanje ikona u javnom podnožju, na računalu i mobitelu.

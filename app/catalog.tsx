@@ -27,6 +27,8 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { sections, type Film } from "../lib/catalog";
+import { emptySocialLinks, type SocialLinks } from "../lib/social-links";
+import SocialIcons from "./SocialIcons";
 function subscribe(f: () => void) {
   window.addEventListener("storage", f);
   return () => window.removeEventListener("storage", f);
@@ -495,11 +497,13 @@ function Player({
 }
 export default function Catalog({
   films,
+  social = emptySocialLinks,
   page = "",
   useDriveSession = false,
   detail,
 }: {
   films: Film[];
+  social?: SocialLinks;
   page?: string;
   detail?: Film;
   useDriveSession?: boolean;
@@ -749,8 +753,13 @@ export default function Catalog({
           </main>
         )}
         <footer>
-          MojFilm {isDemo ? "· Demo katalog s probnom snimkom" : ""}{" "}
-          <Link href="/admin/">Administracija</Link>
+          <span>
+            MojFilm {isDemo ? "· Demo katalog s probnom snimkom" : ""}
+          </span>
+          <SocialIcons links={social} />
+          <Link className="footer-admin" href="/admin/">
+            Administracija
+          </Link>
         </footer>
       </div>
     </Lists.Provider>
