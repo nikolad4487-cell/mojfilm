@@ -21,10 +21,17 @@ export async function api(action: string, body: object = {}) {
 type Profile = {
   firstName: string;
   lastName: string;
+  displayName: string;
   email: string;
   marketing: boolean;
 };
-export function Account({ name }: { name?: string }) {
+export function Account({
+  name,
+  onNameChange,
+}: {
+  name?: string;
+  onNameChange?: (name: string) => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [register, set] = useState(false),
     [error, say] = useState(""),
@@ -58,6 +65,7 @@ export function Account({ name }: { name?: string }) {
       <button
         className="account"
         aria-label={name ? "Moj račun" : "Prijava"}
+        title={name || "Prijava"}
         onClick={() => {
           say("");
           dialog.current?.showModal();
@@ -87,7 +95,7 @@ export function Account({ name }: { name?: string }) {
         {name ? (
           <>
             <p>
-              Javni nadimak: <b>{name}</b>
+              Prikazano ime: <b>{profile?.displayName || name}</b>
             </p>
             {profile ? (
               <form
@@ -104,6 +112,7 @@ export function Account({ name }: { name?: string }) {
                       marketing: fields.has("marketing"),
                     });
                     setProfile(result);
+                    onNameChange?.(result.displayName);
                     say("Postavke su spremljene.");
                   } catch (err) {
                     say((err as Error).message);
@@ -130,13 +139,18 @@ export function Account({ name }: { name?: string }) {
                     maxLength={80}
                   />
                 </label>
+                <small>
+                  Ime i prezime prikazuju se na računu, uz nove teme i
+                  komentare. Ako ih ne uneseš, koristi se postojeće prikazano
+                  ime ili nadimak.
+                </small>
                 <label>
                   E-pošta računa
                   <input value={profile.email} type="email" readOnly />
                 </label>
                 <small>
                   Na ovu adresu primit ćeš promotivne poruke ako ih uključiš.
-                  Ime i prezime nisu javno prikazani.
+                  E-pošta nije javna.
                 </small>
                 <label className="marketing-choice">
                   <input
@@ -221,15 +235,18 @@ export function Account({ name }: { name?: string }) {
                     />
                   </label>
                   <label>
-                    Javni nadimak
+                    Nadimak (neobavezno uz ime i prezime)
                     <input
                       name="name"
                       placeholder="Javni nadimak"
-                      required
                       minLength={2}
                       maxLength={30}
                     />
                   </label>
+                  <small>
+                    Ime i prezime prikazuju se javno uz nove objave. Ako ih ne
+                    uneseš, odaberi nadimak.
+                  </small>
                 </>
               )}
               <label>
@@ -401,6 +418,9 @@ export function Discussion({ name, title }: { name?: string; title?: string }) {
                   : "Napiši komentar…"
             }
           />
+          <small>
+            Objavljuješ javno kao <b>{name}</b>.
+          </small>
           <button className="primary" disabled={busy}>
             <MessageSquare size={18} />
             {forum ? "Otvori temu" : topic ? "Odgovori" : "Objavi komentar"}

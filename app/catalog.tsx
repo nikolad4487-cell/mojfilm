@@ -563,12 +563,16 @@ export default function Catalog({
       const id = film.id;
       try {
         await api("save", { title: id, saved: !saved });
-        setAccount({
-          ...account,
-          list: saved
-            ? account.list.filter((x) => x !== id)
-            : [...account.list, id],
-        });
+        setAccount((previous) =>
+          previous
+            ? {
+                ...previous,
+                list: saved
+                  ? previous.list.filter((x) => x !== id)
+                  : [...previous.list, id],
+              }
+            : previous,
+        );
       } catch (e) {
         say((e as Error).message);
       } finally {
@@ -628,7 +632,14 @@ export default function Catalog({
               <Bookmark />
             </Link>
             <PreferencesButton value={preferences} />
-            <Account name={account?.name} />
+            <Account
+              name={account?.name}
+              onNameChange={(name) =>
+                setAccount((previous) =>
+                  previous ? { ...previous, name } : previous,
+                )
+              }
+            />
           </div>
         </header>
         {error && (

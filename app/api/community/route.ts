@@ -3,6 +3,7 @@ import { db } from "../../../lib/db";
 import type { Session } from "@supabase/supabase-js";
 import { forumApi } from "../../../lib/forum-server";
 import {
+  accountDisplayName,
   accountMetadata,
   parseAccount,
   readAccount,
@@ -77,13 +78,13 @@ export async function POST(req: Request) {
         return fail("Unesi e-poštu i lozinku.");
       const auth = db()!.auth;
       if (action === "register") {
+        const nickname = typeof name === "string" ? name.trim() : "";
         if (
-          typeof name !== "string" ||
-          !/^[-\p{L}\p{N}_ ]{2,30}$/u.test(name.trim()) ||
+          (nickname && !/^[-\p{L}\p{N}_ ]{2,30}$/u.test(nickname)) ||
           password.length < 8
         )
           return fail(
-            "Odaberi nadimak od 2 do 30 slova ili brojeva i lozinku od barem 8 znakova.",
+            "Provjeri nadimak (2 do 30 slova ili brojeva) i lozinku (barem 8 znakova).",
           );
         const preferences = parseAccount({
           firstName: b.firstName ?? "",
@@ -91,11 +92,13 @@ export async function POST(req: Request) {
           marketing: b.marketing === true,
         });
         if (!preferences) return fail("Provjeri ime i prezime.");
+        if (!preferences.firstName && !preferences.lastName && !nickname)
+          return fail("Unesi ime i prezime ili javni nadimak.");
         const { data, error } = await auth.signUp({
           email,
           password,
           options: {
-            data: { nickname: name.trim(), ...accountMetadata(preferences) },
+            data: { nickname, ...accountMetadata(preferences) },
           },
         });
         if (error)
@@ -138,13 +141,25 @@ export async function POST(req: Request) {
     }
     const user = token ? (await client.auth.getUser(token)).data.user : null;
     const uid = user?.id;
-    const nick = user?.user_metadata?.nickname;
-    const author =
-      typeof nick === "string" && /^[-\p{L}\p{N}_ ]{2,30}$/u.test(nick)
-        ? nick
-        : "Gledatelj";
     if (!allow("api" + (uid || ip), 120))
       return fail("Previše zahtjeva. Pričekaj minutu.", 429);
+    const metadata = user?.user_metadata ?? {};
+    let profileName: unknown;
+    let profileRead = false;
+    async function legacyName(candidate: Record<string, unknown>) {
+      const current = readAccount(candidate);
+      if (uid && !current.firstName && !current.lastName && !profileRead) {
+        const { data } = await client!
+          .from("profiles")
+          .select("display_name")
+          .eq("user_id", uid)
+          .maybeSingle();
+        profileName = data?.display_name;
+        profileRead = true;
+      }
+    }
+    await legacyName(metadata);
+    const author = accountDisplayName(metadata, profileName);
     if (typeof action === "string" && action.startsWith("forum-"))
       return forumApi(client, b, { uid, author, ip, allow });
     if (action === "session") {
@@ -160,7 +175,8 @@ export async function POST(req: Request) {
     if ((action === "account" || action === "account-update") && user) {
       if (action === "account")
         return reply({
-          ...readAccount(user.user_metadata),
+          ...readAccount(metadata, profileName),
+          displayName: author,
           email: user.email || "",
         });
       if (!allow("account-update" + uid, 10))
@@ -168,14 +184,21 @@ export async function POST(req: Request) {
       const preferences = parseAccount(b);
       if (!preferences)
         return fail("Provjeri ime, prezime i postavku promotivnih poruka.");
+      const nextMetadata = {
+        ...metadata,
+        ...accountMetadata(preferences, metadata),
+      };
       const { error } = await client.auth.admin.updateUserById(user.id, {
-        user_metadata: {
-          ...user.user_metadata,
-          ...accountMetadata(preferences, user.user_metadata),
-        },
+        user_metadata: nextMetadata,
       });
       if (error) return fail("Spremanje nije uspjelo. Pokušaj ponovno.", 503);
-      return reply({ ok: true, ...preferences, email: user.email || "" });
+      await legacyName(nextMetadata);
+      return reply({
+        ok: true,
+        ...readAccount(nextMetadata, profileName),
+        displayName: accountDisplayName(nextMetadata, profileName),
+        email: user.email || "",
+      });
     }
 
     if (title !== undefined) {

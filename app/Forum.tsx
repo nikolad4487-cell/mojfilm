@@ -206,8 +206,8 @@ function Composer({ name, category }: { name?: string; category?: string }) {
           </div>
           {error && <p role="alert">{error}</p>}
           <small>
-            Objava je odmah javna. Objavljuj samo sadržaj i poveznice koje imaš
-            pravo dijeliti.
+            Objavljuješ javno kao <b>{name}</b>. Objavljuj samo sadržaj i
+            poveznice koje imaš pravo dijeliti.
           </small>
         </form>
       )}
@@ -789,6 +789,9 @@ function ForumTopicPage({ name, id }: { name?: string; id: string }) {
               rows={5}
               placeholder="Napiši odgovor…"
             />
+            <small>
+              Objavljuješ javno kao <b>{name}</b>.
+            </small>
             <button className="primary" disabled={busy}>
               Objavi odgovor
             </button>

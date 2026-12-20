@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAccount, readAccount, accountMetadata } from "../lib/account.ts";
+import {
+  parseAccount,
+  readAccount,
+  accountMetadata,
+  accountDisplayName,
+} from "../lib/account.ts";
 import {
   defaultFlimko,
   parseFlimko,
@@ -34,7 +39,7 @@ test("privola je isključena za stare račune i ne prihvaća tekst kao boolean",
     null,
   );
 });
-test("ime i prezime ostaju privatni i promjena privole bilježi odabir", () => {
+test("izmjena imena i prezimena ne mijenja postojeću privolu; promjena privole bilježi odabir", () => {
   const p = parseAccount({
     firstName: "  Ana ",
     lastName: " Marić ",
@@ -58,6 +63,55 @@ test("ime i prezime ostaju privatni i promjena privole bilježi odabir", () => {
   const updated = accountMetadata({ ...p, marketing: false }, m, now);
   assert.equal(updated.marketing_opt_in, false);
   assert.equal(updated.marketing_consent_version, null);
+});
+test("prikaz koristi ime i prezime prije nadimka te podržava stare račune", () => {
+  assert.equal(
+    accountDisplayName({
+      first_name: "Moj",
+      last_name: "Film",
+      nickname: "Gledatelj",
+    }),
+    "Moj Film",
+  );
+  assert.equal(accountDisplayName({ full_name: "Moj Film" }), "Moj Film");
+  assert.equal(accountDisplayName({ name: "Moj Film" }), "Moj Film");
+  assert.equal(accountDisplayName({ display_name: "Moj Film" }), "Moj Film");
+  assert.equal(
+    accountDisplayName({ given_name: "Moj", family_name: "Film" }),
+    "Moj Film",
+  );
+  assert.equal(accountDisplayName({}, "Moj Film"), "Moj Film");
+  assert.deepEqual(readAccount({ full_name: "Moj Film" }), {
+    firstName: "Moj",
+    lastName: "Film",
+    marketing: false,
+  });
+  assert.equal(accountDisplayName({ nickname: "Filmofil" }), "Filmofil");
+  assert.equal(
+    accountDisplayName({
+      email: "moj@example.com",
+      name: "moj@example.com",
+      nickname: "moj@example.com",
+    }),
+    "Gledatelj",
+  );
+  assert.equal(
+    accountDisplayName({
+      first_name: "Ana",
+      last_name: "Marić",
+      full_name: "Staro Ime",
+    }),
+    "Ana Marić",
+  );
+  assert.equal(accountDisplayName({ first_name: "Ana" }), "Ana");
+  assert.equal(
+    parseAccount({
+      firstName: "ana@example.com",
+      lastName: "",
+      marketing: false,
+    }),
+    null,
+  );
 });
 const candidates = publicCandidates([
   ...demo,

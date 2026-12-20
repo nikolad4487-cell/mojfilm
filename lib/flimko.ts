@@ -241,7 +241,7 @@ export function localAnswer(
     !/\b(film\w*|serij\w*|crtic\w*)\b/.test(q)
   )
     return answer(
-      "Klikni „Prijava” u gornjem izborniku pa „Stvori račun”. Upiši nadimak, e-poštu i lozinku. Ako je potrebna potvrda e-pošte, otvori poruku s poveznicom. Za teme i odgovore nije potrebno odobrenje administratora.",
+      "Klikni „Prijava” u gornjem izborniku pa „Stvori račun”. Upiši ime i prezime ili nadimak, e-poštu i lozinku. Ako je potrebna potvrda e-pošte, otvori poruku s poveznicom. Za teme i odgovore nije potrebno odobrenje administratora.",
       [nav("Forum", "/forum/")],
     );
   if (
