@@ -138,3 +138,5 @@ Implementirane lokalna pomoć, opcionalni Gemini API, administrativna konfigurac
 
 ## Prikaz imena članova
 Dovršeno prikazivanje imena i prezimena, podrška za starije račune i prikaz javnog imena pri novim objavama; postojeće objave nisu mijenjane.
+
+Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih objava bez SQL migracije i bez preimenovanja tuđih objava.

@@ -65,6 +65,11 @@ type TopicData = {
 function useForum<T>(action: string, params: object) {
   const request = JSON.stringify(params);
   const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const reload = () => setVersion((v) => v + 1);
+    window.addEventListener("forum-author-updated", reload);
+    return () => window.removeEventListener("forum-author-updated", reload);
+  }, []);
   const key = action + request + version;
   const [result, setResult] = useState<{
     key: string;

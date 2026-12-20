@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { db } from "../../../lib/db";
 import type { Session } from "@supabase/supabase-js";
 import { forumApi } from "../../../lib/forum-server";
+import { repairLegacyForumAuthors } from "../../../lib/forum-authors";
 import {
   accountDisplayName,
   accountMetadata,
@@ -172,6 +173,14 @@ export async function POST(req: Request) {
       return reply({ name: author, list: data.map((r) => r.title_id) });
     }
     if (action !== "read" && !uid) return fail("Prijavi se za nastavak.", 401);
+    if (action === "account-repair-forum-author" && uid) {
+      if (!allow("repair-author:" + uid, 5))
+        return fail("Pričekaj minutu prije ponovnog ispravka.", 429);
+      const repaired = await repairLegacyForumAuthors(client, uid, author);
+      if (!repaired)
+        return fail("Najprije spremi svoje ime u postavkama računa.");
+      return reply({ ok: true, ...repaired, displayName: author });
+    }
     if ((action === "account" || action === "account-update") && user) {
       if (action === "account")
         return reply({

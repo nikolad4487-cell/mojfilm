@@ -154,3 +154,6 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 ## Prikaz imena članova
 - Ime i prezime imaju prednost nad nadimkom u zaglavlju, na računu i pri novim forumskim objavama. Stariji računi podržavaju postojeće prikazano ime iz Supabase Auth metapodataka ili profila.
 - Odabir prikazanog imena ažurira se odmah nakon spremanja, uz obavijest o javnom prikazu u obrascima objava. E-pošta ostaje privatna, a prethodne objave nisu prepisane.
+
+## Ispravak starog potpisa na forumu
+- Član može zamijeniti stari generički potpis „Gledatelj” svojim spremljenim prikazanim imenom na vlastitim forumskim temama i odgovorima. Ostali potpisi, tuđe objave i sadržaj ne mijenjaju se. Forum se nakon ispravka ponovno učitava.

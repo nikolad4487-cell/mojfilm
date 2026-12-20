@@ -49,6 +49,23 @@ export function Account({
       wait(false);
     }
   }
+  async function repairAuthors() {
+    wait(true);
+    say("");
+    try {
+      const result = await api("account-repair-forum-author");
+      say(
+        result.topics + result.replies > 0
+          ? `Ispravljeno: teme (${result.topics}), odgovori (${result.replies}). Ime autora: ${result.displayName}.`
+          : "Nema tvojih starih forumskih objava s potpisom „Gledatelj”.",
+      );
+      window.dispatchEvent(new Event("forum-author-updated"));
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   async function logout() {
     wait(true);
     say("");
@@ -174,6 +191,23 @@ export function Account({
               <p>Učitavanje postavki…</p>
             ) : (
               <button onClick={loadProfile}>Ponovno učitaj postavke</button>
+            )}
+            {profile && profile.displayName !== "Gledatelj" && (
+              <div className="account-repair">
+                <small>
+                  Stari potpis „Gledatelj” na svojim forumskim temama i
+                  odgovorima možeš zamijeniti spremljenim imenom{" "}
+                  <b>{profile.displayName}</b>.
+                </small>
+                <button
+                  type="button"
+                  className="account-logout"
+                  disabled={busy}
+                  onClick={repairAuthors}
+                >
+                  Ispravi ime na starim objavama
+                </button>
+              </div>
             )}
             <button
               type="button"

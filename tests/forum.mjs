@@ -85,6 +85,19 @@ test("Forum – postojeće teme, brojevi, pregledi, zaključavanje i privatnost"
     assert.equal(Number(rows[0].replies), 1);
     assert.equal(rows[0].last_id, next);
     assert.equal(rows[0].last_author, "Pero");
+    await pg.query(
+      "update comments set author='Moj Film' where topic_id=$1 and user_id=$2 and author='Pero'",
+      [next, user],
+    );
+    assert.equal(
+      (
+        await pg.query(
+          "select last_author from forum_overview() where category='filmovi'",
+        )
+      ).rows[0].last_author,
+      "Moj Film",
+    );
+
     await pg.query("select forum_count_view($1)", [next]);
     assert.equal(
       Number(
@@ -146,4 +159,94 @@ test("Forum – postojeće teme, brojevi, pregledi, zaključavanje i privatnost"
   } finally {
     await pg.close();
   }
+});
+
+test("Ispravak starog generičkog potpisa mijenja samo vlastite forumske objave", async () => {
+  const { repairLegacyForumAuthors } = await import("../lib/forum-authors.ts");
+  const uid = "10000000-0000-0000-0000-000000000001";
+  const other = "10000000-0000-0000-0000-000000000002";
+  const records = {
+    topics: [
+      { user_id: uid, author: "Gledatelj", body: "Moja tema" },
+      { user_id: other, author: "Gledatelj", body: "Tuđa tema" },
+      { user_id: uid, author: "Stari nadimak", body: "Moja druga tema" },
+    ],
+    comments: [
+      {
+        user_id: uid,
+        author: "Gledatelj",
+        topic_id: "tema",
+        body: "Moj odgovor",
+      },
+      {
+        user_id: other,
+        author: "Gledatelj",
+        topic_id: "tema",
+        body: "Tuđi odgovor",
+      },
+      {
+        user_id: uid,
+        author: "Gledatelj",
+        topic_id: null,
+        body: "Komentar filma",
+      },
+    ],
+  };
+  // Simulira Supabase uvjetno ažuriranje; provjerava uvjete stvarnog upita.
+  const client = {
+    from(table) {
+      return {
+        update(changes, options) {
+          assert.deepEqual(options, { count: "exact" });
+          assert.deepEqual(Object.keys(changes), ["author"]);
+          const conditions = [];
+          const query = {
+            eq(key, value) {
+              conditions.push((row) => row[key] === value);
+              return query;
+            },
+            not(key, operator, value) {
+              assert.equal(operator, "is");
+              conditions.push((row) => row[key] !== value);
+              return query;
+            },
+            then(resolve) {
+              let count = 0;
+              for (const row of records[table]) {
+                if (conditions.every((condition) => condition(row))) {
+                  Object.assign(row, changes);
+                  count++;
+                }
+              }
+              resolve({ count, error: null });
+            },
+          };
+          return query;
+        },
+      };
+    },
+  };
+  assert.equal(await repairLegacyForumAuthors(client, uid, "Gledatelj"), null);
+  assert.equal(
+    await repairLegacyForumAuthors(client, uid, "moj@example.com"),
+    null,
+  );
+  assert.deepEqual(await repairLegacyForumAuthors(client, uid, "Moj Film"), {
+    topics: 1,
+    replies: 1,
+  });
+  assert.deepEqual(
+    records.topics.map((r) => r.author),
+    ["Moj Film", "Gledatelj", "Stari nadimak"],
+  );
+  assert.deepEqual(
+    records.comments.map((r) => r.author),
+    ["Moj Film", "Gledatelj", "Gledatelj"],
+  );
+  assert.equal(records.topics[0].body, "Moja tema");
+  assert.equal(records.comments[0].body, "Moj odgovor");
+  assert.deepEqual(await repairLegacyForumAuthors(client, uid, "Moj Film"), {
+    topics: 0,
+    replies: 0,
+  });
 });

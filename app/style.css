@@ -1450,6 +1450,20 @@ dialog.account-dialog {
   accent-color: var(--red);
   margin: 2px 0;
 }
+.account-repair {
+  display: grid;
+  gap: 7px;
+  border-top: 1px solid #ffffff20;
+  padding-top: 11px;
+  margin-top: 10px;
+}
+.account-repair small {
+  color: #b7b7c3;
+  line-height: 1.4;
+}
+.account-repair button {
+  text-align: left;
+}
 .account-logout {
   border: 1px solid #ffffff26;
   border-radius: 9px;
