@@ -1471,7 +1471,7 @@ dialog.account-dialog {
   margin-bottom: 10px;
 }
 
-/* Flimko */
+/* Filmko */
 .flimko-widget {
   position: fixed;
   bottom: max(20px, env(safe-area-inset-bottom));
@@ -1557,7 +1557,6 @@ section.flimko-panel {
   padding: 9px 14px;
   border-bottom: 1px solid #ffffff15;
 }
-.flimko-mode label,
 .flimko-check {
   display: flex;
   align-items: center;
@@ -1569,7 +1568,6 @@ section.flimko-panel {
   color: #b7b7c4;
   font-size: 11px;
 }
-.flimko-mode input,
 .flimko-admin input[type="checkbox"] {
   width: 16px;
   height: 16px;

@@ -157,3 +157,6 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 
 ## Ispravak starog potpisa na forumu
 - Član može zamijeniti stari generički potpis „Gledatelj” svojim spremljenim prikazanim imenom na vlastitim forumskim temama i odgovorima. Ostali potpisi, tuđe objave i sadržaj ne mijenjaju se. Forum se nakon ispravka ponovno učitava.
+
+## Filmko
+- Ispravljeno ime u sučelju, spremljenim pozdravima i uputama. Gemini automatski odgovara bez odabira načina rada. Zadržane su kvote, obavijest o slanju pitanja Googleu i lokalna pretraga.

@@ -302,7 +302,7 @@ export default function Admin({
                 onSave={(flimko) => set((old) => ({ ...old, flimko }))}
               />
             ) : (
-              <p>Ne mogu učitati postavke Flimka.</p>
+              <p>Ne mogu učitati postavke Filmka.</p>
             ))}
           {stored &&
             (result.banners ? (

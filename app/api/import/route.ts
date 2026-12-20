@@ -269,17 +269,17 @@ export async function POST(req: Request) {
       try {
         value = parseFlimko(JSON.parse(body));
       } catch {
-        return fail("Neispravne postavke Flimka.");
+        return fail("Neispravne postavke Filmka.");
       }
-      if (!value) return fail("Provjeri postavke Flimka.");
+      if (!value) return fail("Provjeri postavke Filmka.");
       if (client) {
         const { error } = await client
           .from("settings")
           .upsert({ key: flimkoKey, value });
-        if (error) return fail("Spremanje Flimka nije uspjelo.", 503);
+        if (error) return fail("Spremanje Filmka nije uspjelo.", 503);
         await client
           .from("audit_logs")
-          .insert({ admin_id: actor, action: "Promjena postavki Flimka" });
+          .insert({ admin_id: actor, action: "Promjena postavki Filmka" });
       } else {
         await mkdir(dir!, { recursive: true, mode: 0o700 });
         const target = join(dir!, "flimko.json"),

@@ -6,16 +6,14 @@ export const maxMinuteRequests = 5;
 export const defaultModel = "gemini-3.1-flash-lite";
 export type FlimkoSettings = {
   enabled: boolean;
-  gemini: boolean;
   greeting: string;
   instructions: string;
   dailyLimit: number;
 };
 export const defaultFlimko: FlimkoSettings = {
   enabled: true,
-  gemini: true,
   greeting:
-    "Bok! Ja sam Flimko, tvoj filmski pomoćnik. Što ćemo danas gledati?",
+    "Bok! Ja sam Filmko, tvoj filmski pomoćnik. Što ćemo danas gledati?",
   instructions: "",
   dailyLimit: 40,
 };
@@ -26,11 +24,10 @@ export type PublicFlimko = {
 };
 export function parseFlimko(value: unknown): FlimkoSettings | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const { enabled, gemini, greeting, instructions, dailyLimit } =
+  const { enabled, greeting, instructions, dailyLimit } =
     value as Partial<FlimkoSettings>;
   if (
     typeof enabled !== "boolean" ||
-    typeof gemini !== "boolean" ||
     typeof greeting !== "string" ||
     !greeting.trim() ||
     greeting.length > 400 ||
@@ -44,9 +41,8 @@ export function parseFlimko(value: unknown): FlimkoSettings | null {
     return null;
   return {
     enabled,
-    gemini,
-    greeting: greeting.trim(),
-    instructions: instructions.trim(),
+    greeting: greeting.trim().replace(/\bflimk([oaue])\b/gi, "Filmk$1"),
+    instructions: instructions.trim().replace(/\bflimk([oaue])\b/gi, "Filmk$1"),
     dailyLimit,
   };
 }
@@ -106,7 +102,7 @@ export function publicCandidates(films: readonly Partial<Film>[]): Candidate[] {
   });
 }
 const stop = new Set(
-  "bok hej pozdrav da ne sto koji koja koje kakav kako gdje mogu mozes molim te mi me ja imam bih bi daj reci zelim volio gledati pogledati gledam nadi pronadi trazim trazi neki neka neko dobro dobar dobra dobri od za kao na u s sa iz o i ili je su li mojfilm flimko preporuci preporuke preporuku predlozi preporuciti film filma filmovi filmove filmovima seriju serija serije serijama crtic crtici crtica crtice crticima animirani animirane animirana danas veceras sada najnovije novi nove nova noviji novija stariji starije stari klasici jeziku hrvatski hrvatskom engleski engleskom sinkronizirano sinkronizirani sinkronizirane sinkroniziran srpski srpskom japanski japanskom njemacki njemackom svida volim naslovi naslova naslov naslovima najnoviji najnovija najnovije sto nesto vise jos pomozi pomocu pronaci pronalazenje pokazi pogledam".split(
+  "bok hej pozdrav da ne sto koji koja koje kakav kako gdje mogu mozes molim te mi me ja imam bih bi daj reci zelim volio gledati pogledati gledam nadi pronadi trazim trazi neki neka neko dobro dobar dobra dobri od za kao na u s sa iz o i ili je su li mojfilm filmko preporuci preporuke preporuku predlozi preporuciti film filma filmovi filmove filmovima seriju serija serije serijama crtic crtici crtica crtice crticima animirani animirane animirana danas veceras sada najnovije novi nove nova noviji novija stariji starije stari klasici jeziku hrvatski hrvatskom engleski engleskom sinkronizirano sinkronizirani sinkronizirane sinkroniziran srpski srpskom japanski japanskom njemacki njemackom svida volim naslovi naslova naslov naslovima najnoviji najnovija najnovije sto nesto vise jos pomozi pomocu pronaci pronalazenje pokazi pogledam".split(
     " ",
   ),
 );
@@ -232,7 +228,7 @@ export function localAnswer(
     links,
     mode: "catalog",
   });
-  if (/^(bok|hej|pozdrav|zdravo)( flimko)?$/.test(q))
+  if (/^(bok|hej|pozdrav|zdravo)( filmko)?$/.test(q))
     return answer(
       "Bok! 🎬 Mogu ti pronaći crtiće, filmove i serije u MojFilmovu katalogu. Reci mi što želiš gledati.",
     );

@@ -36,9 +36,9 @@ export async function POST(req: Request) {
       return reply({ error: "Prevelik zahtjev." }, 413);
     const b = JSON.parse(raw);
     const message = cleanMessage(b?.message);
-    if (!message || b?.consent !== true)
+    if (!message)
       return reply(
-        { error: "Unesi kratko pitanje i odaberi Gemini način rada." },
+        { error: "Unesi kratko pitanje." },
         400,
       );
     const history = Array.isArray(b.history)
@@ -66,12 +66,11 @@ export async function POST(req: Request) {
     if (
       !client ||
       !config?.enabled ||
-      !config.gemini ||
       !process.env.GEMINI_API_KEY?.trim()
     )
-      return reply({ error: "Gemini nije uključen." }, 503);
+      return reply({ error: "Gemini nije dostupan." }, 503);
     return reply(await answerFlimko(client, config, message, history));
   } catch {
-    return reply({ error: "Flimko trenutačno nije dostupan." }, 503);
+    return reply({ error: "Filmko trenutačno nije dostupan." }, 503);
   }
 }

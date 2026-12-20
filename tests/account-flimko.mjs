@@ -117,7 +117,7 @@ const candidates = publicCandidates([
   ...demo,
   { title: "Vanjski", path: "https://example.com/film" },
 ]);
-test("Flimko prihvaća isključivo provjerene lokalne putanje i pretražuje katalog", () => {
+test("Filmko prihvaća isključivo provjerene lokalne putanje i pretražuje katalog", () => {
   assert.equal(candidates.length, demo.length);
   assert.deepEqual(
     shortlist(candidates, "Preporuči mi neki crtić").map((f) => f.title),
@@ -148,8 +148,17 @@ test("Flimko prihvaća isključivo provjerene lokalne putanje i pretražuje kata
     /Nisam pronašao/,
   );
 });
-test("Flimko provjerava konfiguraciju i Gemini odgovor", () => {
+test("Filmko provjerava konfiguraciju i Gemini odgovor", () => {
   assert.deepEqual(parseFlimko(defaultFlimko), defaultFlimko);
+  assert.deepEqual(
+    parseFlimko({
+      ...defaultFlimko,
+      gemini: false,
+      greeting: "Ja sam Flimko.",
+      instructions: "Pitaj Flimka.",
+    }),
+    { ...defaultFlimko, greeting: "Ja sam Filmko.", instructions: "Pitaj Filmka." },
+  );
   assert.equal(parseFlimko({ ...defaultFlimko, dailyLimit: 101 }), null);
   assert.equal(parseFlimko({ ...defaultFlimko, greeting: " " }), null);
   assert.equal(parseGeminiAnswer({ text: "Bok", ids: [-1] }, candidates), null);

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Bot, Send, X, RotateCcw, Sparkles, ChevronRight } from "lucide-react";
+import { Bot, Send, X, RotateCcw, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import {
   localAnswer,
@@ -27,7 +27,6 @@ export default function Flimko({
 }) {
   const candidates = useMemo(() => publicCandidates(films), [films]);
   const [open, setOpen] = useState(false),
-    [useAI, chooseAI] = useState(false),
     [input, setInput] = useState(""),
     [messages, setMessages] = useState<Message[]>([]),
     [busy, setBusy] = useState(false);
@@ -61,12 +60,12 @@ export default function Flimko({
         [...old, { role: "user", text: message }].slice(-24) as Message[],
     );
     let response: Answer = localAnswer(candidates, message);
-    if (useAI && config.aiAvailable) {
+    if (config.aiAvailable) {
       try {
         const res = await fetch("/api/flimko/", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message, history, consent: true }),
+          body: JSON.stringify({ message, history }),
           signal: AbortSignal.timeout(18000),
         });
         const data = await res.json();
@@ -116,9 +115,9 @@ export default function Flimko({
               <Bot size={27} />
             </div>
             <div className="flimko-heading">
-              <h2 id="flimko-title">Flimko</h2>
+              <h2 id="flimko-title">Filmko</h2>
               <p>
-                {useAI && config.aiAvailable
+                {config.aiAvailable
                   ? "Gemini AI pomoćnik"
                   : "Pomoćnik MojFilma"}
               </p>
@@ -140,8 +139,8 @@ export default function Flimko({
             <button
               type="button"
               className="flimko-icon"
-              title="Zatvori Flimka"
-              aria-label="Zatvori Flimka"
+              title="Zatvori Filmka"
+              aria-label="Zatvori Filmka"
               onClick={close}
             >
               <X size={21} />
@@ -149,18 +148,9 @@ export default function Flimko({
           </div>
           {config.aiAvailable && (
             <div className="flimko-mode">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={useAI}
-                  disabled={busy}
-                  onChange={(e) => chooseAI(e.target.checked)}
-                />
-                <Sparkles size={16} /> Koristi Gemini AI
-              </label>
               <small>
-                U tom načinu pitanje i do dvije prethodne poruke šalju se
-                Googleu. Ne unosi osobne podatke.
+                Google Gemini prima tvoje pitanje i do dva prethodna pitanja.
+                Ne unosi osobne podatke.
               </small>
             </div>
           )}
@@ -219,7 +209,7 @@ export default function Flimko({
             ))}
             {busy && (
               <div className="flimko-message flimko-assistant" role="status">
-                Flimko traži odgovor…
+                Filmko traži odgovor…
               </div>
             )}
           </div>
@@ -232,8 +222,8 @@ export default function Flimko({
           >
             <input
               ref={field}
-              aria-label="Pitanje za Flimka"
-              placeholder="Pitaj Flimka…"
+              aria-label="Pitanje za Filmka"
+              placeholder="Pitaj Filmka…"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={600}
@@ -257,12 +247,12 @@ export default function Flimko({
         ref={launcher}
         type="button"
         className="flimko-launcher"
-        aria-label={open ? "Zatvori Flimka" : "Otvori Flimka"}
+        aria-label={open ? "Zatvori Filmka" : "Otvori Filmka"}
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
         {open ? <X size={25} /> : <Bot size={27} />}
-        <span>{open ? "Zatvori" : "Flimko"}</span>
+        <span>{open ? "Zatvori" : "Filmko"}</span>
       </button>
     </div>
   );

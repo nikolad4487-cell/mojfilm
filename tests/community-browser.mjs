@@ -45,6 +45,11 @@ const server = http
     const u = new URL(req.url, "http://localhost");
     const endpoint = u.pathname.split("/").pop();
     let data = tables[endpoint] || [];
+    if (endpoint === "forum_topic_index") data = tables.topics.map((topic) => ({
+      ...topic,
+      views: 1,
+      reply_count: tables.comments.filter((c) => c.topic_id === topic.id).length,
+    }));
     let body = "";
     for await (const s of req) body += s;
     if (endpoint === "signup" || endpoint === "token")
@@ -75,6 +80,7 @@ const server = http
         res.setHeader("Content-Range", "*/" + data.length);
     }
     res.setHeader("Content-Type", "application/json");
+    if (endpoint === "topics" && req.method === "POST") data = data.at(-1);
     res.end(JSON.stringify(data));
   })
   .listen(3250, "127.0.0.1");
@@ -84,6 +90,25 @@ const browser = await chromium.launch({
 try {
   const p = await browser.newPage();
   const base = "http://127.0.0.1:3251";
+  if (process.env.GEMINI_API_KEY === "mock") {
+    const chat = await browser.newPage();
+    await chat.route("**/api/flimko/", (route) =>
+      route.fulfill({ json: { text: "Probni odgovor", links: [], mode: "gemini" } }),
+    );
+    await chat.goto(base);
+    await chat.getByLabel("Otvori Filmka").click();
+    await chat.getByText(/Google Gemini prima/).waitFor();
+    assert.equal(await chat.locator(".flimko-panel input[type=checkbox]").count(), 0);
+    const request = chat.waitForRequest("**/api/flimko/");
+    await chat.getByText("Preporuči mi neki crtić").click();
+    assert.deepEqual((await request).postDataJSON(), {
+      message: "Preporuči mi neki crtić",
+      history: [],
+    });
+    await chat.getByText("Probni odgovor").waitFor();
+    await chat.close();
+    console.log("Filmko automatski šalje pitanje bez prekidača OK");
+  }
   const mobile = await browser.newPage({
     isMobile: true,
     viewport: { width: 390, height: 844 },
@@ -213,12 +238,13 @@ try {
   await p.goto(base + "/lista/");
   await p.locator(".rail a").first().waitFor();
   await p.getByText("Forum", { exact: true }).first().click();
+  await p.getByRole("button", { name: "Nova tema" }).click();
+  await p.locator("[name=category]").selectOption("filmovi");
   await p.locator("[name=subject]").fill("Želje");
   await p.locator("textarea").fill("Koji crtić?");
-  await p.getByText("Otvori temu").click();
-  await p.getByText("Želje →").click();
-  await p.locator("textarea").fill("Novi crtić");
-  await p.getByText("Odgovori", { exact: true }).click();
+  await p.getByText("Objavi temu").click();
+  await p.locator("#reply-body").fill("Novi crtić");
+  await p.getByText("Objavi odgovor", { exact: true }).click();
   await p.locator("article").getByText("Novi crtić").waitFor();
   await p.locator("header .account").click();
   await p.getByText("Odjava", { exact: true }).click();

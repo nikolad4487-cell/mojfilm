@@ -22,10 +22,10 @@ export default function FlimkoAdmin({
     [status, say] = useState("");
   return (
     <details className="my-5">
-      <summary>Flimko – AI pomoćnik</summary>
+      <summary>Filmko – AI pomoćnik</summary>
       <p>
         {configured
-          ? "Gemini API ključ je postavljen."
+          ? "Filmko automatski koristi Gemini za odgovore."
           : "Gemini API ključ nije postavljen. Lokalna pretraga kataloga i osnovna pomoć dostupne su bez njega."}
       </p>
       <form
@@ -56,7 +56,7 @@ export default function FlimkoAdmin({
             }
             set(saved);
             onSave(saved);
-            say("Postavke Flimka su spremljene.");
+            say("Postavke Filmka su spremljene.");
           } catch {
             say("Spremanje nije potvrđeno. Pokušaj ponovno.");
           } finally {
@@ -71,16 +71,7 @@ export default function FlimkoAdmin({
             disabled={busy}
             onChange={(e) => set((c) => ({ ...c, enabled: e.target.checked }))}
           />{" "}
-          Prikaži Flimka posjetiteljima
-        </label>
-        <label className="flimko-check">
-          <input
-            type="checkbox"
-            checked={config.gemini}
-            disabled={busy}
-            onChange={(e) => set((c) => ({ ...c, gemini: e.target.checked }))}
-          />{" "}
-          Omogući Gemini način rada
+          Prikaži Filmka posjetiteljima
         </label>
         <label>
           Pozdravna poruka
@@ -135,7 +126,7 @@ export default function FlimkoAdmin({
           </small>
         )}
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? "Spremam…" : "Spremi postavke Flimka"}
+          {busy ? "Spremam…" : "Spremi postavke Filmka"}
         </button>
         {status && <p role="status">{status}</p>}
       </form>

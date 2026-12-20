@@ -210,7 +210,6 @@ export async function publicFlimko(): Promise<PublicFlimko> {
     aiAvailable: !!(
       client &&
       config?.enabled &&
-      config.gemini &&
       config.dailyLimit > 0 &&
       process.env.GEMINI_API_KEY?.trim()
     ),
