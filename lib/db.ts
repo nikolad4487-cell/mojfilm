@@ -1,5 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  defaultFlimko,
+  flimkoKey,
+  parseFlimko,
+  type PublicFlimko,
+} from "./flimko";
 import { emptySocialLinks, parseSocialLinks, socialKey } from "./social-links";
 import { defaults, holidayKey, parseSchedule } from "./holidays";
 import { numbering } from "./numbering";
@@ -170,4 +176,43 @@ export async function socialSettings(client = db()) {
     .maybeSingle();
   if (error) return null;
   return data ? parseSocialLinks(data.value) : emptySocialLinks;
+}
+
+export async function flimkoSettings(client = db()) {
+  if (!client) {
+    if (!settings().local) return defaultFlimko;
+    try {
+      return parseFlimko(
+        JSON.parse(
+          await readFile(join(process.env.PRIVATE_DIR!, "flimko.json"), "utf8"),
+        ),
+      );
+    } catch (e) {
+      return (e as NodeJS.ErrnoException).code === "ENOENT"
+        ? defaultFlimko
+        : null;
+    }
+  }
+  const { data, error } = await client
+    .from("settings")
+    .select("value")
+    .eq("key", flimkoKey)
+    .maybeSingle();
+  if (error) return null;
+  return data ? parseFlimko(data.value) : defaultFlimko;
+}
+export async function publicFlimko(): Promise<PublicFlimko> {
+  const client = db(),
+    config = await flimkoSettings(client);
+  return {
+    enabled: config?.enabled ?? false,
+    greeting: config?.greeting || defaultFlimko.greeting,
+    aiAvailable: !!(
+      client &&
+      config?.enabled &&
+      config.gemini &&
+      config.dailyLimit > 0 &&
+      process.env.GEMINI_API_KEY?.trim()
+    ),
+  };
 }

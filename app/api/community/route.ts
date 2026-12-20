@@ -2,6 +2,11 @@ import { cookies } from "next/headers";
 import { db } from "../../../lib/db";
 import type { Session } from "@supabase/supabase-js";
 import { forumApi } from "../../../lib/forum-server";
+import {
+  accountMetadata,
+  parseAccount,
+  readAccount,
+} from "../../../lib/account";
 
 const limits = new Map<string, number[]>();
 function allow(key: string, max: number) {
@@ -80,10 +85,18 @@ export async function POST(req: Request) {
           return fail(
             "Odaberi nadimak od 2 do 30 slova ili brojeva i lozinku od barem 8 znakova.",
           );
+        const preferences = parseAccount({
+          firstName: b.firstName ?? "",
+          lastName: b.lastName ?? "",
+          marketing: b.marketing === true,
+        });
+        if (!preferences) return fail("Provjeri ime i prezime.");
         const { data, error } = await auth.signUp({
           email,
           password,
-          options: { data: { nickname: name.trim() } },
+          options: {
+            data: { nickname: name.trim(), ...accountMetadata(preferences) },
+          },
         });
         if (error)
           return fail(
@@ -144,6 +157,27 @@ export async function POST(req: Request) {
       return reply({ name: author, list: data.map((r) => r.title_id) });
     }
     if (action !== "read" && !uid) return fail("Prijavi se za nastavak.", 401);
+    if ((action === "account" || action === "account-update") && user) {
+      if (action === "account")
+        return reply({
+          ...readAccount(user.user_metadata),
+          email: user.email || "",
+        });
+      if (!allow("account-update" + uid, 10))
+        return fail("Pričekaj minutu prije ponovnog spremanja.", 429);
+      const preferences = parseAccount(b);
+      if (!preferences)
+        return fail("Provjeri ime, prezime i postavku promotivnih poruka.");
+      const { error } = await client.auth.admin.updateUserById(user.id, {
+        user_metadata: {
+          ...user.user_metadata,
+          ...accountMetadata(preferences, user.user_metadata),
+        },
+      });
+      if (error) return fail("Spremanje nije uspjelo. Pokušaj ponovno.", 503);
+      return reply({ ok: true, ...preferences, email: user.email || "" });
+    }
+
     if (title !== undefined) {
       if (typeof title !== "string" || !/^[a-f0-9]{64}$/.test(title))
         return fail("Nepoznat naslov.");

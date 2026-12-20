@@ -18,22 +18,62 @@ export async function api(action: string, body: object = {}) {
   if (!response.ok) throw Error(data.error || "Pokušaj ponovno.");
   return data;
 }
+type Profile = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  marketing: boolean;
+};
 export function Account({ name }: { name?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [register, set] = useState(false),
     [error, say] = useState(""),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [profile, setProfile] = useState<Profile>();
+  async function loadProfile() {
+    wait(true);
+    say("");
+    setProfile(undefined);
+    try {
+      setProfile(await api("account"));
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  async function logout() {
+    wait(true);
+    say("");
+    try {
+      await api("logout");
+      location.reload();
+    } catch (e) {
+      say((e as Error).message);
+      wait(false);
+    }
+  }
   return (
     <>
       <button
         className="account"
         aria-label={name ? "Moj račun" : "Prijava"}
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          say("");
+          dialog.current?.showModal();
+          if (name) void loadProfile();
+        }}
       >
         <UserRound size={22} />
         <span>{name || "Prijava"}</span>
       </button>
-      <dialog ref={dialog} className="social">
+      <dialog
+        ref={dialog}
+        className="social account-dialog"
+        onClose={() => {
+          if (name) setProfile(undefined);
+        }}
+      >
         <button
           className="float-right"
           aria-label="Zatvori"
@@ -41,77 +81,210 @@ export function Account({ name }: { name?: string }) {
         >
           <X />
         </button>
-        <h2>{name || (register ? "Registracija" : "Prijava")}</h2>
-        {!name && register && (
-          <p>
-            Nakon registracije i eventualne potvrde e-pošte možeš odmah
-            sudjelovati na forumu, bez odobrenja administratora.
-          </p>
-        )}
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            wait(true);
-            say("");
-            try {
-              const result = await api(
-                name ? "logout" : register ? "register" : "login",
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
-              if (result.message) {
-                say(result.message);
-                set(false);
-              } else location.reload();
-            } catch (err) {
-              say((err as Error).message);
-            } finally {
-              wait(false);
-            }
-          }}
-        >
-          {!name && (
-            <>
-              {register && (
-                <input
-                  name="name"
-                  placeholder="Javni nadimak"
-                  required
-                  minLength={2}
-                  maxLength={30}
-                />
-              )}
-              <input
-                type="email"
-                name="email"
-                required
-                autoComplete="email"
-                placeholder="E-pošta"
-              />
-              <input
-                type="password"
-                name="password"
-                required
-                minLength={register ? 8 : 1}
-                autoComplete={register ? "new-password" : "current-password"}
-                placeholder={register ? "Lozinka (barem 8 znakova)" : "Lozinka"}
-              />
-            </>
-          )}
-          <button disabled={busy} className="primary">
-            {name ? "Odjava" : register ? "Registriraj se" : "Prijavi se"}
-          </button>
-          {!name && (
+        <h2>
+          {name ? "Postavke računa" : register ? "Registracija" : "Prijava"}
+        </h2>
+        {name ? (
+          <>
+            <p>
+              Javni nadimak: <b>{name}</b>
+            </p>
+            {profile ? (
+              <form
+                className="account-form"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  wait(true);
+                  say("");
+                  try {
+                    const fields = new FormData(e.currentTarget);
+                    const result = await api("account-update", {
+                      firstName: fields.get("firstName"),
+                      lastName: fields.get("lastName"),
+                      marketing: fields.has("marketing"),
+                    });
+                    setProfile(result);
+                    say("Postavke su spremljene.");
+                  } catch (err) {
+                    say((err as Error).message);
+                  } finally {
+                    wait(false);
+                  }
+                }}
+              >
+                <label>
+                  Ime
+                  <input
+                    name="firstName"
+                    defaultValue={profile.firstName}
+                    autoComplete="given-name"
+                    maxLength={80}
+                  />
+                </label>
+                <label>
+                  Prezime
+                  <input
+                    name="lastName"
+                    defaultValue={profile.lastName}
+                    autoComplete="family-name"
+                    maxLength={80}
+                  />
+                </label>
+                <label>
+                  E-pošta računa
+                  <input value={profile.email} type="email" readOnly />
+                </label>
+                <small>
+                  Na ovu adresu primit ćeš promotivne poruke ako ih uključiš.
+                  Ime i prezime nisu javno prikazani.
+                </small>
+                <label className="marketing-choice">
+                  <input
+                    type="checkbox"
+                    name="marketing"
+                    defaultChecked={profile.marketing}
+                  />
+                  <span>
+                    Želim primati promotivne e-poruke i novosti MojFilma.
+                  </span>
+                </label>
+                <small>
+                  Privolu možeš povući u bilo kojem trenutku poništavanjem
+                  kvačice i spremanjem.
+                </small>
+                <button disabled={busy} className="primary">
+                  Spremi postavke
+                </button>
+              </form>
+            ) : busy ? (
+              <p>Učitavanje postavki…</p>
+            ) : (
+              <button onClick={loadProfile}>Ponovno učitaj postavke</button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                set(!register);
+              className="account-logout"
+              disabled={busy}
+              onClick={logout}
+            >
+              Odjava
+            </button>
+          </>
+        ) : (
+          <>
+            {register && (
+              <p>
+                Nakon registracije i eventualne potvrde e-pošte možeš odmah
+                sudjelovati na forumu, bez odobrenja administratora.
+              </p>
+            )}
+            <form
+              className="account-form"
+              key={register ? "register" : "login"}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                wait(true);
                 say("");
+                try {
+                  const fields = new FormData(e.currentTarget);
+                  const result = await api(register ? "register" : "login", {
+                    ...Object.fromEntries(fields),
+                    ...(register ? { marketing: fields.has("marketing") } : {}),
+                  });
+                  if (result.message) {
+                    say(result.message);
+                    set(false);
+                  } else location.reload();
+                } catch (err) {
+                  say((err as Error).message);
+                } finally {
+                  wait(false);
+                }
               }}
             >
-              {register ? "Već imam račun" : "Stvori račun"}
-            </button>
-          )}
-        </form>
+              {register && (
+                <>
+                  <label>
+                    Ime
+                    <input
+                      name="firstName"
+                      autoComplete="given-name"
+                      maxLength={80}
+                    />
+                  </label>
+                  <label>
+                    Prezime
+                    <input
+                      name="lastName"
+                      autoComplete="family-name"
+                      maxLength={80}
+                    />
+                  </label>
+                  <label>
+                    Javni nadimak
+                    <input
+                      name="name"
+                      placeholder="Javni nadimak"
+                      required
+                      minLength={2}
+                      maxLength={30}
+                    />
+                  </label>
+                </>
+              )}
+              <label>
+                E-pošta
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  autoComplete="email"
+                  placeholder="E-pošta"
+                />
+              </label>
+              <label>
+                Lozinka
+                <input
+                  type="password"
+                  name="password"
+                  required
+                  minLength={register ? 8 : 1}
+                  autoComplete={register ? "new-password" : "current-password"}
+                  placeholder={
+                    register ? "Lozinka (barem 8 znakova)" : "Lozinka"
+                  }
+                />
+              </label>
+              {register && (
+                <>
+                  <label className="marketing-choice">
+                    <input type="checkbox" name="marketing" />
+                    <span>
+                      Želim primati promotivne e-poruke i novosti MojFilma.
+                    </span>
+                  </label>
+                  <small>
+                    Neobavezno. Privolu možeš kasnije povući u postavkama
+                    računa.
+                  </small>
+                </>
+              )}
+              <button disabled={busy} className="primary">
+                {register ? "Registriraj se" : "Prijavi se"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  set(!register);
+                  say("");
+                }}
+              >
+                {register ? "Već imam račun" : "Stvori račun"}
+              </button>
+            </form>
+          </>
+        )}
         <p role="status">{error}</p>
       </dialog>
     </>

@@ -132,3 +132,6 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 - [x] Samostalna registracija i izravno objavljivanje kroz postojeće račune.
 - [x] Administratorsko prikvačivanje, zaključavanje, premještanje i moderiranje.
 - [ ] Primijeniti migraciju 009_forum.sql u produkciji i provjeriti registraciju te pisanje s pravim računom.
+
+## Flimko i korisnički račun
+Implementirane lokalna pomoć, opcionalni Gemini API, administrativna konfiguracija i dnevno ograničenje. Za generativni AI postaviti poslužiteljski ključ i provjeriti raspoloživu kvotu. Implementirani privatni podaci računa i postavka promotivnih e-poruka. Slanje newslettera nije implementirano; prije slanja treba osigurati provjerene adrese, odgovarajući zapis privole i jednostavnu odjavu u svakoj poruci.

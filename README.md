@@ -24,3 +24,9 @@ Otvorite početnu stranicu na portu 3000. Putanja /admin/ služi uvozu. Bez Supa
 - [Stanje razvoja](ROADMAP.md)
 
 Ova verzija zahtijeva ručnu potvrdu prava i reprodukcije. Ne služi automatskom objavljivanju. Nisu potrebne promjene DNS-a ni postojeće WordPress instalacije.
+
+### Flimko i postavke računa
+
+Flimko pretražuje javni katalog i pruža osnovnu pomoć bez vanjskog AI-ja. Za opcionalne generativne odgovore izradite Gemini API ključ u Google AI Studiju i u Vercelu dodajte tajnu `GEMINI_API_KEY` u poslužiteljske varijable za Production, zatim ponovno objavite stranicu. Model je zadano `gemini-3.1-flash-lite` (opcionalni `GEMINI_MODEL`). Provjerite dostupnost besplatne kvote i ne uključujte naplatu ako je ne želite. U administraciji je moguće uključiti/isključiti pomoćnika, Gemini, urediti pozdrav i dodatne upute te postaviti dnevni limit (zadano 40; najviše 100; dodatno najviše 5 zahtjeva u minuti). Ograničenja su zajednička, dan se računa po UTC-u. Potrošnja se vodi u postojećoj Supabase tablici `settings`. Posjetitelj izričito bira Gemini način; Googleu se šalje pitanje, najviše dva prethodna pitanja i odabrani javni tekstualni podaci kataloga. Nema novih SQL migracija.
+
+Član može urediti ime, prezime i privolu za novosti u postavkama računa. E-pošta je adresa računa, a javni nadimak ostaje odvojen. Privola je neobavezna, početno isključena i može se povući. Spremaju se korisnički Supabase Auth metapodaci. Postavka nije sustav za slanje poruka niti nepromjenjiv revizijski zapis; prije eventualnog slanja newslettera treba provjeriti adresu i privolu te dodati odjavu iz svake poruke.

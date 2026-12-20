@@ -86,6 +86,26 @@ try {
     [1200, 630],
   );
   console.log("Facebook, Open Graph, Twitter i ikone OK");
+  await page.getByLabel("Otvori Flimka").click();
+  await page.getByRole("button", { name: "Preporuči mi neki crtić" }).click();
+  await page
+    .locator(".flimko-results")
+    .getByRole("link", { name: /Lisac Luka/ })
+    .waitFor();
+  await page.locator(".flimko-header").getByLabel("Zatvori Flimka").click();
+  await page.getByRole("button", { name: "Prijava", exact: true }).click();
+  await page.getByRole("button", { name: "Stvori račun" }).click();
+  await page.getByLabel("Ime", { exact: true }).fill("Ana");
+  await page.getByLabel("Prezime", { exact: true }).fill("Marić");
+  const optIn = page.getByRole("checkbox", {
+    name: /Želim primati promotivne/,
+  });
+  assert.equal(await optIn.isChecked(), false);
+  await optIn.check();
+  await optIn.uncheck();
+  await page.locator("dialog.account-dialog").getByLabel("Zatvori").click();
+  console.log("Flimko i izričita privola pri registraciji OK");
+
   await page.screenshot({ path: "/tmp/mojfilm.png" });
   const card = page.locator(".card").first();
   const before = await card.boundingBox();

@@ -1,0 +1,113 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseAccount, readAccount, accountMetadata } from "../lib/account.ts";
+import {
+  defaultFlimko,
+  parseFlimko,
+  publicCandidates,
+  localAnswer,
+  shortlist,
+  parseGeminiAnswer,
+} from "../lib/flimko.ts";
+import { demo } from "../lib/catalog.ts";
+test("privola je isključena za stare račune i ne prihvaća tekst kao boolean", () => {
+  assert.deepEqual(readAccount({ nickname: "Moj nadimak" }), {
+    firstName: "",
+    lastName: "",
+    marketing: false,
+  });
+  assert.equal(readAccount({ marketing_opt_in: "true" }).marketing, false);
+  assert.equal(
+    parseAccount({ firstName: "Ana", lastName: "Marić", marketing: "on" }),
+    null,
+  );
+  assert.equal(
+    parseAccount({
+      firstName: "A".repeat(81),
+      lastName: "Marić",
+      marketing: true,
+    }),
+    null,
+  );
+  assert.equal(
+    parseAccount({ firstName: "A\nB", lastName: "Marić", marketing: true }),
+    null,
+  );
+});
+test("ime i prezime ostaju privatni i promjena privole bilježi odabir", () => {
+  const p = parseAccount({
+    firstName: "  Ana ",
+    lastName: " Marić ",
+    marketing: true,
+    role: "admin",
+  });
+  assert.deepEqual(p, { firstName: "Ana", lastName: "Marić", marketing: true });
+  const now = new Date("2026-12-20T14:00:00Z");
+  const m = accountMetadata(p, undefined, now);
+  assert.deepEqual(m, {
+    first_name: "Ana",
+    last_name: "Marić",
+    marketing_opt_in: true,
+    marketing_changed_at: now.toISOString(),
+    marketing_consent_version: "newsletter-v1",
+  });
+  assert.equal(
+    accountMetadata({ ...p, firstName: "Anamarija" }, m).marketing_changed_at,
+    undefined,
+  );
+  const updated = accountMetadata({ ...p, marketing: false }, m, now);
+  assert.equal(updated.marketing_opt_in, false);
+  assert.equal(updated.marketing_consent_version, null);
+});
+const candidates = publicCandidates([
+  ...demo,
+  { title: "Vanjski", path: "https://example.com/film" },
+]);
+test("Flimko prihvaća isključivo provjerene lokalne putanje i pretražuje katalog", () => {
+  assert.equal(candidates.length, demo.length);
+  assert.deepEqual(
+    shortlist(candidates, "Preporuči mi neki crtić").map((f) => f.title),
+    ["Lisac Luka"],
+  );
+  assert.deepEqual(
+    shortlist(candidates, "Koje serije mogu gledati?").map((f) => f.title),
+    ["Grad sjena", "Crvena soba"],
+  );
+  assert.equal(shortlist(candidates, "Grad sjena")[0].title, "Grad sjena");
+  assert.equal(
+    shortlist(candidates, "Crtić na hrvatskom, sinkronizirano")[0].title,
+    "Lisac Luka",
+  );
+  assert.equal(shortlist(candidates, "Crtić na engleskom").length, 0);
+  assert.equal(shortlist(candidates, "film akcija")[0].title, "Puna brzina");
+  assert.equal(
+    shortlist(candidates, "film 2026").every((f) => f.year === "2026"),
+    true,
+  );
+  assert.ok(
+    localAnswer(candidates, "Kako mogu koristiti forum?").links.some(
+      (l) => l.path === "/forum/",
+    ),
+  );
+  assert.match(
+    localAnswer(candidates, "Neidentificirani naslov").text,
+    /Nisam pronašao/,
+  );
+});
+test("Flimko provjerava konfiguraciju i Gemini odgovor", () => {
+  assert.deepEqual(parseFlimko(defaultFlimko), defaultFlimko);
+  assert.equal(parseFlimko({ ...defaultFlimko, dailyLimit: 101 }), null);
+  assert.equal(parseFlimko({ ...defaultFlimko, greeting: " " }), null);
+  assert.equal(parseGeminiAnswer({ text: "Bok", ids: [-1] }, candidates), null);
+  assert.equal(parseGeminiAnswer({ text: "Bok", ids: [99] }, candidates), null);
+  assert.equal(
+    parseGeminiAnswer({ text: "Bok", ids: ["0"] }, candidates),
+    null,
+  );
+  assert.deepEqual(
+    parseGeminiAnswer({ text: "Bok", ids: [0, 0] }, candidates).links.map(
+      (l) => l.path,
+    ),
+    [candidates[0].path],
+  );
+});

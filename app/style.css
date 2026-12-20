@@ -1400,3 +1400,290 @@ main.forum-main section.forum-side {
   border: 0;
   border-radius: 5px;
 }
+
+/* Postavke računa */
+dialog.account-dialog {
+  width: min(94vw, 460px);
+  max-height: 92dvh;
+  overflow: auto;
+}
+.account-form > label:not(.marketing-choice) {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.account-form input[readonly] {
+  opacity: 0.8;
+}
+.account-form small {
+  color: #b7b7c3;
+  line-height: 1.4;
+}
+.account-form .marketing-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 0 2px;
+  font-size: 14px;
+}
+.account-form .marketing-choice input {
+  display: inline-block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--red);
+  margin: 2px 0;
+}
+.account-logout {
+  border: 1px solid #ffffff26;
+  border-radius: 9px;
+  padding: 9px 16px;
+  margin-bottom: 10px;
+}
+
+/* Flimko */
+.flimko-widget {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  right: max(20px, env(safe-area-inset-right));
+  z-index: 45;
+}
+.flimko-launcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: #e11d48;
+  color: #fff;
+  border-radius: 30px;
+  padding: 13px 20px;
+  box-shadow: 0 8px 26px #0009;
+  font-weight: 700;
+}
+.flimko-widget button.flimko-launcher:hover {
+  background: #be123c;
+  color: #fff;
+}
+section.flimko-panel {
+  position: absolute;
+  bottom: 69px;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  width: min(390px, calc(100vw - 32px));
+  height: min(645px, calc(100dvh - 106px));
+  max-height: calc(100dvh - 106px);
+  background: #14141e;
+  color: #fafafa;
+  border: 1px solid #ffffff24;
+  border-radius: 18px;
+  box-shadow: 0 15px 65px #000b;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 14px;
+  text-align: left;
+}
+.flimko-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  border-bottom: 1px solid #ffffff20;
+  background: #21212e;
+}
+.flimko-avatar {
+  display: grid;
+  place-items: center;
+  background: #e11d48;
+  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.flimko-heading {
+  flex: 1;
+  min-width: 0;
+}
+.flimko-heading h2 {
+  font-size: 19px;
+  line-height: 1.2;
+  margin: 0;
+}
+.flimko-heading p {
+  font-size: 12px;
+  color: #c4c4d1;
+  margin: 3px 0 0;
+}
+.flimko-panel button.flimko-icon {
+  border: 0;
+  padding: 7px;
+  border-radius: 7px;
+}
+.flimko-panel button.flimko-icon:hover {
+  background: #ffffff19;
+}
+.flimko-mode {
+  padding: 9px 14px;
+  border-bottom: 1px solid #ffffff15;
+}
+.flimko-mode label,
+.flimko-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.flimko-mode small,
+.flimko-footer,
+.flimko-notice {
+  color: #b7b7c4;
+  font-size: 11px;
+}
+.flimko-mode input,
+.flimko-admin input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--red);
+}
+.flimko-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.flimko-message {
+  max-width: 94%;
+  padding: 11px 13px;
+  border-radius: 13px;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+}
+.flimko-message p {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.flimko-assistant {
+  align-self: flex-start;
+  background: #262633;
+  border-bottom-left-radius: 3px;
+}
+.flimko-user {
+  align-self: flex-end;
+  background: #9f1239;
+  border-bottom-right-radius: 3px;
+}
+.flimko-examples,
+.flimko-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.flimko-panel .flimko-examples button,
+.flimko-results a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid #ffffff24;
+  background: #1d1d28;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.flimko-examples button:hover,
+.flimko-results a:hover {
+  border-color: #fb7185;
+  color: #fff;
+}
+.flimko-results {
+  margin-top: 9px;
+}
+.flimko-results a span {
+  min-width: 0;
+}
+.flimko-results a svg {
+  flex-shrink: 0;
+}
+.flimko-results a small {
+  display: block;
+  color: #c0c0cc;
+  font-size: 11px;
+  margin-top: 4px;
+}
+.flimko-notice {
+  display: block;
+  margin-top: 7px;
+}
+.flimko-input {
+  display: flex;
+  gap: 8px;
+  padding: 11px 13px 6px;
+  border-top: 1px solid #ffffff20;
+}
+.flimko-input input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  background: #242431;
+  border: 1px solid #ffffff26;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.flimko-panel .flimko-send {
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  color: white;
+  background: #e11d48;
+}
+.flimko-panel button.flimko-send:hover:not(:disabled) {
+  background: #be123c;
+  color: #fff;
+}
+.flimko-send:disabled {
+  opacity: 0.45;
+}
+.flimko-footer {
+  text-align: center;
+  padding: 0 8px 9px;
+}
+.flimko-admin {
+  display: grid;
+  gap: 10px;
+}
+.flimko-admin label:not(.flimko-check) {
+  display: grid;
+  gap: 6px;
+}
+.flimko-admin textarea {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .flimko-widget {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .flimko-launcher {
+    padding: 11px 15px;
+  }
+  section.flimko-panel {
+    bottom: 58px;
+    width: min(390px, calc(100vw - 24px));
+    height: min(630px, calc(100dvh - 83px));
+  }
+}

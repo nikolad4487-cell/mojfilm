@@ -145,3 +145,8 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 - Postojeći forum proširen je na pregled devet kategorija, javne stranice kategorija i tema, pretraživanje naslova, sortiranje, broj odgovora i pregleda te posljednju aktivnost.
 - Registrirani članovi odmah otvaraju teme i odgovaraju bez odobrenja administratora. Autor može uređivati i brisati vlastite objave. Administrator može prikvačiti, zaključati, premjestiti i moderirati teme.
 - Migracija 009_forum.sql čuva stare teme i komentare. Stare teme dobivaju kategoriju „Slobodne rasprave”. Do primjene migracije ostaje dostupan stari popis tema.
+
+## Flimko i korisničke postavke
+- Dodan Flimko s lokalnim pretraživanjem objavljenog kataloga, osnovnom pomoći, opcionalnim Gemini odgovorima i postavkama administratora.
+- Poslužiteljski ključ, izričit izbor Gemini načina, ograničenja po danu i minuti te povratak na lokalnu pretragu u slučaju greške.
+- Registracija i postavke računa podržavaju neobavezno ime i prezime te izričit izbor primanja promotivnih poruka. Početno isključeno; korisnik može povući privolu. Podaci se spremaju u Supabase Auth metapodatke i nisu javni.

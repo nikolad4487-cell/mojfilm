@@ -1,3 +1,5 @@
+import { parseFlimko, flimkoKey } from "../../../lib/flimko";
+import { currentFlimkoUsage } from "../../../lib/flimko-server";
 import { parseSocialLinks, socialKey } from "../../../lib/social-links";
 import { parseSchedule, holidayKey } from "../../../lib/holidays";
 import { durationReader } from "../../../lib/drive-duration";
@@ -21,6 +23,7 @@ import { verify } from "../../../lib/check";
 import {
   holidaySettings,
   socialSettings,
+  flimkoSettings,
   db,
   settings,
   downloads,
@@ -237,6 +240,9 @@ export async function POST(req: Request) {
       return reply({
         banners: client ? await holidaySettings(client) : undefined,
         social: await socialSettings(client),
+        flimko: await flimkoSettings(client),
+        flimkoConfigured: !!(client && process.env.GEMINI_API_KEY?.trim()),
+        flimkoUsage: await currentFlimkoUsage(client),
         editing,
         actor,
         review,
@@ -250,6 +256,38 @@ export async function POST(req: Request) {
             )
           : {},
       });
+    }
+    if (action === "flimko-settings") {
+      if (
+        !req.headers.get("content-type")?.startsWith("application/json") ||
+        Number(req.headers.get("content-length")) > 8192
+      )
+        return fail("Neispravan zahtjev.");
+      const body = await req.text();
+      if (Buffer.byteLength(body) > 8192) return fail("Prevelik zahtjev.", 413);
+      let value;
+      try {
+        value = parseFlimko(JSON.parse(body));
+      } catch {
+        return fail("Neispravne postavke Flimka.");
+      }
+      if (!value) return fail("Provjeri postavke Flimka.");
+      if (client) {
+        const { error } = await client
+          .from("settings")
+          .upsert({ key: flimkoKey, value });
+        if (error) return fail("Spremanje Flimka nije uspjelo.", 503);
+        await client
+          .from("audit_logs")
+          .insert({ admin_id: actor, action: "Promjena postavki Flimka" });
+      } else {
+        await mkdir(dir!, { recursive: true, mode: 0o700 });
+        const target = join(dir!, "flimko.json"),
+          tmp = target + randomUUID();
+        await writeFile(tmp, JSON.stringify(value), { mode: 0o600 });
+        await rename(tmp, target);
+      }
+      return reply({ flimko: value });
     }
     if (action === "social-links") {
       if (

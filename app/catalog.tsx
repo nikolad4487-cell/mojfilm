@@ -2,6 +2,8 @@
 import { PreferencesButton, usePreferences } from "./preferences";
 import { Account, Discussion, api } from "./community";
 import Forum from "./Forum";
+import Flimko from "./Flimko";
+import type { PublicFlimko } from "../lib/flimko";
 import { forumPath } from "../lib/forum";
 import Link from "next/link";
 import {
@@ -500,12 +502,14 @@ function Player({
 export default function Catalog({
   films,
   social = emptySocialLinks,
+  flimko,
   page = "",
   useDriveSession = false,
   detail,
 }: {
   films: Film[];
   social?: SocialLinks;
+  flimko?: PublicFlimko;
   page?: string;
   detail?: Film;
   useDriveSession?: boolean;
@@ -765,6 +769,7 @@ export default function Catalog({
             Administracija
           </Link>
         </footer>
+        {flimko?.enabled && <Flimko config={flimko} films={films} />}
       </div>
     </Lists.Provider>
   );

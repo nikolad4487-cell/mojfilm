@@ -1,6 +1,8 @@
 "use client";
 import Banners from "./Banners";
 import SocialProfiles from "./SocialProfiles";
+import FlimkoAdmin from "./FlimkoSettings";
+import type { FlimkoSettings } from "../../lib/flimko";
 import type { SocialLinks } from "../../lib/social-links";
 import type { Schedule } from "../../lib/holidays";
 import DriveMinutes from "./DriveMinutes";
@@ -33,6 +35,9 @@ export default function Admin({
       Partial<Report> & {
         banners?: Schedule | null;
         social?: SocialLinks | null;
+        flimko?: FlimkoSettings | null;
+        flimkoConfigured?: boolean;
+        flimkoUsage?: number | null;
         review?: Review[];
         actor?: string;
         offline?: string[];
@@ -285,6 +290,19 @@ export default function Admin({
               />
             ) : (
               <p>Ne mogu učitati postavke društvenih mreža.</p>
+            ))}
+          {displayRows &&
+            !result.summary &&
+            (result.flimko ? (
+              <FlimkoAdmin
+                initial={result.flimko}
+                configured={!!result.flimkoConfigured}
+                usage={result.flimkoUsage ?? null}
+                localKey={local ? localKey : undefined}
+                onSave={(flimko) => set((old) => ({ ...old, flimko }))}
+              />
+            ) : (
+              <p>Ne mogu učitati postavke Flimka.</p>
             ))}
           {stored &&
             (result.banners ? (

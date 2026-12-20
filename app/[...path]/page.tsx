@@ -2,7 +2,12 @@ import HolidayBanners from "../HolidayBanners";
 import { pageMetadata } from "../../lib/metadata";
 import { cookies } from "next/headers";
 import Catalog from "../catalog";
-import { catalog, redirectedPath, socialSettings } from "../../lib/db";
+import {
+  catalog,
+  redirectedPath,
+  socialSettings,
+  publicFlimko,
+} from "../../lib/db";
 import { sections } from "../../lib/catalog";
 import { categoryById, forumPath } from "../../lib/forum";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -28,7 +33,11 @@ export async function generateMetadata({ params }: Props) {
 }
 export default async function Page({ params }: Props) {
   const page = (await params).path.join("/");
-  const [films, social] = await Promise.all([catalog(), socialSettings()]);
+  const [films, social, flimko] = await Promise.all([
+    catalog(),
+    socialSettings(),
+    publicFlimko(),
+  ]);
   const detail = films.find((t) => t.path === "/" + page + "/");
   if (!detail && !Object.hasOwn(sections, page) && !forumPath(page)) {
     const destination = await redirectedPath("/" + page + "/");
@@ -44,6 +53,7 @@ export default async function Page({ params }: Props) {
       <Catalog
         films={films}
         social={social ?? undefined}
+        flimko={flimko}
         detail={detail}
         page={page}
         useDriveSession={useDriveSession}
