@@ -149,6 +149,8 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(base + path);
   await p.locator('.episode img[src="/kino.png"]').waitFor();
+  assert.equal(await p.locator(".synopsis p").innerText(), "Opis");
+  assert.equal(await p.locator(".synopsis button").count(), 0);
   assert.equal(refreshed, true);
   assert.equal(await p.locator("iframe").getAttribute("credentialless"), "");
   assert.equal(
@@ -231,6 +233,8 @@ try {
   );
   Object.assign(tables.titles[0].catalog, {
     title: "Pretty Guardian Sailor Moon Cosmos - The Movie",
+    description:
+      "Ovo je dugi opis naslova za provjeru prikaza u više redaka. ".repeat(20),
     language: "engleski",
     episodes: [2, 3].map((number) => ({
       number,
@@ -243,6 +247,41 @@ try {
   await p.goto(base + path);
   await p.locator(".episode").filter({ hasText: "1. Part 1" }).waitFor();
   await p.locator("header .account").getByText("Ana").waitFor();
+  const synopsis = p.locator(".synopsis p");
+  const player = await p.locator("iframe").elementHandle();
+  for (const [width, lines] of [
+    [1280, 3],
+    [390, 2],
+    [768, 3],
+  ]) {
+    await p.setViewportSize({ width, height: 820 });
+    const more = p.getByRole("button", { name: "Prikaži više", exact: true });
+    await more.waitFor();
+    assert.equal(
+      await synopsis.evaluate((el) =>
+        Math.round(
+          el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+        ),
+      ),
+      lines,
+    );
+    const box = await synopsis.boundingBox();
+    assert.ok(box.y + box.height <= (await player.boundingBox()).y);
+    await more.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await more.click();
+    await p.locator(".synopsis p.expanded").waitFor();
+    assert.equal(
+      await synopsis.evaluate((el) => el.clientHeight),
+      await synopsis.evaluate((el) => el.scrollHeight),
+    );
+    await p.getByRole("button", { name: "Prikaži manje", exact: true }).click();
+    await more.waitFor();
+    assert.ok(await player.evaluate((el) => el.isConnected));
+  }
+  console.log("Kratki i dugi opisi prije playera, proširenje i sažimanje OK");
+  await p.setViewportSize({ width: 1280, height: 800 });
   await p.getByText(/Preuzmi.*S1 E1/).waitFor();
   await p
     .locator(".episode")

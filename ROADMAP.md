@@ -118,3 +118,6 @@ Uređivanje poveznice i preusmjeravanje implementirani su u migraciji 007. Prazn
 
 ## Blagdanski banner
 - Božić ima godišnji raspored, Uskrs ručne datume. Obje čestitke imaju vlastiti prekidač. Javna stranica provjerava promjenu dana i u otvorenoj kartici.
+
+## Prikaz opisa
+- Opis je iznad videa. Otvaranje cijelog teksta zadržava učitani player, a sezone i epizode ostaju ispod njega. Preostaje provjera stvarnih naslova u produkciji.

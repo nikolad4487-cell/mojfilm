@@ -18,6 +18,7 @@ import {
   Play,
   Plus,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Bookmark,
@@ -206,6 +207,52 @@ function Screen({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+function Synopsis({ text }: { text: string }) {
+  const paragraph = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const p = paragraph.current;
+    if (!p) return;
+    const measure = () => {
+      const style = getComputedStyle(p);
+      const limit =
+        parseInt(style.getPropertyValue("--lines"), 10) *
+        parseFloat(style.lineHeight);
+      setOverflows(p.scrollHeight > limit + 1);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(p);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [text]);
+  return (
+    <div className="synopsis">
+      <p
+        ref={paragraph}
+        id="opis-naslova"
+        className={expanded ? "expanded" : ""}
+      >
+        {text}
+      </p>
+      {overflows && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="opis-naslova"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Prikaži manje" : "Prikaži više"}{" "}
+          <ChevronDown size={17} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
 function Player({
   f,
   start,
@@ -248,15 +295,21 @@ function Player({
       </Link>
       <h2>
         {f.title}
-        {ep.number && showSeasons ? " – " + ep.season + ". sezona" : ""} (
-        {[f.language, f.translation].filter(Boolean).join(" – ")})
+        {ep.number && showSeasons ? " – " + ep.season + ". sezona" : ""}
       </h2>
-      {ep.duration && (
-        <div className="mt-2 text-sm text-zinc-300">
-          {ep.number ? ep.number + ". epizoda · " : ""}Trajanje: {ep.duration}{" "}
-          min
-        </div>
-      )}
+      <div className="mt-2 text-sm text-zinc-300">
+        {[
+          f.year,
+          f.genre,
+          ep.number ? ep.number + ". epizoda" : "",
+          ep.duration ? "Trajanje: " + ep.duration + " min" : "",
+          f.language,
+          f.translation,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </div>
+      {f.description?.trim() && <Synopsis text={f.description} />}
       {!active ? (
         <button className="primary" onClick={() => show(true)}>
           <Play /> Gledaj
@@ -370,7 +423,6 @@ function Player({
       ) : (
         <small>Preuzimanje nije dostupno za ovaj video.</small>
       )}
-      <p>{f.description}</p>
       {ep.number > 0 && (
         <>
           <div className="flex gap-4 flex-wrap items-center">

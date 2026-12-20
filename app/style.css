@@ -151,8 +151,7 @@ h1 {
 .meta em {
   color: var(--red);
 }
-.copy p,
-.player p {
+.copy p {
   max-width: 490px;
   color: #e2e2e5;
   font-size: 17px;
@@ -298,9 +297,38 @@ select,
 .player h2 {
   margin-top: 24px;
 }
-.player p {
-  max-width: none;
-  display: block;
+.synopsis {
+  margin-top: 12px;
+}
+.synopsis p {
+  --lines: 3;
+  color: #e2e2e5;
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.synopsis p:not(.expanded) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+  overflow: hidden;
+}
+.synopsis button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: #ff6579;
+  font-weight: 600;
+}
+.synopsis button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 640px) {
+  .synopsis p {
+    --lines: 2;
+    font-size: 15px;
+  }
 }
 .player video,
 .player iframe {

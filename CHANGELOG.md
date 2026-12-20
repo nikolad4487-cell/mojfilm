@@ -133,3 +133,6 @@ Podržani su JPG, PNG i WebP do 50 MB i 24 megapiksela te ZIP do 50 MB. Izravno 
 
 ## Godišnji božićni raspored
 - Božićna čestitka automatski se prikazuje od početka 1. prosinca do kraja 1. siječnja po hrvatskom vremenu. Uskrs ostaje ručni. Oba prekidača ostaju dostupna.
+
+## Opis iznad playera
+- Opis naslova prikazuje se ispod godine, žanra, trajanja i jezika. Na mobitelu se prikazuju do dva retka, a na širim zaslonima do tri. Duži opisi imaju gumbe „Prikaži više” i „Prikaži manje”.
