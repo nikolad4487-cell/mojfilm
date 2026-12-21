@@ -160,3 +160,6 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 
 ## Filmko
 - Ispravljeno ime u sučelju, spremljenim pozdravima i uputama. Gemini automatski odgovara bez odabira načina rada. Zadržane su kvote, obavijest o slanju pitanja Googleu i lokalna pretraga.
+
+## Filmko i pretraga po opisu
+- Filmko povezuje česte hrvatske nazive likova i predmeta s engleskim riječima u naslovima i opisima. Kod jakog podudaranja predlaže i drugu kategoriju te pamti tragove pri ispravku kategorije.

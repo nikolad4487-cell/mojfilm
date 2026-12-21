@@ -140,3 +140,6 @@ Filmko automatski koristi Gemini bez prekidača. Lokalna pomoć ostaje dostupna 
 Dovršeno prikazivanje imena i prezimena, podrška za starije račune i prikaz javnog imena pri novim objavama; postojeće objave nisu mijenjane.
 
 Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih objava bez SQL migracije i bez preimenovanja tuđih objava.
+
+## Prepoznavanje naslova po tragovima
+- Dodani su hrvatski padeži i engleski pojmovi za dio likova i predmeta. Rječnik treba proširivati stvarnim primjerima iz kataloga.

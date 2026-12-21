@@ -109,13 +109,13 @@ const stop = new Set(
 const kindPatterns = {
   crtici: /\b(crtic\w*|animira\w*|anime)\b/,
   serije: /\bserij\w*\b/,
-  filmovi: /\bfilm\w*\b/,
+  filmovi: /\bfilm(?!ko\b)\w*\b/,
 };
 const languagePatterns: [RegExp, RegExp][] = [
   [/\b(hrvatsk\w*|hr)\b/, /\b(hrvatsk\w*|hr)\b/],
   [/\b(englesk\w*|en|eng)\b/, /\b(englesk\w*|en|eng)\b/],
   [/\b(srpsk\w*|sr)\b/, /\b(srpsk\w*|sr)\b/],
-  [/\b(japansk\w*|ja|jp)\b/, /\b(japansk\w*|ja|jp)\b/],
+  [/\b(japansk\w*|jp)\b/, /\b(japansk\w*|ja|jp)\b/],
   [/\b(njemack\w*|de)\b/, /\b(njemack\w*|de)\b/],
 ];
 const genres: [RegExp, RegExp][] = [
@@ -136,11 +136,52 @@ const byGenreWords = new Set(
     " ",
   ),
 );
-export function shortlist(
-  films: readonly Candidate[],
-  message: string,
-  limit = 8,
-): Candidate[] {
+// Hrvatski padeži i engleske ključne riječi iz naslova i opisa.
+const concepts = new Map<string, string>();
+for (const group of [
+  "lion lions lav lava lavu lavom lavovi lavova lavovima",
+  "witch witches vjestica vjestice vjestici vjesticu vjesticom vjesticama",
+  "wardrobe closet ormar ormara ormaru ormarom",
+  "narnia narnija narnije narniji narniju narnijom",
+  "king kralj kralja kralju kraljem",
+  "queen kraljica kraljice kraljicu kraljicom",
+  "princess princeza princeze princezu princezom",
+  "dragon dragons zmaj zmaja zmajem zmajevi zmajevima",
+  "wizard carobnjak carobnjaka carobnjakom",
+  "moon mjesec mjeseca mjesecu mjesecom",
+  "cat cats macka macke macku mackom mackama",
+  "dog dogs pas psa psom psi psima",
+  "snow snijeg snijega snijegu snijegom",
+  "ice led leda ledu ledom",
+  "kingdom kraljevstvo kraljevstva kraljevstvu",
+]) {
+  const tokens = group.split(" ");
+  for (const token of tokens) concepts.set(token, tokens[0]);
+}
+const concept = (word: string) => concepts.get(word) ?? word;
+// Ispravak kategorije zadržava tragove, ali novo samostalno pitanje počinje novu pretragu.
+export function catalogQuery(message: string, history: readonly string[]) {
+  let query = "";
+  for (const turn of [...history.slice(-2), message]) {
+    const q = normalized(turn);
+    const correction = q.match(
+      /\b(?:(?:nije|ne) (?:crtic\w*|film\w*|serij\w*) (?:nego|vec)|ipak|mislio sam na|mislila sam na) (?:je )?(film\w*|crtic\w*|serij\w*)(.*)$/,
+    );
+    if (!correction) {
+      query = turn;
+      continue;
+    }
+    const clues = normalized(query)
+      .split(" ")
+      .filter(
+        (word) =>
+          !Object.values(kindPatterns).some((pattern) => pattern.test(word)),
+      );
+    query = [correction[1], ...clues, correction[2]].join(" ").trim();
+  }
+  return query;
+}
+function rankMatches(films: readonly Candidate[], message: string) {
   const q = normalized(message);
   const kinds = Object.entries(kindPatterns)
     .filter(([, p]) => p.test(q))
@@ -167,14 +208,16 @@ export function shortlist(
   const year = q.match(/\b(19\d{2}|20\d{2})\b/)?.[0];
   const wantsDub = /\bsinkroniz\w*\b/.test(q);
   const recent = /\b(najnovij\w*|novij\w*|najnoviji)\b/.test(q);
+  const search = [...new Set(words.filter((w) => w !== year).map(concept))];
+  const strict = /\b(samo|iskljucivo|jedino)\b/.test(q);
   const ranked = films.flatMap((f, index) => {
     const title = normalized(f.title),
       meta = normalized(f.genre + " " + f.description),
       language = normalized(
         f.language + " " + f.translation + " " + f.path.split("/")[2],
       );
-    // Točan naslov uvijek je relevantan, ali eksplicitni filtri ostaju obvezni.
-    if (allowedKinds.length && !allowedKinds.includes(f.kind)) return [];
+    const otherKind = allowedKinds.length > 0 && !allowedKinds.includes(f.kind);
+    if (otherKind && strict) return [];
     if (langs.length && !langs.some((p) => p.test(language))) return [];
     if (wantsDub && !/sinkroniz|dubbing|dubbed/.test(language)) return [];
     if (
@@ -183,24 +226,39 @@ export function shortlist(
     )
       return [];
     if (year && f.year !== year) return [];
-    const search = words.filter((w) => w !== year);
-    const hits = search.reduce(
-      (n, w) => n + (title.includes(w) ? 8 : meta.includes(w) ? 2 : 0),
-      0,
-    );
-    if (search.length && hits === 0) return [];
+    const titleWords = new Set(title.split(" ").map(concept));
+    const details = new Set(meta.split(" ").map(concept));
+    let hits = 0,
+      clues = 0;
+    for (const word of search) {
+      const inTitle = titleWords.has(word);
+      if (inTitle || details.has(word)) {
+        hits += inTitle ? 8 : 3;
+        if (word.length >= 3 && !["the", "and"].includes(word)) clues++;
+      } else if (word.length >= 4 && !concepts.has(word)) {
+        hits += title.includes(word) ? 4 : meta.includes(word) ? 1 : 0;
+      }
+    }
     const exact =
       title.length > 2 && (" " + q + " ").includes(" " + title + " ");
-    return [
-      { f, index, score: hits + (exact ? 50 : 0), year: Number(f.year) || 0 },
-    ];
+    const strong = exact || clues >= 2;
+    if ((otherKind && !strong) || (search.length && !hits && !exact)) return [];
+    const score =
+      hits + (exact ? 50 : 0) + (strong ? 20 : 0) - (otherKind ? 3 : 0);
+    return [{ f, index, score, strong, otherKind, year: Number(f.year) || 0 }];
   });
-  return ranked
-    .sort((a, b) =>
-      recent
-        ? b.year - a.year || b.score - a.score || a.index - b.index
-        : b.score - a.score || a.index - b.index,
-    )
+  return ranked.sort((a, b) =>
+    recent
+      ? b.year - a.year || b.score - a.score || a.index - b.index
+      : b.score - a.score || a.index - b.index,
+  );
+}
+export function shortlist(
+  films: readonly Candidate[],
+  message: string,
+  limit = 8,
+): Candidate[] {
+  return rankMatches(films, message)
     .slice(0, limit)
     .map((r) => r.f);
 }
@@ -266,11 +324,27 @@ export function localAnswer(
       "Na stranici naslova klikni „Moja lista” ili znak +. Spremljene naslove pronaći ćeš pod Moja lista.",
       [nav("Moja lista", "/lista/")],
     );
-  const matches = shortlist(films, message, 5);
+  const matches = rankMatches(films, message).slice(0, 5);
+  const best = matches[0];
+  if (best?.strong && !best.otherKind && !matches[1]?.strong)
+    return answer(`Po opisu bih rekao da tražiš „${best.f.title}”.`, [
+      suggestion(best.f),
+    ]);
+  if (best?.otherKind) {
+    const category = {
+      filmovi: "Filmovima",
+      crtici: "Crtićima",
+      serije: "Serijama",
+    }[best.f.kind];
+    return answer(
+      `Možda tražiš „${best.f.title}”? Na MojFilmu je među ${category}.`,
+      [suggestion(best.f)],
+    );
+  }
   if (matches.length)
     return answer(
       "Evo naslova iz MojFilm kataloga koji odgovaraju tvojem upitu. Klikni naslov za detalje i dostupne epizode.",
-      matches.map(suggestion),
+      matches.filter((m) => !m.otherKind).map((m) => suggestion(m.f)),
     );
   return answer(
     "Nisam pronašao odgovarajući naslov u trenutačnom katalogu. Pokušaj s točnim nazivom ili drugim žanrom, ili predloži naslov na forumu.",
@@ -306,4 +380,18 @@ export function parseGeminiAnswer(
     ),
     mode: "gemini",
   };
+}
+
+// Ako model previdi jak pogodak, prikaži provjerenu poveznicu iz kataloga.
+export function preferCatalogMatch(
+  generated: Answer,
+  local: Answer,
+  candidates: readonly Candidate[],
+  message: string,
+) {
+  if (generated.links.length || !local.links.length) return generated;
+  const best = rankMatches(candidates, message)[0];
+  return best?.strong && best.f.path === local.links[0].path
+    ? local
+    : generated;
 }

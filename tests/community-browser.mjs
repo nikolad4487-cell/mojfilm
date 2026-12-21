@@ -106,6 +106,28 @@ try {
       history: [],
     });
     await chat.getByText("Probni odgovor").waitFor();
+    const film = tables.titles[0].catalog;
+    const original = { ...film };
+    Object.assign(film, {
+      kind: "filmovi",
+      path: "/filmovi/engleski/the-chronicles-of-narnia-the-lion-the-witch-and-the-wardrobe/",
+      title: "The Chronicles of Narnia - The Lion, The Witch, And The Wardrobe",
+    });
+    await chat.route("**/api/flimko/", (route) => route.abort());
+    await chat.reload();
+    await chat.getByLabel("Otvori Filmka").click();
+    const question = chat.getByLabel("Pitanje za Filmka");
+    const results = chat.locator(".flimko-results a");
+    for (const [index, text] of [
+      "Tražim crtić s lavom i vješticom",
+      "sroy o nije crtić nego film",
+    ].entries()) {
+      await question.fill(text);
+      await question.press("Enter");
+      assert.equal(await results.nth(index).getAttribute("href"), film.path);
+    }
+    Object.assign(film, original);
+    console.log("Filmko prepoznaje likove i ispravak kategorije bez naslova OK");
     await chat.close();
     console.log("Filmko automatski šalje pitanje bez prekidača OK");
   }

@@ -4,6 +4,7 @@ import { Bot, Send, X, RotateCcw, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import {
   localAnswer,
+  catalogQuery,
   publicCandidates,
   cleanMessage,
   type Answer,
@@ -59,7 +60,10 @@ export default function Flimko({
       (old) =>
         [...old, { role: "user", text: message }].slice(-24) as Message[],
     );
-    let response: Answer = localAnswer(candidates, message);
+    let response: Answer = localAnswer(
+      candidates,
+      catalogQuery(message, history),
+    );
     if (config.aiAvailable) {
       try {
         const res = await fetch("/api/flimko/", {
@@ -149,8 +153,8 @@ export default function Flimko({
           {config.aiAvailable && (
             <div className="flimko-mode">
               <small>
-                Google Gemini prima tvoje pitanje i do dva prethodna pitanja.
-                Ne unosi osobne podatke.
+                Google Gemini prima tvoje pitanje i do dva prethodna pitanja. Ne
+                unosi osobne podatke.
               </small>
             </div>
           )}

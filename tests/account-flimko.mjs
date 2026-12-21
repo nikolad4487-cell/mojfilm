@@ -11,8 +11,10 @@ import {
   parseFlimko,
   publicCandidates,
   localAnswer,
+  catalogQuery,
   shortlist,
   parseGeminiAnswer,
+  preferCatalogMatch,
 } from "../lib/flimko.ts";
 import { demo } from "../lib/catalog.ts";
 test("privola je isključena za stare račune i ne prihvaća tekst kao boolean", () => {
@@ -157,7 +159,11 @@ test("Filmko provjerava konfiguraciju i Gemini odgovor", () => {
       greeting: "Ja sam Flimko.",
       instructions: "Pitaj Flimka.",
     }),
-    { ...defaultFlimko, greeting: "Ja sam Filmko.", instructions: "Pitaj Filmka." },
+    {
+      ...defaultFlimko,
+      greeting: "Ja sam Filmko.",
+      instructions: "Pitaj Filmka.",
+    },
   );
   assert.equal(parseFlimko({ ...defaultFlimko, dailyLimit: 101 }), null);
   assert.equal(parseFlimko({ ...defaultFlimko, greeting: " " }), null);
@@ -172,5 +178,60 @@ test("Filmko provjerava konfiguraciju i Gemini odgovor", () => {
       (l) => l.path,
     ),
     [candidates[0].path],
+  );
+});
+test("Filmko povezuje hrvatske tragove s engleskim naslovom i provjerava kategoriju", () => {
+  const path =
+    "/filmovi/engleski/the-chronicles-of-narnia-the-lion-the-witch-and-the-wardrobe/";
+  const films = publicCandidates([
+    { title: "Kralj lavova", path: "/crtici/hrvatski/kralj-lavova/" },
+    { title: "Mala vještica", path: "/crtici/hrvatski/mala-vjestica/" },
+    {
+      title: "The Chronicles of Narnia - The Lion, The Witch, And The Wardrobe",
+      path,
+    },
+  ]);
+  const query = "Tražim crtić s lavom i vješticom";
+  for (const q of [
+    query,
+    "ja trazim crtic s lavom i vjesticom",
+    "Lav, vještica i ormar",
+    "Filmko, tražim Narniju",
+  ]) {
+    assert.equal(shortlist(films, q)[0].path, path);
+  }
+  const local = localAnswer(films, query);
+  assert.match(local.text, /Filmovima/);
+  assert.equal(local.links[0].path, path);
+  const miss = { mode: "gemini", text: "Nisam pronašao.", links: [] };
+  assert.equal(preferCatalogMatch(miss, local, films, query), local);
+  const correction = "sroy o nije crtić nego film";
+  const updated = catalogQuery(correction, [query]);
+  assert.deepEqual(
+    shortlist(films, updated).map((f) => f.path),
+    [path],
+  );
+  const answer = localAnswer(films, updated);
+  assert.match(answer.text, /Narnia/);
+  assert.equal(
+    preferCatalogMatch(miss, answer, films, updated).links[0].path,
+    path,
+  );
+  assert.equal(
+    catalogQuery("Preporuči mi neki crtić", [query, correction]),
+    "Preporuči mi neki crtić",
+  );
+  assert.equal(preferCatalogMatch(miss, local, films, "lav"), miss);
+  for (const q of [
+    "Samo crtići s lavom i vješticom",
+    "crtić s lavom",
+    "crtić s lavom i lavovima",
+    "crtić s lavom i vješticom na hrvatskom",
+  ]) {
+    assert.ok(!shortlist(films, q).some((f) => f.path === path));
+  }
+  assert.equal(
+    shortlist(films.slice(0, 2), query).some((f) => f.path === path),
+    false,
   );
 });
