@@ -776,9 +776,11 @@ export default function Catalog({
             MojFilm {isDemo ? "· Demo katalog s probnom snimkom" : ""}
           </span>
           <SocialIcons links={social} />
-          <Link className="footer-admin" href="/admin/">
+          {/* Administracija se otvara u novom dokumentu bez javnih skripti. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="footer-admin" href="/admin/">
             Administracija
-          </Link>
+          </a>
         </footer>
         {flimko?.enabled && <Flimko config={flimko} films={films} />}
       </div>

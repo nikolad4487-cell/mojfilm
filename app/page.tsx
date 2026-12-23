@@ -1,3 +1,4 @@
+import AdSense from "./AdSense";
 import HolidayBanners from "./HolidayBanners";
 import { pageMetadata } from "../lib/metadata";
 import Catalog from "./catalog";
@@ -15,6 +16,7 @@ export default async function Page() {
   ]);
   return (
     <>
+      <AdSense />
       <HolidayBanners />
       <Catalog films={films} social={social ?? undefined} flimko={flimko} />
     </>

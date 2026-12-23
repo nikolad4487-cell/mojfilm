@@ -1,11 +1,28 @@
 import { chromium } from "playwright-core";
+import { load } from "cheerio";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   args: ["--disable-dev-shm-usage"],
 });
+const ads =
+  "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7801390256645241";
 try {
+  for (const path of ["/", "/filmovi/", "/admin/"]) {
+    const response = await fetch("http://127.0.0.1:3000" + path);
+    assert.ok(response.ok);
+    const $ = load(await response.text());
+    const script = $(`script[src="${ads}"]`);
+    assert.equal(script.length, path === "/admin/" ? 0 : 1);
+    if (script.length) {
+      assert.ok(script.is("head script[async][crossorigin=anonymous]"));
+    }
+  }
+  console.log("AdSense u izvornom HTML-u javnih stranica OK");
   const winter = await browser.newPage({ timezoneId: "America/New_York" });
+  await winter.route(ads, (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "" }),
+  );
   winter.setDefaultTimeout(7500);
   await winter.clock.install({ time: new Date("2027-11-30T22:58:00Z") });
   await winter.clock.pauseAt(new Date("2027-11-30T22:59:59Z"));
@@ -25,6 +42,9 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 940 },
   });
+  await page.route(ads, (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "" }),
+  );
   page.setDefaultTimeout(7500);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -141,6 +161,9 @@ try {
     isMobile: true,
     hasTouch: true,
   });
+  await phone.route(ads, (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "" }),
+  );
   phone.setDefaultTimeout(5000);
   let frames = 0;
   await phone.route("https://drive.google.com/**", (route) => {

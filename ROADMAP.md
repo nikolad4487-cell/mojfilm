@@ -143,3 +143,6 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Prepoznavanje naslova po tragovima
 - Dodani su hrvatski padeži i engleski pojmovi za dio likova i predmeta. Rječnik treba proširivati stvarnim primjerima iz kataloga.
+
+## Google AdSense
+- Nakon objave treba potvrditi vlasništvo u AdSenseu i zatražiti Googleov pregled. Prije prikaza oglasa provjeriti postavke privole i sigurnosnu politiku okvira.
