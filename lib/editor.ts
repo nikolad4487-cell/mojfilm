@@ -1,3 +1,4 @@
+import { languages, translations } from "./cartoon-options.mjs";
 import { durationMinutes } from "./duration.mjs";
 import { createHash } from "node:crypto";
 import type { Row } from "./publish";
@@ -40,7 +41,24 @@ export function editTitle(
     throw Error(
       "Poveznica smije sadržavati samo mala slova, brojeve i crtice.",
     );
-  const path = parts[1] + slug + "/";
+  const language =
+    body.language === undefined ? row.language : field(body.language, 100);
+  const translation =
+    body.translation === undefined
+      ? row.translation
+      : field(body.translation, 100);
+  const changed = language !== row.language || translation !== row.translation;
+  if (
+    changed &&
+    (row.kind !== "crtici" ||
+      (language !== row.language && !Object.hasOwn(languages, language)) ||
+      (translation !== row.translation && !translations.includes(translation)))
+  )
+    throw Error("Provjeri jezik i prijevod crtića.");
+  const path =
+    (language !== row.language ? "/crtici/" + language + "/" : parts[1]) +
+    slug +
+    "/";
   const changes = body.episodes;
   if (!Array.isArray(changes) || changes.length > row.videos.length)
     throw Error("Provjeri epizode.");
@@ -143,10 +161,32 @@ export function editTitle(
     });
   }
   episodes.sort((a, b) => a.season - b.season || a.number - b.number);
-  const meta = { title, description, genre, year, age };
+  const meta = {
+    title,
+    description,
+    genre,
+    year,
+    age,
+    ...(changed ? { language, translation } : {}),
+  };
   return {
     draft: {
       ...row,
+      ...(changed
+        ? {
+            categories: [
+              ...new Set(
+                [
+                  ...row.categories.filter(
+                    (c) => c !== row.language && c !== row.translation,
+                  ),
+                  language,
+                  translation,
+                ].filter(Boolean),
+              ),
+            ],
+          }
+        : {}),
       ...(convert ? { single: false } : {}),
       ...meta,
       path,

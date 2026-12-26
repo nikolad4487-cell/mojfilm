@@ -2,7 +2,16 @@ import { parseFlimko, flimkoKey } from "../../../lib/flimko";
 import { currentFlimkoUsage } from "../../../lib/flimko-server";
 import { parseSocialLinks, socialKey } from "../../../lib/social-links";
 import { parseSchedule, holidayKey } from "../../../lib/holidays";
-import { durationReader } from "../../../lib/drive-duration";
+import {
+  folderId,
+  readSeasonFolder,
+  seasonPlan,
+} from "../../../lib/season-folder";
+import {
+  roundedMinutes,
+  renewDriveToken,
+  durationReader,
+} from "../../../lib/drive-duration";
 import { editTitle, revision } from "../../../lib/editor";
 import { numbering } from "../../../lib/numbering";
 import { automate } from "../../../lib/automatic";
@@ -527,8 +536,15 @@ export async function POST(req: Request) {
         return fail(e instanceof Error ? e.message : "Provjeri unos.");
       }
       const changedPath = update.catalog.path !== data.catalog.path;
+      const changedVariant =
+        update.draft.language !== row.language ||
+        update.draft.translation !== row.translation;
       const saved = await client.rpc(
-        changedPath ? "edit_published_slug" : "edit_published",
+        changedVariant
+          ? "edit_cartoon_variant"
+          : changedPath
+            ? "edit_published_slug"
+            : "edit_published",
         {
           k: row.key,
           original: row,
@@ -541,9 +557,11 @@ export async function POST(req: Request) {
       if (saved.error)
         return fail(
           saved.error.code === "PGRST202"
-            ? changedPath
-              ? "Za promjenu poveznice pokreni 007_title_links.sql u Supabase SQL Editoru."
-              : "Prije prvog uređivanja pokreni 006_edit_published.sql u Supabase SQL Editoru."
+            ? changedVariant
+              ? "Za promjenu jezika ili prijevoda pokreni 010_cartoon_variant.sql u Supabase SQL Editoru."
+              : changedPath
+                ? "Za promjenu poveznice pokreni 007_title_links.sql u Supabase SQL Editoru."
+                : "Prije prvog uređivanja pokreni 006_edit_published.sql u Supabase SQL Editoru."
             : saved.error.code === "23505"
               ? "Poveznica već postoji ili je rezervirana za drugi naslov."
               : saved.error.code === "40001"
@@ -552,6 +570,111 @@ export async function POST(req: Request) {
           409,
         );
       return reply({ ok: true });
+    }
+    if (action === "season-folder") {
+      if (!client) return fail("Za uvoz je potreban Supabase.");
+      if (size > 6000) return fail("Prevelik zahtjev.");
+      const body = await req.json();
+      const {
+        GOOGLE_CLIENT_ID,
+        GOOGLE_CLIENT_SECRET,
+        GOOGLE_DRIVE_REFRESH_TOKEN,
+        GOOGLE_DRIVE_ACCESS_TOKEN,
+        GOOGLE_DRIVE_API_KEY,
+      } = process.env;
+      const headers = new Headers();
+      if (
+        GOOGLE_CLIENT_ID &&
+        GOOGLE_CLIENT_SECRET &&
+        GOOGLE_DRIVE_REFRESH_TOKEN
+      ) {
+        try {
+          headers.set(
+            "Authorization",
+            "Bearer " +
+              (await renewDriveToken(
+                GOOGLE_CLIENT_ID,
+                GOOGLE_CLIENT_SECRET,
+                GOOGLE_DRIVE_REFRESH_TOKEN,
+              )),
+          );
+        } catch {
+          return fail("Obnova Google prijave nije uspjela.");
+        }
+      } else if (GOOGLE_DRIVE_ACCESS_TOKEN)
+        headers.set("Authorization", "Bearer " + GOOGLE_DRIVE_ACCESS_TOKEN);
+      else if (GOOGLE_DRIVE_API_KEY)
+        headers.set("X-Goog-Api-Key", GOOGLE_DRIVE_API_KEY);
+      else return fail("Poveži Google disk putem poslužiteljskih postavki.");
+      const rows = await loadRows();
+      const row = rows.find((r) => r.key === body.key);
+      if (!row) return fail("Osvježi popis naslova.");
+      let plan;
+      try {
+        const id = folderId(String(body.folder));
+        plan = seasonPlan(
+          row,
+          body.season,
+          id,
+          await readSeasonFolder(id, headers),
+          rows,
+        );
+      } catch (e) {
+        return fail(
+          e instanceof Error && e.name === "Error"
+            ? e.message
+            : "Čitanje mape nije uspjelo. Pokušaj ponovno.",
+        );
+      }
+      if (body.preview === true) return reply(plan);
+      if (
+        body.fingerprint !== plan.fingerprint ||
+        !Array.isArray(body.ids) ||
+        !body.ids.length ||
+        body.ids.length > 20
+      )
+        return fail("Mapa ili odabir se promijenio. Ponovi pregled.", 409);
+      const selected = plan.items.filter(
+        (i) => body.ids.includes(i.id) && !i.reason,
+      );
+      if (selected.length !== body.ids.length)
+        return fail(
+          "Neke su epizode već spremljene ili se odabir promijenio. Ponovi pregled.",
+          409,
+        );
+      let saved = 0;
+      for (const file of selected) {
+        const minutes = roundedMinutes(file.ms);
+        const draft = manualDraft(
+          {
+            key: row.key,
+            season: String(body.season),
+            number: String(file.number),
+            video: "https://drive.google.com/file/d/" + file.id + "/preview",
+            duration: minutes ? String(minutes) : "",
+            name: file.name.replace(/\.[a-z0-9]{2,5}$/i, ""),
+          },
+          [row],
+        );
+        const { error } = await client.rpc("add_drive_video", {
+          draft,
+          fresh: false,
+          actor,
+        });
+        if (error)
+          return reply(
+            {
+              saved,
+              error:
+                "Uvoz je zaustavljen kod epizode " +
+                file.number +
+                ". Osvježi pregled prije nastavka.",
+            },
+            409,
+          );
+        saved++;
+      }
+      return reply({ saved });
     }
     if (action === "manual") {
       if (!client) return fail("Potreban je Supabase.");

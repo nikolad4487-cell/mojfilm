@@ -1,3 +1,4 @@
+import { languages, translations } from "../../lib/cartoon-options.mjs";
 import Duration from "./Duration";
 import { useState } from "react";
 import { eligible, episodeNumber, type Row } from "../../lib/publish";
@@ -119,6 +120,12 @@ export default function Editor({
                     version: live[key].version,
                     title: text("editTitle"),
                     slug: text("slug"),
+                    ...(row.kind === "crtici"
+                      ? {
+                          language: text("language"),
+                          translation: text("translation"),
+                        }
+                      : {}),
                     description: text("editDescription"),
                     genre: text("genre"),
                     age: text("age"),
@@ -249,6 +256,7 @@ function LinkFields({ row, onUpdate }: { row: Row; onUpdate: () => void }) {
   const oldSlug = parts?.[2] ?? row.slug;
   const [title, setTitle] = useState(row.title);
   const [slug, setSlug] = useState(oldSlug);
+  const [language, setLanguage] = useState(row.language);
   return (
     <>
       <label>
@@ -266,6 +274,51 @@ function LinkFields({ row, onUpdate }: { row: Row; onUpdate: () => void }) {
           }}
         />
       </label>
+      {row.kind === "crtici" && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            Jezik crtića
+            <select
+              className="block w-full"
+              name="language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+            >
+              {!Object.hasOwn(languages, row.language) && (
+                <option value={row.language}>
+                  {row.language || "Nije navedeno"}
+                </option>
+              )}
+              {Object.entries(languages).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Prijevod
+            <select
+              className="block w-full"
+              name="translation"
+              defaultValue={row.translation}
+            >
+              {!translations.includes(row.translation) && (
+                <option value={row.translation}>
+                  {row.translation || "Nije navedeno"}
+                </option>
+              )}
+              {translations.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+          <p className="text-sm text-zinc-400 sm:col-span-2">
+            Oznake vrijede za sve sezone ovog crtića. Promjena jezika mijenja i
+            poveznicu. Stara adresa automatski preusmjerava na novu.
+          </p>
+        </div>
+      )}
       <label>
         Završni dio poveznice
         <input
@@ -281,7 +334,8 @@ function LinkFields({ row, onUpdate }: { row: Row; onUpdate: () => void }) {
         />
       </label>
       <p className="break-all text-sm">
-        Nova poveznica: {parts?.[1]}
+        Nova poveznica:{" "}
+        {language === row.language ? parts?.[1] : "/crtici/" + language + "/"}
         {slug}/
       </p>
       <div>

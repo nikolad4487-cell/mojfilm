@@ -378,7 +378,7 @@ test("Uređivanje objave mijenja URL, čuva slike i stare epizode uz odvojenu po
  const actor="00000000-0000-0000-0000-000000000001";
  try{
  await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';");
- for(const n of ["001_catalog","003_manual","006_edit_published","007_title_links","007_title_links"])await pg.exec(readFileSync("supabase/migrations/"+n+".sql","utf8"));
+ for(const n of ["001_catalog","003_manual","006_edit_published","007_title_links","007_title_links","010_cartoon_variant","010_cartoon_variant"])await pg.exec(readFileSync("supabase/migrations/"+n+".sql","utf8"));
  await pg.query("insert into auth.users values($1)",[actor]);
  await pg.query("insert into roles values($1,'admin')",[actor]);
  await pg.exec("set role service_role");
@@ -393,7 +393,7 @@ test("Uređivanje objave mijenja URL, čuva slike i stare epizode uz odvojenu po
  await pg.query("select publish_catalog($1,$2,$3)",[k,initial,actor]);
  const apply=({payload,catalog},body,user=actor)=>{
  const edit=editTitle(payload,catalog,body,eligible);
- return pg.query("select " + (edit.catalog.path !== catalog.path ? "edit_published_slug" : "edit_published") + "($1,$2,$3,$4,$5,$6)",[k,payload,catalog,edit.draft,edit.catalog,user]);
+ return pg.query("select " + (edit.draft.language!==payload.language || edit.draft.translation!==payload.translation ? "edit_cartoon_variant" : edit.catalog.path !== catalog.path ? "edit_published_slug" : "edit_published") + "($1,$2,$3,$4,$5,$6)",[k,payload,catalog,edit.draft,edit.catalog,user]);
  };
  const body={title:"Novo ime",year:"2020",genre:"Drama",age:"12",description:"Novi opis",episodes:[],convert:kind==="filmovi"};
  const state=await get(k);
@@ -445,6 +445,19 @@ test("Uređivanje objave mijenja URL, čuva slike i stare epizode uz odvojenu po
  assert.equal(saved.catalog.episodes[0].thumbnail,"/test.webp");
  assert.equal(saved.catalog.episodes[1].duration,30);
  assert.equal(saved.catalog.episodes[1].description,"Opis epizode");
+ if(kind==="crtici"){
+ const change={...body,convert:false,language:"engleski",translation:"S prijevodom"};
+ assert.throws(()=>apply(saved,{...change,language:"../x"}),/jezik/);
+ await apply(saved,change);
+ const lang=await get(k);
+ assert.equal(lang.catalog.path,"/crtici/engleski/novo-ime/");
+ assert.equal(lang.payload.language,"engleski");
+ assert.deepEqual(lang.catalog.episodes,saved.catalog.episodes);
+ assert.equal((await pg.query("select destination from redirects where path=$1",[first.path])).rows[0].destination,lang.catalog.path);
+ await apply(lang,{...change,translation:"Bez prijevoda"});
+ assert.equal((await get(k)).catalog.translation,"Bez prijevoda");
+ assert.deepEqual((await pg.query("select language,translation from title_variants where id=$1",[k])).rows[0],{language:"engleski",translation:"Bez prijevoda"});
+ }
  assert.equal(entry(saved.payload,saved.payload.videos).year,"2020");
  assert.equal((await pg.query("select count(*)::int n from episodes e join seasons s on e.season=s.id where s.variant=$1 and e.name='Nastavak' and duration=30",[k])).rows[0].n,1);
  }

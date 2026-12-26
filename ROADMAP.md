@@ -146,3 +146,6 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Google AdSense
 - Nakon objave treba potvrditi vlasništvo u AdSenseu i zatražiti Googleov pregled. Prije prikaza oglasa provjeriti postavke privole i sigurnosnu politiku okvira.
+
+## Sezone i jezične verzije
+- Implementirani su jednokratni uvoz mape u skice i uređivanje oznaka crtića. Preostaju primjena migracije 010 u produkciji i provjera s ovlaštenim Google računom.

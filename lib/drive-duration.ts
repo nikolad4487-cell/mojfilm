@@ -70,24 +70,6 @@ export function durationReader(
   const canRefresh = !!(clientId && secret && refresh);
   if (!key && !access && !canRefresh) return null;
   let renewed: Promise<string> | undefined;
-  async function renew() {
-    const response = await request("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      body: new URLSearchParams({
-        client_id: clientId!,
-        client_secret: secret!,
-        refresh_token: refresh!,
-        grant_type: "refresh_token",
-      }),
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw Error();
-    const token = (await response.json()).access_token;
-    if (typeof token !== "string" || !token) throw Error();
-    return token;
-  }
   return async (id: string) => {
     let result = await driveMinutes(id, key || "", access || "", request);
     if (access && key && [401, 403, 404].includes(result.status ?? 0)) {
@@ -99,7 +81,7 @@ export function durationReader(
       ((!access && !key) || [401, 403, 404].includes(result.status ?? 0))
     ) {
       try {
-        renewed ??= renew();
+        renewed ??= renewDriveToken(clientId!, secret!, refresh!, request);
         result = await driveMinutes(id, "", await renewed, request);
       } catch {
         return {
@@ -111,4 +93,28 @@ export function durationReader(
     }
     return result;
   };
+}
+
+export async function renewDriveToken(
+  clientId: string,
+  secret: string,
+  refresh: string,
+  request = fetch,
+) {
+  const response = await request("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      client_id: clientId!,
+      client_secret: secret!,
+      refresh_token: refresh!,
+      grant_type: "refresh_token",
+    }),
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw Error();
+  const token = (await response.json()).access_token;
+  if (typeof token !== "string" || !token) throw Error();
+  return token;
 }

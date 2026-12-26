@@ -104,49 +104,174 @@ test("Brisanje potvrđene zabrane u skici bez ranijeg skrivanja", async () => {
 
 import { driveMinutes, roundedMinutes } from "../lib/drive-duration.ts";
 test("Minute s Diska zaokružuju se tek od 30 sekundi", async () => {
-  for (const [ms, expected] of [["2854000",48],["2849999",47],["2850000",48],["60000",1],["4500",1],["0",null],[undefined,null],["abc",null]])
+  for (const [ms, expected] of [
+    ["2854000", 48],
+    ["2849999", 47],
+    ["2850000", 48],
+    ["60000", 1],
+    ["4500", 1],
+    ["0", null],
+    [undefined, null],
+    ["abc", null],
+  ])
     assert.equal(roundedMinutes(ms), expected);
-  const check = (meta,status=200)=>driveMinutes("examplevideo123","mock","",async (url,options)=>{
-    assert.match(url,/files\/examplevideo123\?.*durationMillis/);
-    assert.ok(!url.includes("alt=media"));
-    assert.equal(options.headers.get("X-Goog-Api-Key"),"mock");
-    return Response.json({mimeType:"video/mp4",...meta},{status});
+  const check = (meta, status = 200) =>
+    driveMinutes("examplevideo123", "mock", "", async (url, options) => {
+      assert.match(url, /files\/examplevideo123\?.*durationMillis/);
+      assert.ok(!url.includes("alt=media"));
+      assert.equal(options.headers.get("X-Goog-Api-Key"), "mock");
+      return Response.json({ mimeType: "video/mp4", ...meta }, { status });
+    });
+  const videoMediaMetadata = { durationMillis: "2854000" };
+  assert.deepEqual(await check({ videoMediaMetadata }), {
+    minutes: 48,
+    seconds: 2854,
   });
-  const videoMediaMetadata={durationMillis:"2854000"};
-  assert.deepEqual(await check({videoMediaMetadata}),{minutes:48,seconds:2854});
-  for(const result of [await check({}),await check({videoMediaMetadata,trashed:true}),await check({},403),await check({},429)])
+  for (const result of [
+    await check({}),
+    await check({ videoMediaMetadata, trashed: true }),
+    await check({}, 403),
+    await check({}, 429),
+  ])
     assert.ok(result.error && !result.minutes);
 });
 
 import { durationReader } from "../lib/drive-duration.ts";
 test("Tri odgovora 404 koriste samo jednu obnovu OAuth prijave u grupi", async () => {
   const env = {
-    GOOGLE_DRIVE_API_KEY:"public-key", GOOGLE_CLIENT_ID:"mock",
-    GOOGLE_CLIENT_SECRET:"secret", GOOGLE_DRIVE_REFRESH_TOKEN:"refresh"
+    GOOGLE_DRIVE_API_KEY: "public-key",
+    GOOGLE_CLIENT_ID: "mock",
+    GOOGLE_CLIENT_SECRET: "secret",
+    GOOGLE_DRIVE_REFRESH_TOKEN: "refresh",
   };
-  let refresh=0, publicReads=0, privateReads=0;
-  const read=durationReader(env,async(url,options)=>{
-    if(url==="https://oauth2.googleapis.com/token"){
+  let refresh = 0,
+    publicReads = 0,
+    privateReads = 0;
+  const read = durationReader(env, async (url, options) => {
+    if (url === "https://oauth2.googleapis.com/token") {
       refresh++;
-      assert.equal(options.body.get("refresh_token"),"refresh");
-      return Response.json({access_token:"new-token"});
+      assert.equal(options.body.get("refresh_token"), "refresh");
+      return Response.json({ access_token: "new-token" });
     }
-    if(options.headers.get("X-Goog-Api-Key")){
+    if (options.headers.get("X-Goog-Api-Key")) {
       publicReads++;
-      assert.equal(options.headers.has("Authorization"),false);
-      return Response.json({},{status:404});
+      assert.equal(options.headers.has("Authorization"), false);
+      return Response.json({}, { status: 404 });
     }
     privateReads++;
-    assert.equal(options.headers.get("Authorization"),"Bearer new-token");
-    return Response.json({mimeType:"video/mp4",videoMediaMetadata:{durationMillis:"2854000"}});
+    assert.equal(options.headers.get("Authorization"), "Bearer new-token");
+    return Response.json({
+      mimeType: "video/mp4",
+      videoMediaMetadata: { durationMillis: "2854000" },
+    });
   });
-  const result=await Promise.all([1,2,3].map(i=>read("examplevideo"+i)));
-  assert.deepEqual(result.map(r=>r.minutes),[48,48,48]);
-  assert.deepEqual([refresh,publicReads,privateReads],[1,3,3]);
+  const result = await Promise.all(
+    [1, 2, 3].map((i) => read("examplevideo" + i)),
+  );
+  assert.deepEqual(
+    result.map((r) => r.minutes),
+    [48, 48, 48],
+  );
+  assert.deepEqual([refresh, publicReads, privateReads], [1, 3, 3]);
 });
-test("Sam API ključ ne potvrđuje brisanje nakon 404",async()=>{
-  const read=durationReader({GOOGLE_DRIVE_API_KEY:"mock"},async()=>Response.json({},{status:404}));
-  const result=await read("examplevideo123");
-  assert.match(result.error,/404.*Brisanje nije potvrđeno/);
-  assert.equal(result.minutes,undefined);
+test("Sam API ključ ne potvrđuje brisanje nakon 404", async () => {
+  const read = durationReader({ GOOGLE_DRIVE_API_KEY: "mock" }, async () =>
+    Response.json({}, { status: 404 }),
+  );
+  const result = await read("examplevideo123");
+  assert.match(result.error, /404.*Brisanje nije potvrđeno/);
+  assert.equal(result.minutes, undefined);
+});
+
+import {
+  folderId,
+  readSeasonFolder,
+  seasonPlan,
+} from "../lib/season-folder.ts";
+const folderKey = "folder123456789";
+const target = {
+  key: "abc",
+  kind: "crtici",
+  videos: [{ season: 1, number: 1, id: "video000012", provider: "drive" }],
+};
+const item = (name, i) => ({
+  name,
+  id: "video0000" + String(i).padStart(2, "0"),
+  mimeType: "video/mp4",
+});
+const plan = (name, names, season = 2) =>
+  seasonPlan(target, season, folderKey, { name, files: names.map(item) }, [
+    target,
+  ]);
+test("Mapa sezone poštuje brojeve, praznine i blokira pogrešne ili nejasne oznake", () => {
+  const names = [
+    "Epizoda 10.mp4",
+    "S02E02.mp4",
+    "01.mp4",
+    "2x03.mp4",
+    "E05.mp4",
+    "EP05.mp4",
+    "Najava.mp4",
+    "S02E07-08.mp4",
+  ];
+  const result = plan("2. sezona", names);
+  assert.deepEqual(
+    result.items.filter((x) => !x.reason).map((x) => x.number),
+    [1, 2, 3, 10],
+  );
+  assert.throws(() => plan("Sezona 1", names), /ne odgovara/);
+  assert.deepEqual(
+    plan("Sezona 2", ["S01E02.mp4", "02.mp4", "S02E01.mp4"])
+      .items.filter((x) => !x.reason)
+      .map((x) => x.number),
+    [1],
+  );
+  assert.ok(plan("Bez oznake", ["01.mp4"]).items[0].reason);
+  assert.ok(plan("Sezona 1", ["01.mp4"], 1).items[0].reason);
+  assert.notEqual(
+    result.fingerprint,
+    plan("2. sezona", names.slice(1)).fingerprint,
+  );
+  assert.throws(() =>
+    folderId("https://example.org/drive/folders/" + folderKey),
+  );
+  assert.equal(
+    folderId(
+      "https://drive.google.com/drive/u/0/folders/" +
+        folderKey +
+        "?usp=sharing",
+    ),
+    folderKey,
+  );
+});
+test("Drive čita samo videe izravno u mapi i obrađuje stranice rezultata", async () => {
+  const folder = await readSeasonFolder(
+    folderKey,
+    new Headers(),
+    async (url) => {
+      const u = new URL(url);
+      assert.equal(u.host, "www.googleapis.com");
+      if (u.pathname.endsWith(folderKey))
+        return Response.json({
+          name: "Sezona 2",
+          mimeType: "application/vnd.google-apps.folder",
+        });
+      assert.equal(
+        u.searchParams.get("q"),
+        "'" + folderKey + "' in parents and trashed = false",
+      );
+      return Response.json(
+        u.searchParams.has("pageToken")
+          ? { files: [item("02.mp4", 2)] }
+          : {
+              files: [
+                item("01.mp4", 1),
+                { mimeType: "application/vnd.google-apps.folder" },
+              ],
+              nextPageToken: "abc",
+            },
+      );
+    },
+  );
+  assert.equal(folder.files.length, 2);
 });

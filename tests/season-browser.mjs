@@ -1,0 +1,102 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+});
+try {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(7500);
+  page.on("pageerror", (e) => console.log(e.message));
+  const url = "https://drive.google.com/file/d/examplevideo123/preview";
+  const row = {
+    key: "a".repeat(64),
+    title: "Test",
+    description: "Opis",
+    kind: "crtici",
+    path: "/crtici/hrvatski/test/",
+    slug: "test",
+    language: "hrvatski",
+    translation: "Sinkronizirano",
+    videos: [
+      {
+        url,
+        id: "examplevideo123",
+        provider: "drive",
+        number: 1,
+        season: 1,
+        status: "Dostupan",
+      },
+    ],
+    images: [],
+    categories: [],
+    tags: [],
+    issues: [],
+  };
+  let edit, saved;
+  await page.route("**/api/import/**", async (route) => {
+    const req = route.request(),
+      action = new URL(req.url()).searchParams.get("action");
+    let json = {};
+    if (action === "list")
+      json = {
+        rows: [row],
+        published: [row.key],
+        editing: { [row.key]: { version: row.language, urls: [url] } },
+      };
+    if (action === "edit") {
+      edit = req.postDataJSON();
+      row.language = edit.language;
+      row.translation = edit.translation;
+    }
+    if (action === "season-folder") {
+      const input = req.postDataJSON();
+      if (input.preview)
+        json = {
+          name: "Sezona 2",
+          fingerprint: "abc",
+          items: [
+            { id: "a", name: "S02E02.mp4", number: 2, reason: "" },
+            { id: "b", name: "S03E03.mp4", number: 3, reason: "Druga sezona" },
+          ],
+        };
+      else {
+        saved = input;
+        json = { saved: 1 };
+      }
+    }
+    await route.fulfill({ json });
+  });
+  await page.goto("http://127.0.0.1:3251/admin/");
+  await page.getByText(/Uredi objavljene naslove/).click();
+  await page
+    .getByLabel("Objavljeni naslov", { exact: true })
+    .selectOption(row.key);
+  await page
+    .locator("select[name=language]:visible")
+    .selectOption("engleski");
+  await page.locator("select[name=translation]:visible").selectOption("Bez prijevoda");
+  await page.getByText(/Nova poveznica: .*engleski/).waitFor();
+  await page
+    .getByRole("button", { name: "Spremi izmjene", exact: true })
+    .click();
+  await page.getByText(/Izmjene su spremljene/).waitFor();
+  assert.equal(edit.language, "engleski");
+  assert.equal(edit.translation, "Bez prijevoda");
+  await page.getByText("Dodaj epizodu ili novu sezonu").click();
+  await page.getByRole("button", { name: "Nova sezona", exact: true }).click();
+  await page.getByText(/Uvezi epizode iz mape.*2. sezona/).click();
+  await page
+    .getByLabel("Poveznica na mapu")
+    .fill("https://drive.google.com/drive/folders/12345678901");
+  await page.getByText("Pregledaj mapu").click();
+  await page.getByText(/Preskočeno · Druga sezona/).waitFor();
+  assert.ok(await page.getByRole("checkbox", { name: /S03E03/ }).isDisabled());
+  await page.getByRole("button", { name: /Dodaj u skice · 2/ }).click();
+  await page.getByText(/U skice dodano/).waitFor();
+  assert.deepEqual(saved.ids, ["a"]);
+  assert.equal(saved.season, 2);
+  assert.equal(saved.key, row.key);
+  console.log("Uređivanje jezika i odabir nove sezone u administraciji OK");
+} finally {
+  await browser.close();
+}

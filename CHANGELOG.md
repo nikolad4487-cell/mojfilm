@@ -166,3 +166,7 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 
 ## Google AdSense
 - Dodana je asinkrona skripta za potvrdu vlasništva na javnim stranicama. Administracija je izostavljena.
+
+## Uvoz sezone i jezik crtića
+- Uvoz iz mape Google diska u skice s pregledom duplikata i provjerom sezone.
+- Izmjena jezika i prijevoda objavljenih crtića uz čuvanje starih adresa u migraciji 010.

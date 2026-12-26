@@ -60,3 +60,13 @@ Otvorite „Otvori na Disku” uz stavku i provjerite je li datoteka vidljiva gl
 Za dohvat s ovlastima glavnog računa u Vercelu za Production postavite tajne GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET i GOOGLE_DRIVE_REFRESH_TOKEN za isti OAuth klijent i ponovno objavite aplikaciju. Token pribavite službenim Google OAuth postupkom za izvanmrežni pristup računu koji vidi datoteke. Za samo čitanje trajanja dovoljan je opseg https://www.googleapis.com/auth/drive.metadata.readonly. Pristupni token nije potrebno ručno postaviti ako je obnova konfigurirana. Tokene nemojte dijeliti u razgovoru ili stavljati u repozitorij.
 
 Ako postoji GOOGLE_DRIVE_ACCESS_TOKEN, dohvat najprije koristi njega. Nakon odgovora 401, 403 ili 404 može pokušati i s dostupnim API ključem. Ako pristup i dalje nije moguć, uz konfiguriranu obnovu jednom po grupi zatražit će novi token i ponoviti dohvat. Bez postavljene OAuth prijave dostupan je samo pokušaj API ključem. Neuspješan dohvat ne mijenja minutažu, vidljivost ili status izvora.
+
+## Uvoz epizoda jedne sezone
+
+U administraciji otvorite „Uredi objavljene naslove”, odaberite crtić ili seriju i otvorite „Dodaj epizodu ili novu sezonu”. Za novu skicu prvo spremite naslov bez videa i odaberite ga u ručnom unosu. Odaberite broj sezone ili „Nova sezona”. Ispod pojedinačnog unosa otvorite „Uvezi epizode iz mape Google diska”. Zalijepite vezu iz opcije „Kopiraj vezu” na Google disku i kliknite „Pregledaj mapu”.
+
+Koristite jednu mapu za svaku sezonu i jezičnu verziju. Najsigurniji su nazivi S02E01.mp4, S02E02.mp4 ili 2x03.mp4. Ako se mapa zove „Sezona 2” ili „2. sezona”, podržani su i nazivi Epizoda 03.mp4 te 03.mp4. Bez oznake sezone na mapi traži se oznaka u nazivu videa. Pomiješane sezone isključuju datoteke bez oznake sezone. Sukob s oznakom mape blokira pregled. Brojevi se ne popunjavaju iz položaja u popisu.
+
+Provjerite naslov, jezik i brojeve te odznačite neželjene datoteke. Program ne analizira sadržaj snimke i ne može prepoznati pogrešno imenovanu datoteku. Uvoz čita samo metapodatke izravnih videodatoteka, bez podmapa, prečaca ili promjena dozvola. Najviše 2000 stavki po mapi. Za popis koristite povezani Google račun s pristupom mapi i opsegom drive.metadata.readonly prema gornjim uputama. Sam API ključ može biti nedovoljan čak i kad poveznica otvara player.
+
+Klikom na „Dodaj u skice” pokreće se jednokratni uvoz u grupama do 20 epizoda. Sezona nastaje s prvom epizodom. Ako je uvoz prekinut, ponovite pregled. Već spremljene datoteke i zauzeti brojevi preskaču se. Prije objave provjerite izvore i prava za svaku epizodu.
