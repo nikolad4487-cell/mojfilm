@@ -119,6 +119,22 @@ function labels(name: string) {
   }
   return { seasons, episodes, episodeTitle };
 }
+function fileLabels(filename: string, season: number) {
+  const name = filename.replace(/\.[a-z0-9]{2,5}$/i, "");
+  // U nazivu trećeg serijala slovo S pripada naslovu. Oznake poput
+  // S03E02, S 2 E04 i oznake same mape i dalje provjerava labels().
+  const series = /^sailor[ ._]+moon[ ._]+s[ ._]+(?=\d{2,3}(?:[ ._–—-]|$))/i;
+  if (season === 3 && series.test(name)) {
+    const parsed = labels(name.replace(series, "Sailor Moon "));
+    if (
+      !parsed.seasons.length &&
+      !/\b(?:e|ep|episode|epizoda)\.?\s*\d+/i.test(name)
+    )
+      return parsed;
+  }
+  return labels(name);
+}
+
 export function seasonPlan(
   row: Row,
   season: number,
@@ -155,7 +171,7 @@ export function seasonPlan(
   );
   const parsed = folder.files.map((f) => ({
     ...f,
-    ...labels(f.name.replace(/\.[a-z0-9]{2,5}$/i, "")),
+    ...fileLabels(f.name, season),
   }));
   const mixed = parsed.some((f) => f.seasons.some((n) => n !== season));
   const candidates = parsed.map((f) => {
@@ -252,5 +268,15 @@ export function seasonPlan(
       ]),
     )
     .digest("hex");
-  return { name: folder.name, start, items, fingerprint };
+  const missing: string[] = [];
+  if (last !== undefined) {
+    const found = new Set(numbers);
+    for (let n = start; n <= last; n++) {
+      if (found.has(n)) continue;
+      const from = n;
+      while (n < last && !found.has(n + 1)) n++;
+      missing.push(from === n ? String(n) : from + "–" + n);
+    }
+  }
+  return { name: folder.name, start, items, missing, fingerprint };
 }

@@ -170,6 +170,14 @@ export default function SeasonFolder({
               Datoteka broj {plan.start} odgovara 1. epizodi. Praznine se
               čuvaju.
             </p>
+            {plan.missing.length > 0 && (
+              <p className="text-amber-300" role="status">
+                U mapi nisu prepoznati brojevi{" "}
+                {plan.missing.slice(0, 12).join(", ")}
+                {plan.missing.length > 12 ? "…" : ""}. Provjeri raspon prije
+                spremanja.
+              </p>
+            )}
             {!plan.items.length && (
               <p>
                 Nema vidljivih videa. Provjeri pristup Google računa i sadržaj

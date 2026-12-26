@@ -155,3 +155,6 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Jezici po sezonama
 - Dodane su postavke za sezone objavljenih naslova. Oznake opisuju dostupni sadržaj i ne mijenjaju zvuk ni titlove videa.
+
+## Provjera raspona mape
+- Dodani su prepoznavanje oznake Sailor Moon S i popis praznina. Preostaje provjera stvarne mape iz administracije.

@@ -345,3 +345,53 @@ test("Sailor Moon – mapa 1–40 i nastavak 41–82 počinju prvom epizodom", (
     ]).items.every((i) => i.reason),
   );
 });
+
+test("Sailor Moon S – slovo u naslovu nije oznaka sezone", () => {
+  const files = [
+    "Sailor Moon S 122 - Believe in Love! Ami, a Kind-Hearted Senshi.mp4",
+    "Sailor Moon S 101 - Usagi in Tears! Glass Shoes for her Birthday.mp4",
+    "Sailor Moon S 107 - Art is an Explosion of Love! Chibi-Usa’s First Love.mp4",
+    "Sailor Moon S 123 - Shadows of Destruction! The Awakening of the Messiah of Silence.mp4",
+    "Sailor Moon S 105 - Wanting More Power! Mako-Chan’s Lost Path.mp4",
+  ];
+  const scan = (names, folder = "Season 3", first = 83) =>
+    seasonPlan(
+      target,
+      3,
+      folderKey,
+      { name: folder, files: names.map(item) },
+      [target],
+      first,
+      127,
+    );
+  const result = scan(files);
+  assert.deepEqual(
+    result.items.filter((i) => !i.reason).map((i) => i.number),
+    [19, 23, 25, 40, 41],
+  );
+  assert.equal(
+    result.items[3].episodeTitle,
+    "Believe in Love! Ami, a Kind-Hearted Senshi",
+  );
+  const full = Array.from(
+    { length: 37 },
+    (_, i) => "Sailor Moon S " + (91 + i) + " - Test.mp4",
+  );
+  assert.deepEqual(scan(full).missing, ["83–90"]);
+  assert.equal(scan(full).items[0].number, 9);
+  assert.equal(scan(full, "Season 3", 91).items.at(-1).number, 37);
+  assert.deepEqual(scan(full, "Season 3", 91).missing, []);
+  assert.throws(() => scan(files, "Season 4"), /ne odgovara/);
+  assert.ok(scan(files, "Bez oznake").items.every((i) => i.reason));
+  assert.ok(
+    scan([
+      "Sailor Moon S 122 - S04E02.mp4",
+      "Sailor Moon S 2 E04.mp4",
+      "Sailor Moon S 82 - Test.mp4",
+    ]).items.every((i) => i.reason),
+  );
+  assert.equal(
+    scan(["Sailor Moon S 128 - Test.mp4"]).items[0].reason,
+    "Izvan raspona sezone",
+  );
+});

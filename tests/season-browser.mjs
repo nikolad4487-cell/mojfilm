@@ -54,6 +54,7 @@ try {
         json = {
           name: "Sezona 2",
           start: 41,
+          missing: ["41", "43–82"],
           fingerprint: "abc",
           items: [
             {
@@ -113,6 +114,7 @@ try {
   await page.getByLabel("Prvi broj u datotekama").fill("41");
   await page.getByLabel("Posljednji broj u datotekama").fill("82");
   await page.getByText("Pregledaj mapu").click();
+  await page.getByText(/nisu prepoznati brojevi 41, 43–82/).waitFor();
   await page.getByText("Broj 42 → 2. epizoda").waitFor();
   await page.getByText(/Preskočeno · Druga sezona/).waitFor();
   assert.ok(await page.getByRole("checkbox", { name: /S03E03/ }).isDisabled());

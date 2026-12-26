@@ -78,3 +78,5 @@ U mapi „Season 1” nazivi „Sailor Moon 40 - Day of Destiny.mp4” i „Sail
 Ako prethodna sezona ima 40 epizoda, a mapa „Season 2” nastavlja s brojem 41, pregled prikazuje 41 → 1 do 82 → 42. Kada nema prethodnih sezona, automatski pomak predlaže se za neprekinuti niz od najmanje dva broja u označenoj mapi druge ili kasnije sezone. Prije spremanja provjerite predloženi početak. Datoteke s izričitom oznakom poput S02E03 zadano zadržavaju svoj broj.
 
 U polja za prvi i posljednji broj možete upisati 41 i 82, čak i kad neke epizode nedostaju. Ponovno kliknite „Pregledaj mapu”. Brojevi izvan raspona preskaču se. Ako nedostaje 42, datoteka 43 ostaje 3. epizoda. Za datoteke koje već imaju brojeve unutar sezone upišite 1 kao prvi broj. Uvoz ne mijenja ranije spremljene epizode.
+
+U mapi „Season 3” naziv „Sailor Moon S 122 - Naslov.mp4” označava datoteku 122. Pri unosu posljednjeg broja pregled prikazuje i neprepoznate brojeve u rasponu. Ako niz ide od 91 do 127 i broj 91 treba biti prva epizoda, upišite 91 i 127. Ako je početak 83, a prve datoteke nedostaju, ostavite 83 kako bi se sačuvale praznine.

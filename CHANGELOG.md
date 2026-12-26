@@ -176,3 +176,6 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 
 ## Jezici po sezonama
 - Uređivač podržava neovisan odabir jezika i prijevoda po sezoni. Player i popis epizoda prate odabranu sezonu. Filtri kataloga obuhvaćaju objavljene sezone.
+
+## Sailor Moon S
+- U trećoj sezoni prepoznaje se broj iza naziva serijala. Pregled mape upozorava na neprepoznate brojeve u zadanom rasponu.
