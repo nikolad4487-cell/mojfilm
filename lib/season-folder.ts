@@ -107,20 +107,24 @@ function labels(name: string) {
   const simple = rest.trim().match(/^(\d{1,3})(?:\s|$)/);
   if (!episodes.length && simple) episodes.push(Number(simple[1]));
   // Broj između naziva serije i naslova epizode, s crticom ili bez nje.
-  let episodeTitle = "";
+  let episodeTitle: string | null = "";
   if (!episodes.length && !seasons.length) {
     const numbered = name.match(
       /^([\p{L}][\p{L}\p{M} ._’'&!-]*?)[ ._-]+(\d{1,3})(?:[ ._–—-]+(.+))?$/u,
     );
     if (numbered && !/\b\d+\b/.test(numbered[3] ?? "")) {
       episodes.push(Number(numbered[2]));
-      episodeTitle = numbered[3]?.trim() ?? "";
+      episodeTitle = numbered[3]?.trim() || null;
     }
   }
   return { seasons, episodes, episodeTitle };
 }
 function fileLabels(filename: string, season: number) {
-  const name = filename.replace(/\.[a-z0-9]{2,5}$/i, "");
+  // Preskoči oznaku grupe, ali zadrži brojčane oznake poput [S04].
+  const name = filename
+    .replace(/\.[a-z0-9]{2,5}$/i, "")
+    .trim()
+    .replace(/^(?:\[[a-zA-Z_-]{2,32}\]\s*)+/, "");
   // U nazivu trećeg serijala slovo S pripada naslovu. Oznake poput
   // S03E02, S 2 E04 i oznake same mape i dalje provjerava labels().
   const series = /^sailor[ ._]+moon[ ._]+s[ ._]+(?=\d{2,3}(?:[ ._–—-]|$))/i;
@@ -231,7 +235,7 @@ export function seasonPlan(
         number,
         episodeTitle:
           f.episodeTitle ||
-          (source !== number
+          (source !== number || f.episodeTitle === null
             ? "Epizoda " + number
             : f.name.replace(/\.[a-z0-9]{2,5}$/i, "")),
         reason:
@@ -278,5 +282,12 @@ export function seasonPlan(
       missing.push(from === n ? String(n) : from + "–" + n);
     }
   }
-  return { name: folder.name, start, items, missing, fingerprint };
+  return {
+    name: folder.name,
+    start,
+    items,
+    missing,
+    fingerprint,
+    startsAtOne: numbers[0] === 1,
+  };
 }

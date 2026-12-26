@@ -179,3 +179,6 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 
 ## Sailor Moon S
 - U trećoj sezoni prepoznaje se broj iza naziva serijala. Pregled mape upozorava na neprepoznate brojeve u zadanom rasponu.
+
+## Broj na kraju naziva epizode
+- Uvoz prepoznaje oznaku grupe poput [drgn] ispred naslova te upozorava kad mapa sadrži broj 1, a upisan je kasniji početak.

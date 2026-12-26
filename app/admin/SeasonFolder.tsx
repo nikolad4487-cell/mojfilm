@@ -41,7 +41,7 @@ export default function SeasonFolder({
     if (!response.ok) throw Error(data.error || "Provjeri pristup mapi.");
     return data;
   }
-  async function run(save: boolean) {
+  async function run(save: boolean, resetStart = false) {
     if (busy) return;
     wait(true);
     say("");
@@ -50,7 +50,10 @@ export default function SeasonFolder({
       if (!save) {
         setPlan(undefined);
         exclude([]);
-        setPlan(await request({ preview: true }));
+        if (resetStart) setFirst("1");
+        setPlan(
+          await request({ preview: true, ...(resetStart ? { first: 1 } : {}) }),
+        );
         return;
       }
       if (!plan || !selected.length) return;
@@ -151,8 +154,9 @@ export default function SeasonFolder({
           </label>
         </div>
         <p className="text-sm text-zinc-300">
-          Za datoteke 41–82 upiši 41 i 82 kako bi dobio epizode 1–42. Ako
-          nedostaje početak sezone, upiši broj koji bi imala prva epizoda.
+          Ako datoteke počinju s 01, ostavi prvi broj prazan ili upiši 1. Za
+          datoteke 41–82 upiši 41 i 82 kako bi dobio epizode 1–42. Ako nedostaje
+          početak sezone, upiši broj koji bi imala prva epizoda.
         </p>
         <button
           className="secondary"
@@ -170,6 +174,22 @@ export default function SeasonFolder({
               Datoteka broj {plan.start} odgovara 1. epizodi. Praznine se
               čuvaju.
             </p>
+            {plan.startsAtOne && plan.start > 1 && (
+              <div className="grid gap-2 text-amber-300" role="status">
+                <p>
+                  Mapa sadrži broj 1. S ovim početkom preskačeš sve brojeve
+                  prije {plan.start}, a broj {plan.start} postaje prva epizoda.
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => run(false, true)}
+                >
+                  Vrati početak na 1 i pregledaj mapu
+                </button>
+              </div>
+            )}
             {plan.missing.length > 0 && (
               <p className="text-amber-300" role="status">
                 U mapi nisu prepoznati brojevi{" "}

@@ -395,3 +395,36 @@ test("Sailor Moon S – slovo u naslovu nije oznaka sezone", () => {
     "Izvan raspona sezone",
   );
 });
+
+test("Sailor Stars – oznaka grupe i brojevi 01–34 na kraju naziva", () => {
+  const row = { ...target, videos: [] };
+  const files = Array.from({ length: 34 }, (_, i) =>
+    item(
+      "[drgn] Sailor Moon Sailor Stars - " +
+        String(i + 1).padStart(2, "0") +
+        ".mp4",
+      i,
+    ),
+  ).reverse();
+  const scan = (first, name = "Season 5") =>
+    seasonPlan(row, 5, folderKey, { name, files }, [row], first, 34);
+  const automatic = scan();
+  assert.equal(automatic.items.filter((i) => !i.reason).length, 34);
+  assert.deepEqual(
+    automatic.items.map((i) => i.number),
+    Array.from({ length: 34 }, (_, i) => i + 1),
+  );
+  assert.equal(automatic.items[29].episodeTitle, "Epizoda 30");
+  assert.equal(
+    automatic.items[5].name,
+    "[drgn] Sailor Moon Sailor Stars - 06.mp4",
+  );
+  assert.equal(scan(30).startsAtOne, true);
+  assert.notEqual(scan(30).fingerprint, scan(1).fingerprint);
+  assert.throws(() => scan(1, "Season 4"), /ne odgovara/);
+  assert.ok(scan(1, "Bez oznake").items.every((i) => i.reason));
+  assert.equal(
+    plan("Season 5", ["[drgn] [S04] Sailor Moon - 06.mp4"], 5).items[0].reason,
+    "Druga sezona",
+  );
+});

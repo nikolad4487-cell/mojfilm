@@ -158,3 +158,6 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Provjera raspona mape
 - Dodani su prepoznavanje oznake Sailor Moon S i popis praznina. Preostaje provjera stvarne mape iz administracije.
+
+## Uvoz označenih datoteka
+- Dodani su prepoznavanje oznake grupe i povratak na broj 1 iz pregleda. Provjera stvarne mape ostaje u administraciji.

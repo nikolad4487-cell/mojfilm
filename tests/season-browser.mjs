@@ -50,6 +50,18 @@ try {
     }
     if (action === "season-folder") {
       const input = req.postDataJSON();
+      if (input.preview && input.first !== 41) {
+        return route.fulfill({
+          json: {
+            name: "Season 2",
+            start: input.first,
+            startsAtOne: true,
+            missing: [],
+            items: [],
+            fingerprint: "start",
+          },
+        });
+      }
       if (input.preview)
         json = {
           name: "Sezona 2",
@@ -111,6 +123,14 @@ try {
   await page
     .getByLabel("Poveznica na mapu")
     .fill("https://drive.google.com/drive/folders/12345678901");
+  await page.getByLabel("Prvi broj u datotekama").fill("30");
+  await page.getByText("Pregledaj mapu", { exact: true }).click();
+  await page.getByRole("button", { name: /Vrati početak na 1/ }).click();
+  await page.getByText(/Datoteka broj 1 odgovara/).waitFor();
+  assert.equal(
+    await page.getByLabel("Prvi broj u datotekama").inputValue(),
+    "1",
+  );
   await page.getByLabel("Prvi broj u datotekama").fill("41");
   await page.getByLabel("Posljednji broj u datotekama").fill("82");
   await page.getByText("Pregledaj mapu").click();

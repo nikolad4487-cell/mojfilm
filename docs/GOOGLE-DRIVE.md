@@ -80,3 +80,5 @@ Ako prethodna sezona ima 40 epizoda, a mapa „Season 2” nastavlja s brojem 41
 U polja za prvi i posljednji broj možete upisati 41 i 82, čak i kad neke epizode nedostaju. Ponovno kliknite „Pregledaj mapu”. Brojevi izvan raspona preskaču se. Ako nedostaje 42, datoteka 43 ostaje 3. epizoda. Za datoteke koje već imaju brojeve unutar sezone upišite 1 kao prvi broj. Uvoz ne mijenja ranije spremljene epizode.
 
 U mapi „Season 3” naziv „Sailor Moon S 122 - Naslov.mp4” označava datoteku 122. Pri unosu posljednjeg broja pregled prikazuje i neprepoznate brojeve u rasponu. Ako niz ide od 91 do 127 i broj 91 treba biti prva epizoda, upišite 91 i 127. Ako je početak 83, a prve datoteke nedostaju, ostavite 83 kako bi se sačuvale praznine.
+
+Ako mapa „Season 5” ima datoteke poput „[drgn] Sailor Moon Sailor Stars - 06.mp4”, za brojeve 01–34 ostavite prvi broj prazan ili upišite 1, a kao posljednji upišite 34. Prvi broj označava početak sezone neovisno o redoslijedu na Google disku. Ako pregled otkrije datoteku 01 i viši upisani početak, nudi gumb za povratak na 1.
