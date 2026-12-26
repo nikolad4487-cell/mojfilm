@@ -30,7 +30,12 @@ import {
   X,
   ArrowLeft,
 } from "lucide-react";
-import { sections, type Film } from "../lib/catalog";
+import {
+  sections,
+  type Film,
+  seasonLabels,
+  catalogLabels,
+} from "../lib/catalog";
 import { emptySocialLinks, type SocialLinks } from "../lib/social-links";
 import SocialIcons from "./SocialIcons";
 function subscribe(f: () => void) {
@@ -137,7 +142,7 @@ function Row({ name, films }: { name: string; films: Film[] }) {
               </div>
               <b>{f.title}</b>
               <p>
-                {[f.year, sections[f.kind], f.language, f.genre]
+                {[f.year, sections[f.kind], catalogLabels(f).languages, f.genre]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
@@ -287,6 +292,7 @@ function Player({
   const [attempt, retry] = useState(0);
   const ep = f.episodes[index];
   if (!ep) return <p>Nema dostupnog videa.</p>;
+  const labels = seasonLabels(f, ep.season);
   const drive = ep.url.startsWith("https://drive.google.com/");
   const seasons = [...new Set(f.episodes.map((e) => e.season))];
   const showSeasons = seasons.length > 1;
@@ -309,8 +315,8 @@ function Player({
           f.genre,
           ep.number ? ep.number + ". epizoda" : "",
           ep.duration ? "Trajanje: " + ep.duration + " min" : "",
-          f.language,
-          f.translation,
+          labels.language,
+          labels.translation,
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -434,6 +440,7 @@ function Player({
           <div className="flex gap-4 flex-wrap items-center">
             {showSeasons && (
               <select
+                className="max-w-full min-w-0"
                 aria-label="Odaberi sezonu"
                 value={ep.season}
                 onChange={(e) =>
@@ -447,6 +454,15 @@ function Player({
                 {seasons.map((s) => (
                   <option key={s} value={s}>
                     {s}. sezona
+                    {f.seasonSettings && Object.keys(f.seasonSettings).length
+                      ? " · " +
+                        [
+                          seasonLabels(f, s).language,
+                          seasonLabels(f, s).translation,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : ""}
                   </option>
                 ))}
               </select>
@@ -488,7 +504,7 @@ function Player({
                     <br />
                     <small>
                       {e.description} {e.duration ? e.duration + " min · " : ""}
-                      {f.language} {f.translation} · Dostupan
+                      {labels.language} {labels.translation} · Dostupan
                     </small>
                   </span>
                 </button>
@@ -551,7 +567,7 @@ export default function Catalog({
         : page === "lista"
           ? hasFilm(f)
           : !page || page === "najnovije" || f.kind === page) &&
-      (!lang || [f.language, f.translation].includes(lang)),
+      (!lang || catalogLabels(f).filters.includes(lang)),
   );
   const f = detail || films[slide],
     has = f && hasFilm(f);
@@ -681,7 +697,8 @@ export default function Catalog({
                 <div className="meta">
                   <b>{f.year}</b>
                   <span>{f.age}</span>
-                  {f.genre} <em>•</em> {f.language.toUpperCase()}
+                  {f.genre} <em>•</em>{" "}
+                  {catalogLabels(f).languages.toUpperCase()}
                 </div>
                 {preferences.descriptions && <p>{f.description}</p>}
                 <div className="flex gap-3">
@@ -758,7 +775,7 @@ export default function Catalog({
               onChange={(e) => filter(e.target.value)}
             >
               <option value="">Svi jezici i prijevodi</option>
-              {[...new Set(films.flatMap((x) => [x.language, x.translation]))]
+              {[...new Set(films.flatMap((x) => catalogLabels(x).filters))]
                 .filter(Boolean)
                 .map((l) => (
                   <option key={l}>{l}</option>

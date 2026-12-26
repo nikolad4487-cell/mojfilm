@@ -70,3 +70,11 @@ Koristite jednu mapu za svaku sezonu i jezičnu verziju. Najsigurniji su nazivi 
 Provjerite naslov, jezik i brojeve te odznačite neželjene datoteke. Program ne analizira sadržaj snimke i ne može prepoznati pogrešno imenovanu datoteku. Uvoz čita samo metapodatke izravnih videodatoteka, bez podmapa, prečaca ili promjena dozvola. Najviše 2000 stavki po mapi. Za popis koristite povezani Google račun s pristupom mapi i opsegom drive.metadata.readonly prema gornjim uputama. Sam API ključ može biti nedovoljan čak i kad poveznica otvara player.
 
 Klikom na „Dodaj u skice” pokreće se jednokratni uvoz u grupama do 20 epizoda. Sezona nastaje s prvom epizodom. Ako je uvoz prekinut, ponovite pregled. Već spremljene datoteke i zauzeti brojevi preskaču se. Prije objave provjerite izvore i prava za svaku epizodu.
+
+### Neprekinuta numeracija kroz više sezona
+
+U mapi „Season 1” nazivi „Sailor Moon 40 - Day of Destiny.mp4” i „Sailor Moon 11 Match Point for Sailor Moon.mp4” daju epizode 40 i 11. Naziv epizode preuzima se iz dijela iza broja. Izvorna datoteka ostaje nepromijenjena.
+
+Ako prethodna sezona ima 40 epizoda, a mapa „Season 2” nastavlja s brojem 41, pregled prikazuje 41 → 1 do 82 → 42. Kada nema prethodnih sezona, automatski pomak predlaže se za neprekinuti niz od najmanje dva broja u označenoj mapi druge ili kasnije sezone. Prije spremanja provjerite predloženi početak. Datoteke s izričitom oznakom poput S02E03 zadano zadržavaju svoj broj.
+
+U polja za prvi i posljednji broj možete upisati 41 i 82, čak i kad neke epizode nedostaju. Ponovno kliknite „Pregledaj mapu”. Brojevi izvan raspona preskaču se. Ako nedostaje 42, datoteka 43 ostaje 3. epizoda. Za datoteke koje već imaju brojeve unutar sezone upišite 1 kao prvi broj. Uvoz ne mijenja ranije spremljene epizode.

@@ -53,10 +53,23 @@ try {
       if (input.preview)
         json = {
           name: "Sezona 2",
+          start: 41,
           fingerprint: "abc",
           items: [
-            { id: "a", name: "S02E02.mp4", number: 2, reason: "" },
-            { id: "b", name: "S03E03.mp4", number: 3, reason: "Druga sezona" },
+            {
+              id: "a",
+              name: "Sailor Moon 42 - Povratak.mp4",
+              source: 42,
+              number: 2,
+              reason: "",
+            },
+            {
+              id: "b",
+              name: "S03E03.mp4",
+              source: 3,
+              number: 3,
+              reason: "Druga sezona",
+            },
           ],
         };
       else {
@@ -71,15 +84,24 @@ try {
   await page
     .getByLabel("Objavljeni naslov", { exact: true })
     .selectOption(row.key);
+  await page.locator("select[name=language]:visible").selectOption("engleski");
   await page
-    .locator("select[name=language]:visible")
-    .selectOption("engleski");
-  await page.locator("select[name=translation]:visible").selectOption("Bez prijevoda");
+    .locator("select[name=translation]:visible")
+    .selectOption("Bez prijevoda");
+  await page
+    .getByText(/1. sezona · 1 epizoda/)
+    .first()
+    .click();
+  await page.getByLabel("Jezik za 1. sezonu").selectOption("japanski");
+  await page.getByLabel("Prijevod za 1. sezonu").selectOption("S prijevodom");
   await page.getByText(/Nova poveznica: .*engleski/).waitFor();
   await page
     .getByRole("button", { name: "Spremi izmjene", exact: true })
     .click();
   await page.getByText(/Izmjene su spremljene/).waitFor();
+  assert.deepEqual(edit.seasonSettings, [
+    { season: 1, language: "japanski", translation: "S prijevodom" },
+  ]);
   assert.equal(edit.language, "engleski");
   assert.equal(edit.translation, "Bez prijevoda");
   await page.getByText("Dodaj epizodu ili novu sezonu").click();
@@ -88,13 +110,18 @@ try {
   await page
     .getByLabel("Poveznica na mapu")
     .fill("https://drive.google.com/drive/folders/12345678901");
+  await page.getByLabel("Prvi broj u datotekama").fill("41");
+  await page.getByLabel("Posljednji broj u datotekama").fill("82");
   await page.getByText("Pregledaj mapu").click();
+  await page.getByText("Broj 42 → 2. epizoda").waitFor();
   await page.getByText(/Preskočeno · Druga sezona/).waitFor();
   assert.ok(await page.getByRole("checkbox", { name: /S03E03/ }).isDisabled());
   await page.getByRole("button", { name: /Dodaj u skice · 2/ }).click();
   await page.getByText(/U skice dodano/).waitFor();
   assert.deepEqual(saved.ids, ["a"]);
   assert.equal(saved.season, 2);
+  assert.equal(saved.first, 41);
+  assert.equal(saved.last, 82);
   assert.equal(saved.key, row.key);
   console.log("Uređivanje jezika i odabir nove sezone u administraciji OK");
 } finally {

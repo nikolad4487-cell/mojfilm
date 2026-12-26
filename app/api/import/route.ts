@@ -618,6 +618,8 @@ export async function POST(req: Request) {
           id,
           await readSeasonFolder(id, headers),
           rows,
+          body.first,
+          body.last,
         );
       } catch (e) {
         return fail(
@@ -652,7 +654,7 @@ export async function POST(req: Request) {
             number: String(file.number),
             video: "https://drive.google.com/file/d/" + file.id + "/preview",
             duration: minutes ? String(minutes) : "",
-            name: file.name.replace(/\.[a-z0-9]{2,5}$/i, ""),
+            name: file.episodeTitle,
           },
           [row],
         );

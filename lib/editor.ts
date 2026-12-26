@@ -2,7 +2,7 @@ import { languages, translations } from "./cartoon-options.mjs";
 import { durationMinutes } from "./duration.mjs";
 import { createHash } from "node:crypto";
 import type { Row } from "./publish";
-import type { Film } from "./catalog";
+import type { Film, SeasonSettings } from "./catalog";
 import { titleSlug, validSlug } from "./slug.mjs";
 
 export function revision(row: Row, live: Film) {
@@ -64,6 +64,35 @@ export function editTitle(
     throw Error("Provjeri epizode.");
   const current = new Set(live.episodes.map((e) => e.url));
   const playable = row.videos.filter((v) => !v.download);
+  let seasonSettings: SeasonSettings | undefined;
+  if (body.seasonSettings !== undefined) {
+    if (
+      !Array.isArray(body.seasonSettings) ||
+      body.seasonSettings.length > playable.length
+    )
+      throw Error("Provjeri popis sezona.");
+    const available = new Set(
+      playable.filter((v) => v.number > 0).map((v) => v.season),
+    );
+    seasonSettings = { ...row.seasonSettings };
+    for (const setting of body.seasonSettings) {
+      if (!setting || !available.delete(setting.season))
+        throw Error("Nepoznata ili ponovljena sezona.");
+      const lang = field(setting.language, 50),
+        sub = field(setting.translation, 50);
+      if (
+        (lang && !Object.hasOwn(languages, lang)) ||
+        (sub && !translations.includes(sub))
+      )
+        throw Error("Provjeri jezik i prijevod sezone.");
+      if (!lang && !sub) delete seasonSettings[setting.season];
+      else
+        seasonSettings[setting.season] = {
+          ...(lang ? { language: lang } : {}),
+          ...(sub ? { translation: sub } : {}),
+        };
+    }
+  }
   const convert = body.convert === true;
   if (
     convert &&
@@ -168,6 +197,7 @@ export function editTitle(
     year,
     age,
     ...(changed ? { language, translation } : {}),
+    ...(seasonSettings ? { seasonSettings } : {}),
   };
   return {
     draft: {

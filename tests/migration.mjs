@@ -446,9 +446,19 @@ test("Uređivanje objave mijenja URL, čuva slike i stare epizode uz odvojenu po
  assert.equal(saved.catalog.episodes[1].duration,30);
  assert.equal(saved.catalog.episodes[1].description,"Opis epizode");
  if(kind==="crtici"){
+ const seasonSettings=[{season:2,language:"japanski",translation:"S prijevodom"}];
+ const group={...body,convert:false,seasonSettings};
+ assert.throws(()=>apply(saved,{...group,seasonSettings:[{...seasonSettings[0],season:5}]}),/sezona/);
+ assert.throws(()=>apply(saved,{...group,seasonSettings:[{...seasonSettings[0],language:"xyz"}]}),/jezik/);
+ await apply(saved,group);
+ const seasons=await get(k);
+ assert.deepEqual(seasons.catalog.seasonSettings,{2:{language:"japanski",translation:"S prijevodom"}});
+ assert.deepEqual(entry(seasons.payload,seasons.payload.videos).seasonSettings,seasons.catalog.seasonSettings);
+ assert.equal(seasons.catalog.path,saved.catalog.path);
+ assert.deepEqual(seasons.catalog.episodes,saved.catalog.episodes);
  const change={...body,convert:false,language:"engleski",translation:"S prijevodom"};
  assert.throws(()=>apply(saved,{...change,language:"../x"}),/jezik/);
- await apply(saved,change);
+ await apply(seasons,change);
  const lang=await get(k);
  assert.equal(lang.catalog.path,"/crtici/engleski/novo-ime/");
  assert.equal(lang.payload.language,"engleski");

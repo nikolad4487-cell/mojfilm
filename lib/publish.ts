@@ -1,5 +1,7 @@
+import type { SeasonSettings } from "./catalog";
 import type { Report } from "./wxr";
 export type Row = Report["rows"][number] & {
+  seasonSettings?: SeasonSettings;
   displayNumbers?: Record<string, number>;
   genre?: string;
   year?: string;
@@ -50,6 +52,7 @@ export function entry(row: Row, chosen: Row["videos"]) {
     kind: row.kind,
     language: row.language,
     translation: row.translation,
+    ...(row.seasonSettings ? { seasonSettings: row.seasonSettings } : {}),
     genre: row.genre ?? "",
     year: row.year ?? row.title.match(/\b(19|20)\d\d\b/)?.[0] ?? "",
     age: row.age ?? "",

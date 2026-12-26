@@ -1,3 +1,4 @@
+import { seasonLabels } from "../../lib/catalog";
 import { useState } from "react";
 import type { Row } from "../../lib/publish";
 import type { seasonPlan } from "../../lib/season-folder";
@@ -16,6 +17,8 @@ export default function SeasonFolder({
   wait: (v: boolean) => void;
 }) {
   const [folder, setFolder] = useState(""),
+    [first, setFirst] = useState(""),
+    [last, setLast] = useState(""),
     [plan, setPlan] = useState<Plan>(),
     [message, say] = useState(""),
     [excluded, exclude] = useState<string[]>([]);
@@ -25,7 +28,14 @@ export default function SeasonFolder({
     const response = await fetch("/api/import/?action=season-folder", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: row.key, season, folder, ...extra }),
+      body: JSON.stringify({
+        key: row.key,
+        season,
+        folder,
+        first: first ? Number(first) : undefined,
+        last: last ? Number(last) : undefined,
+        ...extra,
+      }),
     });
     const data = await response.json();
     if (!response.ok) throw Error(data.error || "Provjeri pristup mapi.");
@@ -79,15 +89,15 @@ export default function SeasonFolder({
       <summary>Uvezi epizode iz mape Google diska · {season}. sezona</summary>
       <div className="grid gap-3 mt-4 min-w-0">
         <strong>
-          {row.title} · {row.language} · {season}. sezona
+          {row.title} · {seasonLabels(row, season).language} · {season}. sezona
         </strong>
         <p>
           Za drugu sezonu promijeni broj iznad. Na Google disku kopiraj vezu
           mape jedne sezone. Podmape se ne otvaraju.
         </p>
         <p>
-          Primjer naziva je S02E03.mp4. Za Epizoda 03.mp4 ili 03.mp4 mapa mora
-          imati oznaku poput „Sezona 2”.
+          Podržani su S02E03.mp4 te u mapi s oznakom sezone i nazivi poput
+          „Sailor Moon 41 - Povratak.mp4”.
         </p>
         <label>
           Poveznica na mapu
@@ -104,6 +114,46 @@ export default function SeasonFolder({
             }}
           />
         </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            Prvi broj u datotekama
+            <input
+              type="number"
+              min={1}
+              max={9999}
+              className="block w-full"
+              disabled={busy}
+              placeholder="Automatski"
+              value={first}
+              onChange={(e) => {
+                setFirst(e.target.value);
+                setPlan(undefined);
+                say("");
+              }}
+            />
+          </label>
+          <label>
+            Posljednji broj u datotekama
+            <input
+              type="number"
+              min={1}
+              max={9999}
+              className="block w-full"
+              disabled={busy}
+              placeholder="Bez ograničenja"
+              value={last}
+              onChange={(e) => {
+                setLast(e.target.value);
+                setPlan(undefined);
+                say("");
+              }}
+            />
+          </label>
+        </div>
+        <p className="text-sm text-zinc-300">
+          Za datoteke 41–82 upiši 41 i 82 kako bi dobio epizode 1–42. Ako
+          nedostaje početak sezone, upiši broj koji bi imala prva epizoda.
+        </p>
         <button
           className="secondary"
           disabled={busy || !folder.trim()}
@@ -116,6 +166,10 @@ export default function SeasonFolder({
             <strong className="break-all">
               {plan.name} · Odabrano {selected.length} od {plan.items.length}
             </strong>
+            <p>
+              Datoteka broj {plan.start} odgovara 1. epizodi. Praznine se
+              čuvaju.
+            </p>
             {!plan.items.length && (
               <p>
                 Nema vidljivih videa. Provjeri pristup Google računa i sadržaj
@@ -141,7 +195,12 @@ export default function SeasonFolder({
                     }
                   />
                   <span className="break-all">
-                    {i.number ? i.number + ". " : ""}
+                    {i.number > 0 && (
+                      <strong className="block">
+                        {i.source !== i.number && <>Broj {i.source} → </>}
+                        {i.number}. epizoda
+                      </strong>
+                    )}
                     {i.name}
                     {i.reason && (
                       <span className="block text-amber-300">
@@ -153,7 +212,7 @@ export default function SeasonFolder({
               ))}
             </div>
             <p>
-              Provjeri naslov, jezik i sezonu. Brojevi ostaju kao u datotekama.
+              Provjeri naslov, jezik i sezonu. Provjeri i prikazani redoslijed.
               Postojeće epizode ostaju sačuvane.
             </p>
             <button

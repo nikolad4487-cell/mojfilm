@@ -8,7 +8,12 @@ export type Episode = {
   description?: string;
   duration?: number;
 };
+export type SeasonSettings = Record<
+  number,
+  { language?: string; translation?: string }
+>;
 export type Film = {
+  seasonSettings?: SeasonSettings;
   id?: string;
   path: string;
   title: string;
@@ -95,3 +100,26 @@ export const demo: Film[] = [
     })),
   };
 });
+
+export function seasonLabels(
+  f: Pick<Film, "language" | "translation" | "seasonSettings">,
+  season: number,
+) {
+  const settings = f.seasonSettings?.[season];
+  return {
+    language: settings?.language || f.language,
+    translation: settings?.translation || f.translation,
+  };
+}
+export function catalogLabels(f: Film) {
+  const seasons = new Set(f.episodes.map((e) => e.season));
+  const labels = [...seasons].map((s) => seasonLabels(f, s));
+  return {
+    languages: [...new Set(labels.map((x) => x.language))]
+      .filter(Boolean)
+      .join(" / "),
+    filters: [
+      ...new Set(labels.flatMap((x) => [x.language, x.translation])),
+    ].filter(Boolean),
+  };
+}

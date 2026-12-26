@@ -131,6 +131,17 @@ export default function Editor({
                     age: text("age"),
                     year: text("year"),
                     episodes,
+                    seasonSettings: [
+                      ...new Set(
+                        row.videos
+                          .filter((v) => !v.download && v.number > 0)
+                          .map((v) => v.season),
+                      ),
+                    ].map((season) => ({
+                      season,
+                      language: text("seasonLanguage" + season),
+                      translation: text("seasonTranslation" + season),
+                    })),
                     rights: form.has("rightsEdit"),
                     duration: form.get("duration") ?? undefined,
                     convert: form.has("convert"),
@@ -314,8 +325,8 @@ function LinkFields({ row, onUpdate }: { row: Row; onUpdate: () => void }) {
             </select>
           </label>
           <p className="text-sm text-zinc-400 sm:col-span-2">
-            Oznake vrijede za sve sezone ovog crtića. Promjena jezika mijenja i
-            poveznicu. Stara adresa automatski preusmjerava na novu.
+            Ove oznake vrijede za sezone bez vlastitih postavki. Promjena jezika
+            mijenja i poveznicu. Stara adresa automatski preusmjerava na novu.
           </p>
         </div>
       )}
@@ -385,6 +396,38 @@ function Episodes({ row, live }: { row: Row; live: Published }) {
           <summary>
             {s}. sezona · {videos.filter((v) => v.season === s).length} epizoda
           </summary>
+          <div className="grid gap-3 sm:grid-cols-2 py-3">
+            <label>
+              Jezik sezone
+              <select
+                aria-label={`Jezik za ${s}. sezonu`}
+                className="block w-full"
+                name={"seasonLanguage" + s}
+                defaultValue={row.seasonSettings?.[s]?.language ?? ""}
+              >
+                <option value="">Kao na naslovu</option>
+                {Object.entries(languages).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Prijevod sezone
+              <select
+                aria-label={`Prijevod za ${s}. sezonu`}
+                className="block w-full"
+                name={"seasonTranslation" + s}
+                defaultValue={row.seasonSettings?.[s]?.translation ?? ""}
+              >
+                <option value="">Kao na naslovu</option>
+                {translations.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+          </div>
           {videos
             .filter((v) => v.season === s)
             .map((v) => {

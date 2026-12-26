@@ -275,3 +275,73 @@ test("Drive čita samo videe izravno u mapi i obrađuje stranice rezultata", asy
   );
   assert.equal(folder.files.length, 2);
 });
+
+test("Sailor Moon – mapa 1–40 i nastavak 41–82 počinju prvom epizodom", () => {
+  const row = { ...target, videos: [], title: "Sailor Moon" };
+  const scan = (season, names, first, last) =>
+    seasonPlan(
+      row,
+      season,
+      folderKey,
+      {
+        name: "Season " + season,
+        files: names.map((name, i) => item(name, i + season * 100)),
+      },
+      [row],
+      first,
+      last,
+    );
+  const names = Array.from(
+    { length: 40 },
+    (_, i) => "Sailor Moon " + (i + 1) + " - Test.mp4",
+  );
+  names[10] = "Sailor Moon 11 Match Point for Sailor Moon.mp4";
+  names[39] = "Sailor Moon 40 - Day of Destiny.mp4";
+  const one = scan(1, names.reverse());
+  assert.equal(one.items.filter((i) => !i.reason).length, 40);
+  assert.equal(one.items[10].episodeTitle, "Match Point for Sailor Moon");
+  assert.equal(one.items[39].episodeTitle, "Day of Destiny");
+  const second = Array.from(
+    { length: 42 },
+    (_, i) => "Sailor Moon " + (i + 41) + " - Povratak.mp4",
+  ).reverse();
+  assert.equal(scan(2, second).start, 41);
+  row.videos = one.items.map((i) => ({ ...i, provider: "drive", season: 1 }));
+  const two = scan(2, second);
+  assert.deepEqual(
+    two.items.filter((i) => !i.reason).map((i) => [i.source, i.number]),
+    Array.from({ length: 42 }, (_, i) => [i + 41, i + 1]),
+  );
+  assert.equal(two.items[0].episodeTitle, "Povratak");
+  row.videos.push(
+    ...two.items
+      .slice(0, 20)
+      .map((i) => ({ ...i, season: 2, provider: "drive" })),
+  );
+  const again = scan(2, second);
+  assert.equal(again.fingerprint, two.fingerprint);
+  assert.equal(again.items.filter((i) => !i.reason)[0].number, 21);
+  const partial = scan(
+    2,
+    [
+      "Sailor Moon 40 - Kraj.mp4",
+      "Sailor Moon 63 - Test.mp4",
+      "Sailor Moon 83 - Krivo.mp4",
+    ],
+    41,
+    82,
+  );
+  assert.deepEqual(
+    partial.items.filter((i) => !i.reason).map((i) => i.number),
+    [23],
+  );
+  assert.notEqual(scan(2, second, 1).fingerprint, two.fingerprint);
+  assert.throws(() => scan(2, second, 82, 41));
+  assert.ok(
+    scan(1, [
+      "Sailor Moon 2026.mp4",
+      "Sailor Moon 1080p.mp4",
+      "Sailor Moon 21 22.mp4",
+    ]).items.every((i) => i.reason),
+  );
+});

@@ -149,3 +149,9 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Sezone i jezične verzije
 - Implementirani su jednokratni uvoz mape u skice i uređivanje oznaka crtića. Preostaju primjena migracije 010 u produkciji i provjera s ovlaštenim Google računom.
+
+## Numeracija po sezonama
+- Dodani su prepoznavanje neprekinutog niza i ručni raspon u pregledu mape. Preostaje provjera na stvarnoj mapi Google diska.
+
+## Jezici po sezonama
+- Dodane su postavke za sezone objavljenih naslova. Oznake opisuju dostupni sadržaj i ne mijenjaju zvuk ni titlove videa.

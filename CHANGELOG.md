@@ -170,3 +170,9 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 ## Uvoz sezone i jezik crtića
 - Uvoz iz mape Google diska u skice s pregledom duplikata i provjerom sezone.
 - Izmjena jezika i prijevoda objavljenih crtića uz čuvanje starih adresa u migraciji 010.
+
+## Brojevi epizoda unutar sezone
+- Uvoz iz mape prepoznaje broj iza naziva serije, prikazuje izvorni broj i broj unutar sezone te podržava odabir raspona.
+
+## Jezici po sezonama
+- Uređivač podržava neovisan odabir jezika i prijevoda po sezoni. Player i popis epizoda prate odabranu sezonu. Filtri kataloga obuhvaćaju objavljene sezone.

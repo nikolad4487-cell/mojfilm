@@ -346,6 +346,22 @@ try {
   );
   await p.getByText("2. epizoda · Trajanje: 73 min").waitFor();
   console.log("Numeracija i odabir drugog dijela OK");
+  Object.assign(tables.titles[0].catalog,{
+    title:"Test sezona",translation:"S prijevodom",
+    seasonSettings:{5:{language:"japanski"}},
+    episodes:[1,2,3,4,5].map(season=>({season,number:1,name:"Uvod",url:url.replace("123","123"+season)}))
+  });
+  await p.setViewportSize({width:390,height:844});
+  await p.goto(base+path);
+  const selector=p.getByLabel("Odaberi sezonu");
+  await p.locator("header .account").waitFor();
+  await selector.selectOption("5");
+  await p.getByText("1. epizoda · japanski · S prijevodom",{exact:true}).waitFor();
+  await p.locator(".episode").getByText(/japanski S prijevodom/).waitFor();
+  await selector.selectOption("4");
+  await p.getByText("1. epizoda · engleski · S prijevodom",{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>document.body.scrollWidth),390);
+  console.log("Promjena jezika i prijevoda po sezoni na mobitelu OK");
 } finally {
   await browser.close();
   server.close();

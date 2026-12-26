@@ -97,3 +97,9 @@ Na `/forum/` članovi otvaraju teme u devet kategorija, odgovaraju i uređuju il
 ## Jezik i prijevod objavljenih crtića
 
 Nakon migracije 006 pokrenite cijelu datoteku `supabase/migrations/010_cartoon_variant.sql` u SQL Editoru. Dodaje funkciju dostupnu samo poslužiteljskoj ulozi. U „Uredi objavljene naslove” odaberite crtić, promijenite jezik ili prijevod i spremite izmjene. Promjena jezika ažurira putanju i preusmjeravanja u istoj transakciji. Zauzeta adresa zaustavlja spremanje. Promjena vrijedi za cijelu jezičnu verziju. Ne mijenja audiozapis ni titlove u videu.
+
+## Jezik i prijevod po sezoni
+
+U „Uredi objavljene naslove” otvorite naslov, proširite željenu sezonu, odaberite „Jezik sezone” i „Prijevod sezone” te spremite izmjene. Sezona se može uređivati čim ima prvu epizodu, uključujući skicu u objavljenom naslovu. „Kao na naslovu” uklanja zasebnu postavku. Primjerice, za engleski naslov s prijevodom ostavite prve četiri sezone bez izmjena, a za petu odaberite japanski. Ako prijevod ostane „Kao na naslovu”, peta sezona i dalje prikazuje „S prijevodom”.
+
+Postavke se spremaju u polju seasonSettings unutar postojećih JSON zapisa skice i kataloga. Promjena sezone ne mijenja poveznicu, izvorni video ili titlove i ne zahtijeva dodatnu migraciju uz postojeći uređivač.

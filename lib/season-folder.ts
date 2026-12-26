@@ -106,7 +106,18 @@ function labels(name: string) {
     episodes.push(Number(m[1] || m[2]));
   const simple = rest.trim().match(/^(\d{1,3})(?:\s|$)/);
   if (!episodes.length && simple) episodes.push(Number(simple[1]));
-  return { seasons, episodes };
+  // Broj između naziva serije i naslova epizode, s crticom ili bez nje.
+  let episodeTitle = "";
+  if (!episodes.length && !seasons.length) {
+    const numbered = name.match(
+      /^([\p{L}][\p{L}\p{M} ._’'&!-]*?)[ ._-]+(\d{1,3})(?:[ ._–—-]+(.+))?$/u,
+    );
+    if (numbered && !/\b\d+\b/.test(numbered[3] ?? "")) {
+      episodes.push(Number(numbered[2]));
+      episodeTitle = numbered[3]?.trim() ?? "";
+    }
+  }
+  return { seasons, episodes, episodeTitle };
 }
 export function seasonPlan(
   row: Row,
@@ -114,6 +125,8 @@ export function seasonPlan(
   id: string,
   folder: { name: string; files: Item[] },
   rows: Row[],
+  first?: number,
+  last?: number,
 ) {
   if (
     !Number.isInteger(season) ||
@@ -145,32 +158,79 @@ export function seasonPlan(
     ...labels(f.name.replace(/\.[a-z0-9]{2,5}$/i, "")),
   }));
   const mixed = parsed.some((f) => f.seasons.some((n) => n !== season));
-  const items = parsed
-    .map((f) => {
-      const number = f.episodes[0] || 0;
-      const reason = f.seasons.some((n) => n !== season)
-        ? "Druga sezona"
-        : !f.seasons.length && (!marks.length || mixed)
-          ? "Sezona nije sigurna"
-          : !number ||
-              f.episodes.length !== 1 ||
-              /\b(?:special|trailer|bonus|najava)\b/i.test(f.name) ||
-              /\d\s*[-+]\s*(?:e|ep)?\d+\b/i.test(f.name)
-            ? "Nejasan broj epizode"
+  const candidates = parsed.map((f) => {
+    const source = f.episodes[0] || 0;
+    const reason = f.seasons.some((n) => n !== season)
+      ? "Druga sezona"
+      : !f.seasons.length && (!marks.length || mixed)
+        ? "Sezona nije sigurna"
+        : !source ||
+            f.episodes.length !== 1 ||
+            /\b(?:special|trailer|bonus|najava)\b/i.test(f.name) ||
+            /\d\s*[-+]\s*(?:e|ep)?\d+\b/i.test(f.name)
+          ? "Nejasan broj epizode"
+          : "";
+    return { f, source, reason };
+  });
+  // Izračun uvijek koristi cijelu mapu, uključujući već uvezene datoteke.
+  const usable = candidates.filter((c) => !c.reason);
+  const numbers = [...new Set(usable.map((c) => c.source))].sort(
+    (a, b) => a - b,
+  );
+  const previous = new Map<number, number>();
+  for (const v of row.videos) {
+    if (!v.download && v.season > 0 && v.season < season)
+      previous.set(v.season, Math.max(previous.get(v.season) ?? 0, v.number));
+  }
+  const expected = 1 + [...previous.values()].reduce((sum, n) => sum + n, 0);
+  const continuous =
+    season > 1 &&
+    marks.length > 0 &&
+    !mixed &&
+    usable.every((c) => !c.f.seasons.length) &&
+    numbers[0] > 1 &&
+    ((previous.size === season - 1 && numbers[0] === expected) ||
+      (!previous.size &&
+        numbers.length >= 2 &&
+        numbers.every((n, i) => n === numbers[0] + i)));
+  const start = first ?? (continuous ? numbers[0] : 1);
+  if (
+    !Number.isInteger(start) ||
+    start < 1 ||
+    start > 9999 ||
+    (last !== undefined &&
+      (!Number.isInteger(last) || last < start || last > 9999))
+  )
+    throw Error("Provjeri prvi i posljednji broj datoteke u sezoni.");
+  const items = candidates
+    .map(({ f, source, reason }) => {
+      const number =
+        source >= start && (last === undefined || source <= last)
+          ? source - start + 1
+          : 0;
+      return {
+        id: f.id,
+        name: f.name,
+        source,
+        number,
+        episodeTitle:
+          f.episodeTitle ||
+          (source !== number
+            ? "Epizoda " + number
+            : f.name.replace(/\.[a-z0-9]{2,5}$/i, "")),
+        reason:
+          reason ||
+          (!number
+            ? "Izvan raspona sezone"
             : existing.has(f.id)
               ? "Datoteka već postoji"
               : taken.has(number)
                 ? "Broj je zauzet"
-                : "";
-      return {
-        id: f.id,
-        name: f.name,
-        number,
-        reason,
+                : ""),
         ms: f.videoMediaMetadata?.durationMillis,
       };
     })
-    .sort((a, b) => a.number - b.number || a.id.localeCompare(b.id));
+    .sort((a, b) => a.source - b.source || a.id.localeCompare(b.id));
   const counts = new Map<number, number>();
   for (const i of items)
     if (!i.reason) counts.set(i.number, (counts.get(i.number) || 0) + 1);
@@ -186,9 +246,11 @@ export function seasonPlan(
         season,
         id,
         folder.name,
+        start,
+        last,
         items.map((i) => [i.id, i.name]),
       ]),
     )
     .digest("hex");
-  return { name: folder.name, items, fingerprint };
+  return { name: folder.name, start, items, fingerprint };
 }
