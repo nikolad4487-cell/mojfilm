@@ -161,3 +161,7 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Uvoz označenih datoteka
 - Dodani su prepoznavanje oznake grupe i povratak na broj 1 iz pregleda. Provjera stvarne mape ostaje u administraciji.
+
+## Privatnost i oglasi
+- Dostupne su pravne stranice i lokalni odabir za učitavanje AdSensea.
+- Vlasnik treba potvrditi identitet i adresu voditelja obrade, kontakt, stvarne rokove čuvanja i uvjete prijenosa. Prije personaliziranih oglasa u EGP-u, UK-u i Švicarskoj konfigurirati Googleov certificirani CMP, provjeriti CSP, povlačenje privole i stvarne zahtjeve. Lokalni odabir samostalno ne šalje TCF signal.

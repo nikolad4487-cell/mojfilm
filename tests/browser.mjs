@@ -8,17 +8,59 @@ const browser = await chromium.launch({
 const ads =
   "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7801390256645241";
 try {
-  for (const path of ["/", "/filmovi/", "/admin/"]) {
+  for (const path of [
+    "/",
+    "/filmovi/",
+    "/politika-privatnosti/",
+    "/uvjeti-koristenja/",
+    "/admin/",
+  ]) {
     const response = await fetch("http://127.0.0.1:3000" + path);
     assert.ok(response.ok);
     const $ = load(await response.text());
     const script = $(`script[src="${ads}"]`);
-    assert.equal(script.length, path === "/admin/" ? 0 : 1);
-    if (script.length) {
-      assert.ok(script.is("head script[async][crossorigin=anonymous]"));
-    }
+    assert.equal(script.length, 0);
   }
-  console.log("AdSense u izvornom HTML-u javnih stranica OK");
+  const consent = await browser.newPage({
+    viewport: { width: 320, height: 640 },
+  });
+  consent.setDefaultTimeout(8000);
+  let requests = 0;
+  await consent.route(ads, (route) => {
+    requests++;
+    return route.fulfill({ contentType: "application/javascript", body: "" });
+  });
+  await consent.goto("http://127.0.0.1:3000/");
+  await consent.getByText("Odbij oglase", { exact: true }).click();
+  await consent.reload({ waitUntil: "networkidle" });
+  assert.equal(requests, 0);
+  assert.equal(await consent.locator(".ad-choice").count(), 0);
+  await consent.getByText("Postavke oglasa", { exact: true }).click();
+  const request = consent.waitForRequest(ads);
+  await consent.getByText("Prihvati oglase", { exact: true }).click();
+  await request;
+  await consent.reload({ waitUntil: "networkidle" });
+  assert.equal(requests, 2);
+  await consent.getByText("Postavke oglasa", { exact: true }).click();
+  await Promise.all([
+    consent.waitForEvent("load"),
+    consent.getByText("Odbij oglase", { exact: true }).click(),
+  ]);
+  await consent.waitForLoadState("networkidle");
+  assert.equal(requests, 2);
+  assert.equal(await consent.locator("#mf-ads").count(), 0);
+  for (const title of ["Politika privatnosti", "Uvjeti korištenja"]) {
+    await consent.getByRole("link", { name: title, exact: true }).click();
+    await consent.getByRole("heading", { name: title, exact: true }).waitFor();
+    assert.ok(
+      await consent.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    assert.equal(requests, 2);
+  }
+  await consent.close();
+  console.log("Privola, odbijanje, pamćenje i povlačenje oglasa OK");
   const winter = await browser.newPage({ timezoneId: "America/New_York" });
   await winter.route(ads, (route) =>
     route.fulfill({ contentType: "application/javascript", body: "" }),
@@ -51,6 +93,7 @@ try {
   const origin = "http://127.0.0.1:3000";
   await page.clock.setFixedTime(new Date("2027-12-01T10:00:00Z"));
   await page.goto(origin);
+  await page.getByText("Odbij oglase", { exact: true }).click();
   await page.waitForLoadState("networkidle");
   const banner = page.locator(".holiday-banner");
   assert.equal(
@@ -183,6 +226,7 @@ try {
     await route.fulfill({ response, body });
   });
   await phone.goto(detail);
+  await phone.getByText("Odbij oglase", { exact: true }).click();
   await phone.waitForLoadState("networkidle");
   const initialFrames = frames;
   assert.ok(initialFrames > 0);

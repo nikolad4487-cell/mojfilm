@@ -1713,3 +1713,37 @@ section.flimko-panel {
     height: min(630px, calc(100dvh - 83px));
   }
 }
+.legal {
+  max-width: 860px;
+  margin: auto;
+  padding: 32px 5vw;
+  box-sizing: content-box;
+}
+.legal main, .legal footer { padding: 0; }
+.legal main { margin-top: 48px; }
+.legal h1 { font-size: clamp(32px,6vw,58px); }
+.legal h2 { margin-top: 32px; font-size: 23px; }
+.legal p { color: #dddde5; line-height: 1.75; margin-top: 14px; }
+.legal footer { border-top: 1px solid #ffffff26; padding-top: 22px; }
+.legal p a, .ad-choice a, footer a:hover, footer button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ad-choice {
+  position: fixed;
+  z-index: 150;
+  bottom: max(12px,env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(590px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  background: #171820;
+  color: #fff;
+  padding: clamp(16px,3vw,24px);
+  border: 1px solid #ffffff30;
+  border-radius: 16px;
+  box-shadow: 0 12px 64px #000b;
+}
+.ad-choice h2 { font-size: 21px; }
+.ad-choice p { color: #dddde5; margin: 8px 0; line-height: 1.5; font-size: 14px; }
+.ad-choice div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.ad-choice button { flex: 1 1 120px; background: #343540; font-weight: bold; border-radius: 9px; min-height: 44px; }
+.ad-choice button:hover:not(.primary) { background: #484953; color: white; }

@@ -182,3 +182,7 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 
 ## Broj na kraju naziva epizode
 - Uvoz prepoznaje oznaku grupe poput [drgn] ispred naslova te upozorava kad mapa sadrži broj 1, a upisan je kasniji početak.
+
+## Privatnost i oglasi
+- Dodane stranice Politika privatnosti i Uvjeti korištenja, poveznice u podnožju i zapisi u karti weba.
+- AdSense čeka prihvaćanje na javnim stranicama kataloga. Izbor vrijedi 180 dana po pregledniku i može se povući u podnožju. Provjera vlasništva koristi metaoznaku.

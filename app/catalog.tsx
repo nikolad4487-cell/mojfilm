@@ -1,4 +1,5 @@
 "use client";
+import PrivacyLinks from "./AdSense";
 import { PreferencesButton, usePreferences } from "./preferences";
 import { Account, Discussion, api } from "./community";
 import Forum from "./Forum";
@@ -792,6 +793,7 @@ export default function Catalog({
           <span>
             MojFilm {isDemo ? "· Demo katalog s probnom snimkom" : ""}
           </span>
+          <PrivacyLinks catalog />
           <SocialIcons links={social} />
           {/* Administracija se otvara u novom dokumentu bez javnih skripti. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}

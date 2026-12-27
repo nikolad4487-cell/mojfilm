@@ -8,6 +8,8 @@ export default async function sitemap() {
     "/filmovi/",
     "/serije/",
     "/forum/",
+    "/politika-privatnosti/",
+    "/uvjeti-koristenja/",
     ...forumCategories.map((c) => "/forum/" + c.id + "/"),
     ...(await catalog()).map((f) => f.path),
   ].map((path) => ({

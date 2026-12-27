@@ -1,4 +1,3 @@
-import AdSense from "../AdSense";
 import HolidayBanners from "../HolidayBanners";
 import { pageMetadata } from "../../lib/metadata";
 import { cookies } from "next/headers";
@@ -50,7 +49,6 @@ export default async function Page({ params }: Props) {
     !!detail && (await cookies()).get("mf-drive-mode")?.value === "standard";
   return (
     <>
-      <AdSense />
       <HolidayBanners />
       <Catalog
         films={films}
