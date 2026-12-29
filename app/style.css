@@ -1747,3 +1747,14 @@ section.flimko-panel {
 .ad-choice div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .ad-choice button { flex: 1 1 120px; background: #343540; font-weight: bold; border-radius: 9px; min-height: 44px; }
 .ad-choice button:hover:not(.primary) { background: #484953; color: white; }
+.legal ul { list-style: disc; padding-left: 1.4em; color: #dddde5; }
+.legal li { margin-top: 12px; }
+.legal li::marker { color: var(--red); }
+.legal p a.report-link { display: inline-block; background: #c71632; padding: 12px 18px; border-radius: 9px; color: white; text-decoration: none; font-weight: bold; }
+.legal p a.report-link:hover { background: #a4122a; }
+.reading-list { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0; }
+.reading-list a { padding:10px 14px; border-radius:24px; background:#242530; font-size:15px; }
+.reading-list a:hover { background:#393a47; }
+.legal article { border-top: 1px solid #ffffff26; padding: 28px 0; }
+.legal article small { color:#ff687a; font-weight:bold; }
+.legal article h2 { margin-top:6px; font-size:clamp(24px,4vw,32px); }

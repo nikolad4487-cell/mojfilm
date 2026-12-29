@@ -5,8 +5,10 @@ import PrivacyLinks from "./AdSense";
 export default function Legal({
   title,
   children,
+  legal = true,
 }: {
   title: string;
+  legal?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -17,14 +19,18 @@ export default function Legal({
       </Link>
       <main>
         <h1>{title}</h1>
-        <small>Posljednja izmjena 27. prosinca 2026.</small>
+        {legal && <small>Posljednja izmjena 27. prosinca 2026.</small>}
         {children}
-        <h2>Kontakt</h2>
-        <p>
-          Za pitanja i zahtjeve piši na{" "}
-          <a href="mailto:info@mojfilm.hr">info@mojfilm.hr</a>. Nemoj slati
-          lozinke ni pristupne kodove.
-        </p>
+        {legal && (
+          <>
+            <h2>Kontakt</h2>
+            <p>
+              Za pitanja i zahtjeve piši na{" "}
+              <a href="mailto:info@mojfilm.hr">info@mojfilm.hr</a>. Nemoj slati
+              lozinke ni pristupne kodove.
+            </p>
+          </>
+        )}
       </main>
       <footer>
         <PrivacyLinks />

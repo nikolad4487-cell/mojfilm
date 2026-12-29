@@ -165,3 +165,6 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 ## Privatnost i oglasi
 - Dostupne su pravne stranice i lokalni odabir za učitavanje AdSensea.
 - Vlasnik treba potvrditi identitet i adresu voditelja obrade, kontakt, stvarne rokove čuvanja i uvjete prijenosa. Prije personaliziranih oglasa u EGP-u, UK-u i Švicarskoj konfigurirati Googleov certificirani CMP, provjeriti CSP, povlačenje privole i stvarne zahtjeve. Lokalni odabir samostalno ne šalje TCF signal.
+
+## Sadržaj i kontakt
+- Dostupni su prvi osvrti i upute za prijavu povrede prava. Provjeriti stvarnu dostavu pošte i dokumentaciju o pravima za pojedina djela prije ponovne prijave AdSenseu.

@@ -186,3 +186,7 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 ## Privatnost i oglasi
 - Dodane stranice Politika privatnosti i Uvjeti korištenja, poveznice u podnožju i zapisi u karti weba.
 - AdSense čeka prihvaćanje na javnim stranicama kataloga. Izbor vrijedi 180 dana po pregledniku i može se povući u podnožju. Provjera vlasništva koristi metaoznaku.
+
+## Informacije i filmske preporuke
+- U podnožje i kartu weba dodane su stranice O nama, Kontakt, Prijava povrede autorskih prava te Preporuke i recenzije s tri osvrta.
+- Prijava otvara predložak u programu za e-poštu. Stranica ne šalje podatke automatski.

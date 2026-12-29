@@ -11,6 +11,10 @@ try {
   for (const path of [
     "/",
     "/filmovi/",
+    "/o-nama/",
+    "/kontakt/",
+    "/autorska-prava/",
+    "/preporuke/",
     "/politika-privatnosti/",
     "/uvjeti-koristenja/",
     "/admin/",
@@ -49,14 +53,41 @@ try {
   await consent.waitForLoadState("networkidle");
   assert.equal(requests, 2);
   assert.equal(await consent.locator("#mf-ads").count(), 0);
-  for (const title of ["Politika privatnosti", "Uvjeti korištenja"]) {
-    await consent.getByRole("link", { name: title, exact: true }).click();
+  for (const title of [
+    "O nama",
+    "Kontakt",
+    "Prijava povrede autorskih prava",
+    "Preporuke i recenzije",
+    "Politika privatnosti",
+    "Uvjeti korištenja",
+  ]) {
+    await consent
+      .locator("footer")
+      .getByRole("link", { name: title, exact: true })
+      .click();
     await consent.getByRole("heading", { name: title, exact: true }).waitFor();
-    assert.ok(
-      await consent.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    );
+    for (const width of [1440, 768, 320]) {
+      await consent.setViewportSize({ width, height: 720 });
+      assert.ok(
+        await consent.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        title + " " + width,
+      );
+    }
+    if (title === "Prijava povrede autorskih prava") {
+      const url = new URL(
+        await consent.locator(".report-link").getAttribute("href"),
+      );
+      assert.equal(url.protocol, "mailto:");
+      assert.equal(url.pathname, "info@mojfilm.hr");
+      assert.match(url.searchParams.get("body"), /Poveznica na MojFilm/);
+    }
+    if (title === "Preporuke i recenzije") {
+      assert.equal(await consent.locator("article").count(), 3);
+      await consent.getByText("Fantastična akcija").click();
+      assert.equal(new URL(consent.url()).hash, "#strange");
+    }
     assert.equal(requests, 2);
   }
   await consent.close();

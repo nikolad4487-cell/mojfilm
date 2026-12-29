@@ -85,6 +85,10 @@ export default function PrivacyLinks({
   }
   return (
     <>
+      <a href="/o-nama/">O nama</a>
+      <a href="/preporuke/">Preporuke i recenzije</a>
+      <a href="/kontakt/">Kontakt</a>
+      <a href="/autorska-prava/">Prijava povrede autorskih prava</a>
       <a href="/politika-privatnosti/">Politika privatnosti</a>
       <a href="/uvjeti-koristenja/">Uvjeti korištenja</a>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
