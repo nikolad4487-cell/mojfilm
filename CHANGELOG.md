@@ -190,3 +190,8 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 ## Informacije i filmske preporuke
 - U podnožje i kartu weba dodane su stranice O nama, Kontakt, Prijava povrede autorskih prava te Preporuke i recenzije s tri osvrta.
 - Prijava otvara predložak u programu za e-poštu. Stranica ne šalje podatke automatski.
+
+## Evidencija distribucije i Googleova privola
+- Administracija prikazuje objavljene naslove bez evidentirane oznake dokumenta. Oznaka se veže uz verziju zapisa i ne služi kao automatska dozvola.
+- Pojedinačno povlačenje zadržava skicu i onemogućuje ponovnu grupnu i automatsku objavu povučenog naslova.
+- Dodan je ads.txt. Lokalni pristanak pokreće Googleov sustav za privole, a AdSense čeka zaseban TCF signal.

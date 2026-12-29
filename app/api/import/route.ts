@@ -200,6 +200,75 @@ export async function POST(req: Request) {
         automatic: setting.data ? !!setting.data.value : null,
       };
     }
+    if (action === "rights") {
+      if (!client) return fail("Potreban je Supabase.");
+      const { key, version, withdraw, reference } = await req.json();
+      if (
+        typeof key !== "string" ||
+        !/^[a-f0-9]{64}$/.test(key) ||
+        typeof withdraw !== "boolean" ||
+        typeof version !== "string"
+      )
+        return fail("Provjeri naslov.");
+      const { data: live, error } = await client
+        .from("titles")
+        .select("catalog,updated_at")
+        .match({ id: key, published: true, rights: true })
+        .maybeSingle();
+      const row = (await loadRows()).find((r) => r.key === key);
+      if (
+        error ||
+        !live?.catalog ||
+        !row ||
+        revision(row, live.catalog) !== version
+      )
+        return fail("Naslov je promijenjen. Osvježi popis.", 409);
+      if (withdraw) {
+        const result = await client
+          .from("titles")
+          .update({
+            published: false,
+            rights: false,
+            updated_at: new Date().toISOString(),
+          })
+          .match({ id: key, published: true, updated_at: live.updated_at })
+          .select("id")
+          .single();
+        if (result.error)
+          return fail("Povlačenje nije uspjelo. Osvježi popis.", 409);
+      } else {
+        if (
+          typeof reference !== "string" ||
+          reference.trim().length < 3 ||
+          reference.length > 120 ||
+          /[<>@]|:\/\//.test(reference)
+        )
+          return fail("Unesi internu oznaku dokumenta bez poveznica i adresa.");
+        const result = await client
+          .from("settings")
+          .upsert({
+            key: "license:" + key,
+            value: {
+              version,
+              reference: reference.trim(),
+              actor,
+              at: new Date().toISOString(),
+            },
+          });
+        if (result.error) return fail("Oznaka nije spremljena.", 503);
+      }
+      const log = await client
+        .from("audit_logs")
+        .insert({
+          admin_id: actor,
+          action: (withdraw ? "Povlačenje objave " : "Evidencija prava ") + key,
+        });
+      return reply({
+        message:
+          (withdraw ? "Naslov je povučen u skice." : "Oznaka je spremljena.") +
+          (log.error ? " Upis u dnevnik nije uspio." : ""),
+      });
+    }
     if (action === "list" || (action === "numbering" && client)) {
       const rows = await loadRows();
       const live = client
@@ -228,15 +297,28 @@ export async function POST(req: Request) {
         return reply({ review, message: "Prikaz brojeva je spremljen." });
       }
       const byId = new Map(rows.map((row) => [row.key, row]));
+      const refs = client
+        ? await client
+            .from("settings")
+            .select("key,value")
+            .like("key", "license:%")
+        : null;
+      if (refs?.error) throw refs.error;
+      const documents = new Map(
+        (refs?.data ?? []).map((r) => [r.key, r.value]),
+      );
       const editing = Object.fromEntries(
         (live?.data ?? []).flatMap(({ id, catalog }) => {
           const row = byId.get(id);
           if (!row || !catalog?.episodes) return [];
+          const doc = documents.get("license:" + id);
+          const version = revision(row, catalog);
           return [
             [
               id,
               {
-                version: revision(row, catalog),
+                version,
+                reference: doc?.version === version ? doc.reference : undefined,
                 urls: catalog.episodes.map((e: { url: string }) => e.url),
                 year: catalog.year,
                 genre: catalog.genre,
@@ -996,9 +1078,13 @@ export async function POST(req: Request) {
         }
         const live = await client
           .from("titles")
-          .select("published")
+          .select("published,rights,catalog")
           .eq("id", key)
           .single();
+        if (live.data?.catalog && !live.data.rights) {
+          results[key] = "Povučen naslov. Provjeri prava i objavi pojedinačno.";
+          continue;
+        }
         if (live.error || live.data.published) {
           results[key] = live.error
             ? "Provjera nije uspjela."

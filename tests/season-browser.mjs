@@ -32,7 +32,7 @@ try {
     tags: [],
     issues: [],
   };
-  let edit, saved;
+  let edit, saved, rights;
   await page.route("**/api/import/**", async (route) => {
     const req = route.request(),
       action = new URL(req.url()).searchParams.get("action");
@@ -43,6 +43,10 @@ try {
         published: [row.key],
         editing: { [row.key]: { version: row.language, urls: [url] } },
       };
+    if (action === "rights") {
+      rights = req.postDataJSON();
+      json = { message: "Oznaka je spremljena." };
+    }
     if (action === "edit") {
       edit = req.postDataJSON();
       row.language = edit.language;
@@ -93,6 +97,26 @@ try {
     await route.fulfill({ json });
   });
   await page.goto("http://127.0.0.1:3251/admin/");
+  await page.getByText(/Prava distribucije · bez oznake/).click();
+  await page.getByLabel("Naslov za provjeru prava").selectOption(row.key);
+  await page.getByLabel("Interna oznaka ugovora").fill("TEST-123");
+  await page.getByText("Spremi oznaku dokumenta").click();
+  await page.getByText("Oznaka je spremljena.").waitFor();
+  assert.deepEqual(rights, {
+    key: row.key,
+    version: row.language,
+    withdraw: false,
+    reference: "TEST-123",
+  });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByText("Povuci naslov u skice").click();
+  assert.equal(rights.withdraw, false);
+  page.once("dialog", (dialog) => dialog.accept());
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("action=rights")),
+    page.getByText("Povuci naslov u skice").click(),
+  ]);
+  assert.equal(rights.withdraw, true);
   await page.getByText(/Uredi objavljene naslove/).click();
   await page
     .getByLabel("Objavljeni naslov", { exact: true })

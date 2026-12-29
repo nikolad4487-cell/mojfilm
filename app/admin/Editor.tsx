@@ -7,6 +7,7 @@ import { titleSlug } from "../../lib/slug.mjs";
 
 export type Published = {
   version: string;
+  reference?: string;
   urls: string[];
   year?: string;
   genre?: string;

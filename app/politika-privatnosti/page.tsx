@@ -37,7 +37,10 @@ export default function Page() {
       </p>
       <h2>Google AdSense i privola</h2>
       <p>
-        Bez prihvaćanja oglasa ne učitavamo AdSense. Prihvaćanjem dopuštaš
+        Nakon lokalnog prihvaćanja pokrećemo Googleov sustav za upravljanje
+        privolama. Skriptu za oglase učitavamo samo uz dodatnu potvrdu tog
+        sustava. U katalogu pod „Postavke oglasa” možeš ponovno otvoriti
+        Googleove postavke privole kada su dostupne. Prihvaćanjem dopuštaš
         Googleu i njegovim oglašivačkim partnerima upotrebu kolačića i drugih
         identifikatora, IP adrese te podataka o uređaju i posjetima radi
         prikaza, personalizacije i mjerenja oglasa. Pročitaj{" "}

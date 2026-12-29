@@ -83,7 +83,7 @@ export async function automate(
   const videos = row.videos.filter(eligible);
   const { data: live } = await client
     .from("titles")
-    .select("published,catalog")
+    .select("published,catalog,rights")
     .eq("id", key)
     .single()
     .throwOnError();
@@ -93,6 +93,8 @@ export async function automate(
     videos.some((v, i) => v.url !== expected[i])
   )
     return { message: "Izvori su promijenjeni. Osvježi popis." };
+  if (live.catalog && live.rights === false)
+    return { message: "Povučen naslov. Provjeri prava i objavi pojedinačno." };
   if (!live.published && batchProblem(row))
     return { message: batchProblem(row) };
   const chosen = live.published
@@ -163,12 +165,13 @@ export async function automate(
       .throwOnError();
     const { data: state } = await client
       .from("titles")
-      .select("published")
+      .select("published,catalog,rights")
       .eq("id", key)
       .single()
       .throwOnError();
     if (
       state.published ||
+      (state.catalog && state.rights === false) ||
       JSON.stringify(latest.payload) !== JSON.stringify(row)
     )
       return { ...stats, message: "Promjena tijekom obrade. Provjeri naslov." };
@@ -199,12 +202,10 @@ export async function automate(
       )
     : null;
   const downloads = grants?.error ? 0 : targets.length;
-  await client
-    .from("audit_logs")
-    .insert({
-      admin_id: actor,
-      action: "Grupna obrada " + key + " · preuzimanja " + downloads,
-    });
+  await client.from("audit_logs").insert({
+    admin_id: actor,
+    action: "Grupna obrada " + key + " · preuzimanja " + downloads,
+  });
   return {
     ...stats,
     published,

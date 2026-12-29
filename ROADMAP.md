@@ -168,3 +168,7 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Sadržaj i kontakt
 - Dostupni su prvi osvrti i upute za prijavu povrede prava. Provjeriti stvarnu dostavu pošte i dokumentaciju o pravima za pojedina djela prije ponovne prijave AdSenseu.
+
+## Provjere prije zahtjeva za novi pregled
+- Ugrađeni su evidencija dokumentacije, povlačenje objave i povezivanje s Googleovim sustavom za privole.
+- Preostaju objava poruke u AdSenseu, provjera stvarnog TCF signala i ovlaštenja po naslovima, provjera drugih povezanih web-lokacija i odgovori na eventualne mjere u centru za pravila. Detalji u docs/ADSENSE.md.

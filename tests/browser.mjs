@@ -30,6 +30,24 @@ try {
   });
   consent.setDefaultTimeout(8000);
   let requests = 0;
+  let grant = false;
+  await consent.route("https://fundingchoicesmessages.google.com/**", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `
+    window.__tcfapi=(command,version,listener)=>{
+      window.chooseGoogle=(yes)=>listener({cmpStatus:"loaded",eventStatus:"useractioncomplete",gdprApplies:true,tcString:"mock",vendor:{consents:{755:yes}},purpose:{consents:{1:true,3:true,4:true}}},true);
+      window.chooseGoogle(${grant});
+    };
+    window.googlefc.showRevocationMessage=()=>window.chooseGoogle(false);
+    window.googlefc.callbackQueue[0].CONSENT_API_READY();
+  `,
+    }),
+  );
+  assert.match(
+    await (await fetch("http://127.0.0.1:3000/ads.txt")).text(),
+    /google.com, pub-7801390256645241, DIRECT/,
+  );
   await consent.route(ads, (route) => {
     requests++;
     return route.fulfill({ contentType: "application/javascript", body: "" });
@@ -42,7 +60,23 @@ try {
   await consent.getByText("Postavke oglasa", { exact: true }).click();
   const request = consent.waitForRequest(ads);
   await consent.getByText("Prihvati oglase", { exact: true }).click();
+  await consent.waitForFunction(
+    () => typeof window.chooseGoogle === "function",
+  );
+  assert.equal(requests, 0);
+  grant = true;
+  await consent.evaluate(() => window.chooseGoogle(true));
   await request;
+  await consent.getByText("Postavke oglasa", { exact: true }).click();
+  grant = false;
+  await Promise.all([
+    consent.waitForEvent("load"),
+    consent.getByText("Googleove postavke privole", { exact: true }).click(),
+  ]);
+  await consent.waitForLoadState("networkidle");
+  assert.equal(requests, 1);
+  assert.equal(await consent.locator("#mf-ads").count(), 0);
+  grant = true;
   await consent.reload({ waitUntil: "networkidle" });
   assert.equal(requests, 2);
   await consent.getByText("Postavke oglasa", { exact: true }).click();

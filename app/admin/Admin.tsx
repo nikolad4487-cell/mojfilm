@@ -1,4 +1,5 @@
 "use client";
+import Rights from "./Rights";
 import Banners from "./Banners";
 import SocialProfiles from "./SocialProfiles";
 import FlimkoAdmin from "./FlimkoSettings";
@@ -314,11 +315,18 @@ export default function Admin({
               <p>Ne mogu učitati postavke blagdanskih bannera.</p>
             ))}
           {stored && displayRows && result.editing && (
-            <Editor
-              rows={displayRows}
-              live={result.editing}
-              reload={() => run("list")}
-            />
+            <>
+              <Rights
+                rows={displayRows}
+                live={result.editing}
+                reload={() => run("list")}
+              />
+              <Editor
+                rows={displayRows}
+                live={result.editing}
+                reload={() => run("list")}
+              />
+            </>
           )}
           {stored && !!result.review?.length && (
             <details className="my-5">

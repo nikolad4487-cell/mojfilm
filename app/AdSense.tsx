@@ -1,4 +1,5 @@
 "use client";
+import { startConsent, reopenConsent } from "./google-consent";
 import { useEffect, useState } from "react";
 /* eslint-disable @next/next/no-html-link-for-pages -- Pravne stranice otvaramo u novom dokumentu bez oglasa. */
 
@@ -25,6 +26,7 @@ export default function PrivacyLinks({
 }) {
   const [allowed, setAllowed] = useState<boolean>();
   const [revision, refresh] = useState(0);
+  const [notice, say] = useState("");
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let timer: number;
@@ -52,18 +54,11 @@ export default function PrivacyLinks({
   useEffect(() => {
     if (!catalog) return;
     if (!allowed) {
-      // Uklanjanje elementa ne zaustavlja već pokrenuti AdSense.
-      if (document.getElementById("mf-ads") && !readChoice()?.allowed) location.reload();
+      if (document.getElementById("mf-cmp") && !readChoice()?.allowed)
+        location.reload();
       return;
     }
-    if (document.getElementById("mf-ads")) return;
-    const script = document.createElement("script");
-    script.id = "mf-ads";
-    script.async = true;
-    script.crossOrigin = "anonymous";
-    script.src =
-      "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7801390256645241";
-    document.head.append(script);
+    startConsent(() => readChoice()?.allowed === true);
   }, [allowed, catalog]);
   function choose(value: boolean) {
     try {
@@ -110,8 +105,28 @@ export default function PrivacyLinks({
             </a>
           </p>
           {allowed !== undefined && (
-            <p>Oglasi su trenutačno {allowed ? "dopušteni" : "isključeni"}.</p>
+            <p>
+              {allowed
+                ? "Lokalna privola je uključena. Oglasi čekaju i potvrdu putem Googleova sustava."
+                : "Oglasi su isključeni."}
+            </p>
           )}
+          {allowed && catalog && (
+            <button
+              type="button"
+              className="w-full"
+              onClick={() => {
+                if (reopenConsent()) setOpen(false);
+                else
+                  say(
+                    "Googleove postavke trenutačno nisu dostupne. Oglase možeš odbiti ovdje.",
+                  );
+              }}
+            >
+              Googleove postavke privole
+            </button>
+          )}
+          {notice && allowed && <p role="status">{notice}</p>}
           <div>
             <button type="button" onClick={() => choose(false)}>
               Odbij oglase
