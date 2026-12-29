@@ -195,3 +195,7 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 - Administracija prikazuje objavljene naslove bez evidentirane oznake dokumenta. Oznaka se veže uz verziju zapisa i ne služi kao automatska dozvola.
 - Pojedinačno povlačenje zadržava skicu i onemogućuje ponovnu grupnu i automatsku objavu povučenog naslova.
 - Dodan je ads.txt. Lokalni pristanak pokreće Googleov sustav za privole, a AdSense čeka zaseban TCF signal.
+
+## Prikaz Googleove privole
+- Dodana oznaka googlefcPresent i povratna informacija nakon prihvaćanja oglasa. U slučaju nedostupne skripte ili izostanka odgovora nakon deset sekundi korisnik može pokušati ponovno.
+- Prethodno učitani odabir razlikuje se od nove odluke. Googleove postavke moguće je otvoriti iz podnožja kada su dostupne.

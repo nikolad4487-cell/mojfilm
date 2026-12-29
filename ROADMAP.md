@@ -172,3 +172,6 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 ## Provjere prije zahtjeva za novi pregled
 - Ugrađeni su evidencija dokumentacije, povlačenje objave i povezivanje s Googleovim sustavom za privole.
 - Preostaju objava poruke u AdSenseu, provjera stvarnog TCF signala i ovlaštenja po naslovima, provjera drugih povezanih web-lokacija i odgovori na eventualne mjere u centru za pravila. Detalji u docs/ADSENSE.md.
+
+## Dijagnostika poruke o privoli
+- Dodana provjera izostanka odgovora, pogreške skripte i prethodne odluke. Na produkciji provjeriti objavu poruke u AdSenseu i prikaz s aktivnim Googleovim računom izdavača.

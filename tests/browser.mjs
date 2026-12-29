@@ -25,6 +25,53 @@ try {
     const script = $(`script[src="${ads}"]`);
     assert.equal(script.length, 0);
   }
+  const failure = await browser.newPage({
+    viewport: { width: 360, height: 720 },
+  });
+  failure.setDefaultTimeout(16000);
+  let mode = "blocked",
+    unexpectedAds = 0;
+  await failure.route(ads, (r) => {
+    unexpectedAds++;
+    return r.abort();
+  });
+  await failure.route("https://fundingchoicesmessages.google.com/**", (r) =>
+    mode === "blocked"
+      ? r.abort()
+      : r.fulfill({
+          contentType: "application/javascript",
+          body:
+            mode === "silent"
+              ? ""
+              : `
+  window.__tcfapi=(cmd,v,listener)=>listener({cmpStatus:"loaded",gdprApplies:true,eventStatus:"tcloaded",tcString:"mock"},true);
+  window.googlefc.showRevocationMessage=()=>{document.body.dataset.reopened="yes"};
+  window.googlefc.callbackQueue[0].CONSENT_API_READY();
+  `,
+        }),
+  );
+  await failure.goto("http://127.0.0.1:3000/");
+  await failure.getByText("Prihvati oglase", { exact: true }).click();
+  await failure.getByText(/Googleova skripta nije se učitala/).waitFor();
+  assert.equal(
+    await failure.locator('iframe[name="googlefcPresent"]').count(),
+    1,
+  );
+  mode = "silent";
+  await failure.getByText("Ponovno učitaj stranicu").click();
+  await failure.getByText(/Google nije potvrdio dostupnost/).waitFor();
+  mode = "saved";
+  await failure.getByText("Ponovno učitaj stranicu").click();
+  await failure.getByText(/Google je učitao prethodni odabir/).waitFor();
+  await failure
+    .getByText("Googleove postavke privole", { exact: true })
+    .click();
+  await failure.locator('body[data-reopened="yes"]').waitFor();
+  assert.equal(unexpectedAds, 0);
+  await failure.close();
+  console.log(
+    "Nedostupna skripta, izostanak odgovora, ponovni pokušaj i spremljen odabir OK",
+  );
   const consent = await browser.newPage({
     viewport: { width: 320, height: 640 },
   });
