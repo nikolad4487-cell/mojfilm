@@ -199,3 +199,7 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 ## Prikaz Googleove privole
 - Dodana oznaka googlefcPresent i povratna informacija nakon prihvaćanja oglasa. U slučaju nedostupne skripte ili izostanka odgovora nakon deset sekundi korisnik može pokušati ponovno.
 - Prethodno učitani odabir razlikuje se od nove odluke. Googleove postavke moguće je otvoriti iz podnožja kada su dostupne.
+
+## Zakašnjelo učitavanje privole
+- MojFilm provjerava dostupnost TCF sučelja i kada postane dostupno nakon Googleove obavijesti. Jedna registracija prati promjene privole.
+- Ako Google ne potvrdi dostupnost poruke, postavke prikazuju dokle je stiglo učitavanje bez prikaza privatnih podataka.

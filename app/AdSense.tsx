@@ -1,6 +1,7 @@
 "use client";
 import {
   canReopen,
+  consentDiagnostic,
   startConsent,
   observeConsent,
   showGoogleChoices,
@@ -162,6 +163,9 @@ export default function PrivacyLinks({
                   : "Lokalna privola je uključena. Googleove postavke dostupne su u katalogu."
                 : "Oglasi su isključeni."}
             </p>
+          )}
+          {allowed && catalog && status === "unavailable" && (
+            <p>{consentDiagnostic()}</p>
           )}
           {allowed &&
             catalog &&

@@ -175,3 +175,6 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Dijagnostika poruke o privoli
 - Dodana provjera izostanka odgovora, pogreške skripte i prethodne odluke. Na produkciji provjeriti objavu poruke u AdSenseu i prikaz s aktivnim Googleovim računom izdavača.
+
+## Učitavanje europske poruke
+- Dodan test odgođenog TCF sučelja. Poruka je u AdSenseu označena kao objavljena. Još treba provjeriti njezin stvarni prikaz na domeni.

@@ -44,9 +44,13 @@ try {
             mode === "silent"
               ? ""
               : `
-  window.__tcfapi=(cmd,v,listener)=>listener({cmpStatus:"loaded",gdprApplies:true,eventStatus:"tcloaded",tcString:"mock"},true);
-  window.googlefc.showRevocationMessage=()=>{document.body.dataset.reopened="yes"};
   window.googlefc.callbackQueue[0].CONSENT_API_READY();
+  window.subscriptions=0;
+  setTimeout(()=>{window.__tcfapi=(cmd,v,listener)=>{
+    window.subscriptions++;
+    listener({cmpStatus:"loaded",gdprApplies:true,eventStatus:"tcloaded",tcString:"mock"},true);
+  }},450);
+  window.googlefc.showRevocationMessage=()=>{document.body.dataset.reopened="yes"};
   `,
         }),
   );
@@ -60,6 +64,7 @@ try {
   mode = "silent";
   await failure.getByText("Ponovno učitaj stranicu").click();
   await failure.getByText(/Google nije potvrdio dostupnost/).waitFor();
+  await failure.getByText(/Skripta je učitana, ali/).waitFor();
   mode = "saved";
   await failure.getByText("Ponovno učitaj stranicu").click();
   await failure.getByText(/Google je učitao prethodni odabir/).waitFor();
@@ -67,6 +72,7 @@ try {
     .getByText("Googleove postavke privole", { exact: true })
     .click();
   await failure.locator('body[data-reopened="yes"]').waitFor();
+  assert.equal(await failure.evaluate(() => window.subscriptions), 1);
   assert.equal(unexpectedAds, 0);
   await failure.close();
   console.log(

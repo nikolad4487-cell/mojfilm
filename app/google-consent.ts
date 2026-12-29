@@ -46,6 +46,19 @@ export type ConsentState =
   | "blocked";
 let state: ConsentState = "loading";
 let timeout: number;
+let checkApi: (() => void) | undefined;
+let subscribed = false;
+let received = false;
+let loaded = false;
+export function consentDiagnostic() {
+  if (received)
+    return "Googleov sustav odgovorio je bez konačne odluke ili bez prikaza poruke.";
+  if (subscribed)
+    return "Sučelje za privolu je dostupno, ali još nije vratilo odgovor.";
+  if (loaded)
+    return "Skripta je učitana, ali sučelje za europsku privolu nije dostupno.";
+  return "Učitavanje Googleove skripte još nije završilo.";
+}
 const subscribers = new Set<(value: ConsentState) => void>();
 function report(value: ConsentState) {
   clearTimeout(timeout);
@@ -58,7 +71,9 @@ function pending() {
 }
 export function showGoogleChoices() {
   pending();
+  received = false;
   if (!reopenConsent()) report("unavailable");
+  checkApi?.();
 }
 export function observeConsent(fn: (value: ConsentState) => void) {
   subscribers.add(fn);
@@ -82,9 +97,14 @@ export function startConsent(stillAllowed: () => boolean) {
   }
   const w = window as GoogleWindow;
   const fc = (w.googlefc ??= { callbackQueue: [] });
-  fc.callbackQueue.push({
-    CONSENT_API_READY: () => {
-      w.__tcfapi?.("addEventListener", 2, (data, ok) => {
+  // Googleova obavijest može prethoditi dostupnosti TCF sučelja.
+  let retry: number;
+  const subscribe = () => {
+    if (subscribed || typeof w.__tcfapi !== "function") return;
+    subscribed = true;
+    try {
+      w.__tcfapi("addEventListener", 2, (data, ok) => {
+        received = true;
         if (ok && data?.eventStatus === "cmpuishown") return report("shown");
         if (ok && data?.cmpStatus === "loading") return;
         const permitted =
@@ -125,9 +145,26 @@ export function startConsent(stillAllowed: () => boolean) {
           "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7801390256645241";
         document.head.append(script);
       });
-    },
-  });
+    } catch {
+      subscribed = false;
+    }
+  };
+  checkApi = () => {
+    clearTimeout(retry);
+    let remaining = 40;
+    function attempt() {
+      subscribe();
+      if (!subscribed && remaining-- > 0)
+        retry = window.setTimeout(attempt, 250);
+    }
+    attempt();
+  };
+  fc.callbackQueue.push({ CONSENT_API_READY: checkApi });
   const script = document.createElement("script");
+  script.onload = () => {
+    loaded = true;
+    checkApi?.();
+  };
   script.id = "mf-cmp";
   script.onerror = () => report("blocked");
   script.async = true;
