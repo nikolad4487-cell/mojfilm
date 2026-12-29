@@ -178,3 +178,6 @@ Dodan je samostalni ispravak prethodnih generičkih potpisa vlastitih forumskih 
 
 ## Učitavanje europske poruke
 - Dodan test odgođenog TCF sučelja. Poruka je u AdSenseu označena kao objavljena. Još treba provjeriti njezin stvarni prikaz na domeni.
+
+## Odgovori Googleova sučelja
+- Dodana obrada neuspjele registracije i razlikovanje nedovršenih odgovora. Potvrda objave u AdSenseu ne potvrđuje isporuku poruke posjetitelju. Provjeriti stvarni prikaz i odgovor u produkciji.

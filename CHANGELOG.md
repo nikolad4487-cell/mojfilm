@@ -203,3 +203,7 @@ U administraciji se mogu spremiti Facebook, Instagram i TikTok poveznice. Ikone 
 ## Zakašnjelo učitavanje privole
 - MojFilm provjerava dostupnost TCF sučelja i kada postane dostupno nakon Googleove obavijesti. Jedna registracija prati promjene privole.
 - Ako Google ne potvrdi dostupnost poruke, postavke prikazuju dokle je stiglo učitavanje bez prikaza privatnih podataka.
+
+## Ponovna provjera Googleove privole
+- Neuspješna registracija za praćenje odluke pokreće ograničene ponovne pokušaje. Prilikom otvaranja Googleovih postavki ostaje vidljiva informacija o prethodnom odgovoru ako prikaz izostane.
+- Ako Google ne potvrdi otvaranje prozora, može se ponovno učitati stranica umjesto ponavljanja istog poziva.

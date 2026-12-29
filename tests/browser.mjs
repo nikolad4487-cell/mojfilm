@@ -48,6 +48,10 @@ try {
   window.subscriptions=0;
   setTimeout(()=>{window.__tcfapi=(cmd,v,listener)=>{
     window.subscriptions++;
+    if(window.subscriptions===1) {
+      setTimeout(()=>listener(null,false),20);
+      return;
+    }
     listener({cmpStatus:"loaded",gdprApplies:true,eventStatus:"tcloaded",tcString:"mock"},true);
   }},450);
   window.googlefc.showRevocationMessage=()=>{document.body.dataset.reopened="yes"};
@@ -72,7 +76,13 @@ try {
     .getByText("Googleove postavke privole", { exact: true })
     .click();
   await failure.locator('body[data-reopened="yes"]').waitFor();
-  assert.equal(await failure.evaluate(() => window.subscriptions), 1);
+  assert.equal(await failure.evaluate(() => window.subscriptions), 2);
+  await failure
+    .getByText(
+      /Google nije potvrdio otvaranje postavki privole.*Prethodni odabir je učitan/,
+    )
+    .waitFor();
+  await failure.getByText("Ponovno učitaj stranicu").waitFor();
   assert.equal(unexpectedAds, 0);
   await failure.close();
   console.log(
